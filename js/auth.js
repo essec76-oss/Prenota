@@ -5,7 +5,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { state } from './state.js';
 import { dateKey, showToast, closeModal, escapeHtml, setLoginPinVisible } from './utils.js';
-import { signInWithSupabaseAuth, ensureAuthUser, appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus } from './api.js';
+import { signInWithSupabaseAuth, appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus } from './api.js';
 import { showLoggedInUI, showAuthUI, renderGuestExpiry, renderTesseratoExpiry, setAccent, renderFieldNote, renderUserBadge, updateCleanBtnVisibility } from './ui.js';
 import { renderDow, renderCalendar, updateBookingDots } from './calendar.js';
 import { renderSlots } from './slots.js';
