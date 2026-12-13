@@ -39,41 +39,21 @@ export async function impostaPin(codice, pin) {
     return { ok: false, error: 'Sessione non attiva. Rifai il login.' };
   }
 
-  // Chiama la Edge Function 'super-endpoint' che aggiorna la password di Auth
-  // a codice:pin. Il pin viene passato in modo sicuro via HTTPS.
+  // Edge Function 'set-pin': il codice viene preso dalla sessione (token),
+  // il server salva l'hash del PIN e pin_set = true.
   try {
-    const res = await fetch(SUPABASE_URL + '/functions/v1/super-endpoint', {
+    const res = await fetch(SUPABASE_URL + '/functions/v1/set-pin', {
       method: 'POST',
       headers: {
         'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + state.loggedUser.accessToken,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ codice, pin })
+      body: JSON.stringify({ pin })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) {
       return { ok: false, error: data.error || 'Errore impostazione PIN' };
-    }
-  } catch (e) {
-    return { ok: false, error: 'Errore di rete: ' + (e.message || 'sconosciuto') };
-  }
-
-  // Aggiorna il DB: pin_set = true
-  const isTesserato = codice.startsWith('t');
-  const table = isTesserato ? 'Tesserati' : 'Ospiti';
-  try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/' + table + '?codice=eq.' + encodeURIComponent(codice), {
-      method: 'PATCH',
-      headers: {
-        apikey: SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal',
-        'Authorization': 'Bearer ' + state.loggedUser.accessToken
-      },
-      body: JSON.stringify({ pin_set: true })
-    });
-    if (!res.ok) {
-      return { ok: false, error: 'PIN impostato ma errore salvataggio stato. Contatta l\'admin.' };
     }
   } catch (e) {
     return { ok: false, error: 'Errore di rete: ' + (e.message || 'sconosciuto') };

@@ -384,17 +384,18 @@ export async function confirmBooking(timeId, requiredCount, nameCount) {
   confirmBtn.disabled = true;
   confirmBtn.textContent = 'Salvo…';
 
-  const { ok, data } = await createBooking({
-    codice: state.loggedUser.codice,
+  const { ok, status, data } = await createBooking({
     field: state.currentField,
     date: state.selectedDate,
     time: timeId,
     names: names,
     modalita: state.selectedModalita || null
-  });
+  }, state.loggedUser.accessToken);
 
   if (!ok || !data.success) {
-    errorEl.textContent = data.error || 'Errore di salvataggio';
+    errorEl.textContent = (status === 401 && !data.error)
+      ? 'Sessione scaduta. Esci e rifai il login.'
+      : (data.error || 'Errore di salvataggio');
     confirmBtn.disabled = false;
     confirmBtn.textContent = 'Conferma';
     return;

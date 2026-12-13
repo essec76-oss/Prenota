@@ -38,31 +38,6 @@ export async function signInWithSupabaseAuth(email, password) {
   return await res.json();
 }
 
-// Assicura che l'utente Auth esista, allinea password e auth_id.
-// Se riceve un `pin`, la password diventa `codice:pin` invece di `codice`.
-export async function ensureAuthUser(codice, pin) {
-  try {
-    const res = await fetch(SUPABASE_URL + '/functions/v1/super-endpoint', {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ codice, pin: pin || null })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      console.warn('⚠️ ensure-auth-user:', data.error || res.status);
-      return false;
-    }
-    console.log('🛠️ ensure-auth-user OK per [REDACTED]', { success: data.success });
-    return true;
-  } catch (e) {
-    console.warn('⚠️ ensure-auth-user rete:', e);
-    return false;
-  }
-}
-
 export async function appLogin(codice, pin) {
   const res = await fetch(SUPABASE_URL + '/functions/v1/app-login', {
     method: 'POST',
@@ -131,12 +106,13 @@ export async function loadMonthDates(field, year, month, padFn) {
   }
 }
 
-export async function createBooking(payload) {
-  const res = await fetch(SUPABASE_URL + '/functions/v1/create-booking', {
+// Chi prenota viene identificato dal token di sessione, non dal codice.
+export async function createBooking(payload, accessToken) {
+  const res = await fetch(SUPABASE_URL + '/functions/v1/create-booking-secure', {
     method: 'POST',
     headers: {
       'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'Authorization': 'Bearer ' + (accessToken || ''),
       'Content-Type': 'application/json'
     },
     body: JSON.stringify(payload)
