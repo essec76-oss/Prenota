@@ -46,12 +46,19 @@ function renderFormRichiesta(container, utente, motivo) {
   const sport = precompilato ? utente.sport : 'both';
   const codice = precompilato ? utente.codice : '';
   const isScaduto = motivo === 'scaduto';
-  const titolo = isScaduto
-    ? '⏰ La tua prova gratuita è terminata'
-    : '📩 Richiedi contatto con il direttivo';
-  const sottotitolo = isScaduto
-    ? 'Vuoi continuare a giocare? Compila i dati e un membro del direttivo ti contatterà al più presto.'
-    : 'Compila i dati: un membro del direttivo ti contatterà al più presto.';
+  const isTesserato = precompilato && utente.tipo === 'tesserato';
+  let titolo, sottotitolo;
+  if (isScaduto && isTesserato) {
+    const dataScad = utente.scadenza ? ' il ' + escapeHtml(utente.scadenza.split('-').reverse().join('/')) : '';
+    titolo = utente.inattivo ? '⛔ Il tuo account non è attivo' : '⏰ La tua tessera è scaduta' + dataScad;
+    sottotitolo = 'Per tornare a prenotare devi rinnovare la tessera. Compila i dati e un membro del direttivo ti contatterà al più presto.';
+  } else if (isScaduto) {
+    titolo = '⏰ La tua prova gratuita è terminata';
+    sottotitolo = 'Vuoi continuare a giocare? Compila i dati e un membro del direttivo ti contatterà al più presto.';
+  } else {
+    titolo = '📩 Richiedi contatto con il direttivo';
+    sottotitolo = 'Compila i dati: un membro del direttivo ti contatterà al più presto.';
+  }
 
   container.innerHTML = `
     <div class="richiesta-box">

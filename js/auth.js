@@ -102,24 +102,26 @@ export async function handleLogin() {
 
     const utente = data[0];
 
-    if (tipo === 'ospite') {
-      const oggi = dateKey(new Date());
-      const scaduto = utente.scadenza && utente.scadenza < oggi;
-      const inattivo = utente.attivo === false;
-      if (scaduto || inattivo) {
-        errorEl.textContent = '';
-        loginBtn.disabled = false;
-        const { mostraFormRichiestaContatto } = await import('./richieste-contatto.js');
-        mostraFormRichiestaContatto({
-          nome: utente.nome,
-          cognome: utente.cognome,
-          sport: utente.is_tennis_member && utente.is_padel_member ? 'both'
-               : utente.is_tennis_member ? 'tennis'
-               : utente.is_padel_member ? 'padel' : 'both',
-          codice: utente.codice
-        });
-        return;
-      }
+    // Ospite o tesserato scaduto/disattivato: niente accesso, form di contatto col direttivo
+    const oggiLogin = dateKey(new Date());
+    const scadutoLogin = utente.scadenza && utente.scadenza < oggiLogin;
+    const inattivoLogin = utente.attivo === false;
+    if (scadutoLogin || inattivoLogin) {
+      errorEl.textContent = '';
+      loginBtn.disabled = false;
+      const { mostraFormRichiestaContatto } = await import('./richieste-contatto.js');
+      mostraFormRichiestaContatto({
+        nome: utente.nome,
+        cognome: utente.cognome,
+        sport: utente.is_tennis_member && utente.is_padel_member ? 'both'
+             : utente.is_tennis_member ? 'tennis'
+             : utente.is_padel_member ? 'padel' : 'both',
+        tipo: tipo,
+        scadenza: utente.scadenza || null,
+        inattivo: inattivoLogin,
+        codice: tipo === 'ospite' ? utente.codice : ''
+      });
+      return;
     }
 
     if (utente.is_admin && utente.totp_enabled) {
