@@ -5,7 +5,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { state } from './state.js';
 import { dateKey, showToast, closeModal, escapeHtml, setLoginPinVisible } from './utils.js';
-import { signInWithSupabaseAuth, appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus } from './api.js';
+import { appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus } from './api.js';
 import { showLoggedInUI, showAuthUI, renderGuestExpiry, renderTesseratoExpiry, setAccent, renderFieldNote, renderUserBadge, updateCleanBtnVisibility } from './ui.js';
 import { renderDow, renderCalendar, updateBookingDots } from './calendar.js';
 import { renderSlots } from './slots.js';
@@ -175,15 +175,8 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin) {
     accessToken = sessionFromAppLogin.access_token;
     console.log('🔐 Sessione ottenuta da app-login');
   } else {
-    const authEmail = utente.codice + '@circolo.local';
-    const authPassword = (utente.pin_set && pin) ? (utente.codice + ':' + pin) : utente.codice;
-    try {
-      const authData = await signInWithSupabaseAuth(authEmail, authPassword);
-      accessToken = authData.access_token;
-      console.log('🔐 Login Supabase Auth riuscito (fallback)');
-    } catch (e) {
-      console.warn('⚠️ Nessuna sessione disponibile:', e);
-    }
+    // Le password Supabase Auth sono casuali: la sessione arriva solo da app-login
+    console.warn('⚠️ Nessuna sessione disponibile da app-login');
   }
 
   state.loggedUser = {
@@ -284,13 +277,10 @@ export function setupAdminToggle() {
             const toggleEl = document.getElementById('admin-toggle');
             if (success) {
               if (!loggedUser.accessToken) {
-                try {
-                  const authData = await signInWithSupabaseAuth(loggedUser.codice + '@circolo.local', loggedUser.codice);
-                  loggedUser.accessToken = authData.access_token;
-                  loggedUser.authenticated = true;
-                } catch (authErr) {
-                  console.warn('⚠️ Auth non disponibile dopo 2FA');
-                }
+                showToast('🔒 Sessione non disponibile. Esci e rifai il login.');
+                state.adminMode = false;
+                toggleEl.checked = false;
+                return;
               }
               state.adminMode = true;
               showToast('🔑 Modalità admin attivata (2FA verificato)');
@@ -305,9 +295,7 @@ export function setupAdminToggle() {
           (async function () {
             try {
               if (!loggedUser.accessToken) {
-                const authData = await signInWithSupabaseAuth(loggedUser.codice + '@circolo.local', loggedUser.codice);
-                loggedUser.accessToken = authData.access_token;
-                loggedUser.authenticated = true;
+                throw new Error('nessuna sessione da app-login');
               }
               state.adminMode = true;
               showToast('🔑 Modalità admin attivata');
@@ -315,7 +303,7 @@ export function setupAdminToggle() {
               document.getElementById('admin-toggle').checked = true;
             } catch (authErr) {
               console.warn('⚠️ Auth non disponibile (admin senza 2FA):', authErr);
-              showToast('🔒 Impossibile ottenere sessione sicura.');
+              showToast('🔒 Sessione non disponibile. Esci e rifai il login.');
               document.getElementById('admin-toggle').checked = false;
               state.adminMode = false;
             }

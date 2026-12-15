@@ -25,19 +25,6 @@ export async function resetUserPin(tableName, id, accessToken) {
 }
 
 // ---------- AUTH ----------
-export async function signInWithSupabaseAuth(email, password) {
-  const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ email, password })
-  });
-  if (!res.ok) throw new Error('auth_failed');
-  return await res.json();
-}
-
 export async function appLogin(codice, pin) {
   const res = await fetch(SUPABASE_URL + '/functions/v1/app-login', {
     method: 'POST',
