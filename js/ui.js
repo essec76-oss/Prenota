@@ -4,6 +4,7 @@
 
 import { FIELDS } from './config.js';
 import { state } from './state.js';
+import { escapeHtml } from './utils.js';
 
 // ---------- SHOW / HIDE AUTH ----------
 export function showAuthUI() {
@@ -124,9 +125,8 @@ export function renderFieldNote() {
 // ---------- BADGE UTENTE ----------
 export function renderUserBadge() {
   const loggedUser = state.loggedUser;
-  const tipoLabel = loggedUser.tipo === 'tesserato'
-    ? '<span class="badge-tesserato">⭐ Tesserato</span>'
-    : '<span class="badge-ospite">Ospite</span>';
+  const tipoLabel = '<span class="badge-tesserato">⭐ ' +
+    (loggedUser.livello ? escapeHtml(loggedUser.livello) : 'Tesserato') + '</span>';
   document.getElementById('user-name-display').textContent = loggedUser.nome + ' ' + loggedUser.cognome;
   document.getElementById('user-badge').innerHTML = tipoLabel;
 }

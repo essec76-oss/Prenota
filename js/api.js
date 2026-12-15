@@ -261,6 +261,21 @@ export async function loadAdminUsers(accessToken) {
   return await res.json();
 }
 
+// Livello del tesserato collegato (badge)
+export async function loadMioLivello(accessToken) {
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/mio_livello', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      body: '{}'
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    return null;
+  }
+}
+
 // Livello calcolato dal server (stessa regola usata ovunque)
 export async function anteprimaLivello(inizio, scadenza, accessToken) {
   if (!inizio || !scadenza) return null;
