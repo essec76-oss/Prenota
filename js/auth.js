@@ -5,7 +5,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { state } from './state.js';
 import { dateKey, showToast, closeModal, escapeHtml, setLoginPinVisible } from './utils.js';
-import { appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus } from './api.js';
+import { appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus, loadMioLivello } from './api.js';
 import { showLoggedInUI, showAuthUI, renderGuestExpiry, renderTesseratoExpiry, setAccent, renderFieldNote, renderUserBadge, updateCleanBtnVisibility } from './ui.js';
 import { renderDow, renderCalendar, updateBookingDots } from './calendar.js';
 import { renderSlots } from './slots.js';
@@ -32,9 +32,8 @@ export async function handleLogin() {
     return;
   }
   const isTesseratoCode = /^t[a-z0-9\-]{4,20}$/.test(codice);
-  const isOspiteCode = /^o[a-z0-9]{7}$/.test(codice);
-  if (!isTesseratoCode && !isOspiteCode) {
-    errorEl.textContent = 'Codice non valido. Formato: tXXXX (tesserato) o oXXXXXXX (ospite).';
+  if (!isTesseratoCode) {
+    errorEl.textContent = 'Codice non valido. Controlla il codice ricevuto al tesseramento.';
     return;
   }
 
@@ -47,7 +46,7 @@ export async function handleLogin() {
   loginBtn.disabled = true;
 
   try {
-    const tipo = codice.startsWith('t') ? 'tesserato' : 'ospite';
+    const tipo = 'tesserato'; // esistono solo i tesserati
     console.log('🔍 Cerco utente con codice [REDACTED]');
 
     const res = await appLogin(codice, pin);
@@ -102,7 +101,7 @@ export async function handleLogin() {
 
     const utente = data[0];
 
-    // Ospite o tesserato scaduto/disattivato: niente accesso, form di contatto col direttivo
+    // Tesserato scaduto/disattivato: niente accesso, form di contatto col direttivo
     const oggiLogin = dateKey(new Date());
     const scadutoLogin = utente.scadenza && utente.scadenza < oggiLogin;
     const inattivoLogin = utente.attivo === false;
@@ -119,7 +118,7 @@ export async function handleLogin() {
         tipo: tipo,
         scadenza: utente.scadenza || null,
         inattivo: inattivoLogin,
-        codice: tipo === 'ospite' ? utente.codice : ''
+        codice: ''
       });
       return;
     }
@@ -145,6 +144,7 @@ export async function handleLogin() {
         accessToken: loginResp.session ? loginResp.session.access_token : null
       };
       renderUserBadge();
+      caricaLivello();
       try { localStorage.setItem('lastLoginCodice', state.loggedUser.codice); } catch (e) {}
       renderGuestExpiry();
       setupAdminToggle();
@@ -204,6 +204,7 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin) {
 
   showLoggedInUI();
   renderUserBadge();
+  caricaLivello();
   renderGuestExpiry();
   setupAdminToggle();
   updateCleanBtnVisibility();
@@ -589,4 +590,15 @@ export async function open2FADisableModal() {
     const statusEl = document.getElementById('admin-2fa-status');
     if (statusEl) statusEl.innerHTML = '<span class="badge-2fa-disabled">⚠️ 2FA OFF</span>';
   });
+}
+
+// Livello della tessera (Light…Gold) per il badge: arriva dal server
+async function caricaLivello() {
+  const u = state.loggedUser;
+  if (!u || !u.accessToken) return;
+  const livello = await loadMioLivello(u.accessToken);
+  if (state.loggedUser === u && livello) {
+    u.livello = livello;
+    renderUserBadge();
+  }
 }

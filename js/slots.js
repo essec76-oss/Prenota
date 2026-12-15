@@ -195,7 +195,7 @@ export function openBookingModal(slot, timeId) {
   let fieldsHtml = '<div class="name-field">\n        <label for="name-0">Prenotante</label>\n        <input id="name-0" type="text" autocomplete="off" value="' + prenotanteNameEscaped + '" readonly />\n      </div>';
   for (let i = 1; i < nameCount; i++) {
     const isRequired = i < requiredCount;
-    fieldsHtml += '<div class="name-field" id="name-field-' + i + '">\n        <label>Giocatore ' + (i + 1) + (isRequired ? ' (obbligatorio)' : ' (facoltativo)') + '</label>\n        <div class="player-pair" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">\n          <div><div class="player-col-title" style="font-size:12px;color:var(--ink-soft);margin-bottom:4px;">⭐ Tesserati</div><select id="tes-' + i + '" class="player-select" placeholder="Cerca tesserato..."></select></div>\n          <div><div class="player-col-title" style="font-size:12px;color:var(--ink-soft);margin-bottom:4px;">👤 Ospiti</div><select id="osp-' + i + '" class="player-select" placeholder="Cerca ospite..."></select></div>\n        </div>\n        <input type="hidden" id="name-' + i + '" value="" />\n      </div>';
+    fieldsHtml += '<div class="name-field" id="name-field-' + i + '">\n        <label>Giocatore ' + (i + 1) + (isRequired ? ' (obbligatorio)' : ' (facoltativo)') + '</label>\n        <div class="player-pair">\n          <select id="tes-' + i + '" class="player-select" placeholder="Cerca tesserato..."></select>\n        </div>\n        <input type="hidden" id="name-' + i + '" value="" />\n      </div>';
   }
 
   const modeSelectorHtml = canUseSpecialModes()
@@ -213,7 +213,7 @@ export function openBookingModal(slot, timeId) {
         <div class="meta">${new Date(state.selectedDate + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} · ${slot.label}</div>
         <div style="background:var(--accent-soft);border-radius:8px;padding:10px;margin-bottom:16px;font-size:13px;color:var(--ink-soft);">
           👤 Stai prenotando come: <strong>${prenotanteNameEscaped}</strong>
-          ${state.loggedUser.tipo === 'tesserato' ? '⭐ (Tesserato)' : '(Ospite)'}
+          ⭐ (Tesserato${state.loggedUser.livello ? ' ' + escapeHtml(state.loggedUser.livello) : ''})
         </div>
         ${modeSelectorHtml}
         ${fieldsHtml}
@@ -242,8 +242,8 @@ export function openBookingModal(slot, timeId) {
     });
   }
 
-  // Carica i giocatori, filtra per sport, monta due menu paralleli per slot
-  loadAllPlayers().then(({ tesserati, ospiti }) => {
+  // Carica i tesserati, filtra per sport, monta un menu per ogni giocatore
+  loadAllPlayers().then(({ tesserati }) => {
     const fieldKey = state.currentField; // 'tennis' o 'padel'
     const sportFlag = fieldKey === 'padel' ? 'is_padel_member' : 'is_tennis_member';
     const mk = u => {
@@ -252,9 +252,8 @@ export function openBookingModal(slot, timeId) {
     };
     const byName = (a, b) => a.nameRaw.localeCompare(b.nameRaw, 'it');
     const optTes = tesserati.filter(u => u[sportFlag]).map(mk).sort(byName);
-    const optOsp = ospiti.filter(u => u[sportFlag]).map(mk).sort(byName);
 
-    const tomSelects = {}; // { 'tes-1': ts, 'osp-1': ts, ... }
+    const tomSelects = {}; // { 'tes-1': ts, 'tes-2': ts, ... }
     const prenotanteNorm = normName(prenotanteName);
 
     function getAllSelectedNorm() {
@@ -270,7 +269,7 @@ export function openBookingModal(slot, timeId) {
       const excluded = getAllSelectedNorm();
       Object.keys(tomSelects).forEach(id => {
         const ts = tomSelects[id];
-        const source = id.startsWith('tes-') ? optTes : optOsp;
+        const source = optTes;
         const currentValueNorm = normName(ts.getValue());
         const available = source.filter(opt => {
           const n = normName(opt.nameRaw);
@@ -283,12 +282,11 @@ export function openBookingModal(slot, timeId) {
       });
     }
 
-    // Il campo nascosto name-i contiene la scelta, qualunque dei due menu sia usato
+    // Il campo nascosto name-i contiene la scelta del menu
     function sincronizza(i) {
       const tv = tomSelects['tes-' + i].getValue();
-      const ov = tomSelects['osp-' + i].getValue();
       const hidden = document.getElementById('name-' + i);
-      if (hidden) hidden.value = tv || ov || '';
+      if (hidden) hidden.value = tv || '';
     }
 
     const common = {
@@ -303,25 +301,12 @@ export function openBookingModal(slot, timeId) {
 
     for (let i = 1; i < nameCount; i++) {
       const tesEl = document.getElementById('tes-' + i);
-      const ospEl = document.getElementById('osp-' + i);
-      if (!tesEl || !ospEl) continue;
+      if (!tesEl) continue;
 
       tomSelects['tes-' + i] = new TomSelect(tesEl, Object.assign({}, common, {
         options: optTes,
         placeholder: 'Cerca tesserato...',
-        onChange: function (v) {
-          // un giocatore solo: scegliendo qui, svuota il menu ospiti (silenzioso)
-          if (v) tomSelects['osp-' + i].clear(true);
-          sincronizza(i);
-          refreshAllOptions();
-        }
-      }));
-
-      tomSelects['osp-' + i] = new TomSelect(ospEl, Object.assign({}, common, {
-        options: optOsp,
-        placeholder: 'Cerca ospite...',
-        onChange: function (v) {
-          if (v) tomSelects['tes-' + i].clear(true);
+        onChange: function () {
           sincronizza(i);
           refreshAllOptions();
         }
