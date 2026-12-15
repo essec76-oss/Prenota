@@ -1,58 +1,21 @@
 // ============================================================
 // API Route Vercel — Setup 2FA (genera segreto + QR + backup codes)
 // ============================================================
-// Riservato agli admin (is_admin = TRUE in Tesserati).
-// POST body: { userId, tipo }
+// Riservato agli admin verificati (se il 2FA è già attivo serve
+// una sessione che ha superato il codice 2FA).
+// Vale SOLO per l'utente della sessione: userId/tipo del body
+// sono ignorati.
 // Risposta: { success, qrCode, secret, backupCodes, otpauthUrl }
 // ============================================================
 
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
+const { verificaAdmin, tesseratoDaAuthId } = require('../lib/admin-check.js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-
-// ---------- AUTH ADMIN ----------
-async function checkAdmin(req) {
-  const authHeader = req.headers['authorization'] || '';
-  const userToken = authHeader.replace(/^Bearer\s+/i, '');
-
-  if (!userToken) {
-    return { ok: false, status: 401, error: 'Devi essere autenticato.' };
-  }
-
-  const userRes = await fetch(SUPABASE_URL + '/auth/v1/user', {
-    headers: {
-      apikey: SUPABASE_SERVICE_KEY,
-      Authorization: 'Bearer ' + userToken
-    }
-  });
-
-  if (!userRes.ok) {
-    return { ok: false, status: 401, error: 'Sessione non valida. Rifai il login.' };
-  }
-
-  const authUser = await userRes.json();
-
-  const adminCheckRes = await fetch(
-    SUPABASE_URL + '/rest/v1/Tesserati?select=is_admin&auth_id=eq.' + encodeURIComponent(authUser.id),
-    {
-      headers: {
-        apikey: SUPABASE_SERVICE_KEY,
-        Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY
-      }
-    }
-  );
-  const adminCheckData = await adminCheckRes.json();
-
-  if (!adminCheckRes.ok || !adminCheckData.length || adminCheckData[0].is_admin !== true) {
-    return { ok: false, status: 403, error: 'Non hai i permessi di amministratore.' };
-  }
-
-  return { ok: true, authId: authUser.id };
-}
 
 function generateBase32Secret(length = 32) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -74,21 +37,19 @@ module.exports = async (req, res) => {
   }
 
   try {
-    // 1) Verifica che chi chiama sia admin
-    const admin = await checkAdmin(req);
+    // 1) Admin verificato
+    const admin = await verificaAdmin(req);
     if (!admin.ok) {
       return res.status(admin.status).json({ error: admin.error });
     }
 
-    // 2) Leggi input
-    const { userId, tipo } = req.body || {};
-    if (!userId || !tipo) {
-      return res.status(400).json({ error: 'userId e tipo obbligatori' });
-    }
+    // 2) L'utente è quello della sessione
+    const me = await tesseratoDaAuthId(admin.authUser.id, 'id');
+    if (!me) return res.status(404).json({ error: 'Utente non trovato' });
 
     // 3) Genera segreto + QR + backup codes
     const secret = generateBase32Secret();
-    const otpauthUrl = `otpauth://totp/TennisClubNulvi:admin-${userId}?secret=${secret}&issuer=TennisClubNulvi&algorithm=SHA1&digits=6&period=30`;
+    const otpauthUrl = `otpauth://totp/TennisClubNulvi:admin-${me.id}?secret=${secret}&issuer=TennisClubNulvi&algorithm=SHA1&digits=6&period=30`;
     const qrCodeDataUrl = await QRCode.toDataURL(otpauthUrl);
 
     const backupCodes = Array.from({ length: 5 }, () =>
@@ -96,19 +57,18 @@ module.exports = async (req, res) => {
     );
 
     // 4) Salva nel DB (totp_enabled resta false finché non verifica)
-    const table = tipo === 'tesserato' ? 'Tesserati' : 'Ospiti';
     const { error: updateErr } = await supabase
-      .from(table)
+      .from('Tesserati')
       .update({
         totp_secret: secret,
         totp_backup_codes: backupCodes.join(','),
         totp_enabled: false
       })
-      .eq('id', userId);
+      .eq('id', me.id);
 
     if (updateErr) {
       console.error('❌ Errore salvataggio 2FA setup:', updateErr);
-      return res.status(500).json({ error: updateErr.message });
+      return res.status(500).json({ error: 'Errore salvataggio 2FA' });
     }
 
     return res.json({
@@ -121,6 +81,6 @@ module.exports = async (req, res) => {
 
   } catch (e) {
     console.error('❌ Errore 2FA setup:', e);
-    return res.status(500).json({ error: e.message });
+    return res.status(500).json({ error: 'Errore interno' });
   }
 };

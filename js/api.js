@@ -329,11 +329,11 @@ export async function aggiornaRichiesta(id, azione, accessToken, nota) {
 }
 
 // ---------- 2FA ----------
-export async function verify2FA(userId, tipo, code) {
+export async function verify2FA(code, accessToken) {
   const res = await fetch('/api/2fa-login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, tipo, code })
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken },
+    body: JSON.stringify({ code })
   });
   let data;
   try { data = await res.json(); } catch (_) { data = {}; }

@@ -9,6 +9,7 @@ const { randomInt } = require('crypto');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const { isAdminVerificato, sessionIdDaToken } = require('../lib/admin-check.js');
 const CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -58,13 +59,9 @@ module.exports = async function handler(req, res) {
     const authUser = await userRes.json();
 
     // 2) È un admin?
-    const adminRes = await fetch(
-      SUPABASE_URL + '/rest/v1/Tesserati?select=is_admin&auth_id=eq.' + encodeURIComponent(authUser.id),
-      { headers: { apikey: SERVICE_ROLE_KEY, Authorization: 'Bearer ' + SERVICE_ROLE_KEY } }
-    );
-    const adminData = await adminRes.json();
-    if (!adminRes.ok || !adminData.length || adminData[0].is_admin !== true) {
-      return res.status(403).json({ error: 'Non hai i permessi di amministratore.' });
+    // (admin attivo e, se ha il 2FA, sessione che ha superato il codice 2FA)
+    if (!(await isAdminVerificato(authUser.id, sessionIdDaToken(userToken)))) {
+      return res.status(403).json({ error: 'Non hai i permessi di amministratore (o manca la verifica 2FA).' });
     }
 
     // 3) Dati in ingresso

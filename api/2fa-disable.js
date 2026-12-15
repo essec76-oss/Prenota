@@ -1,14 +1,19 @@
 // ============================================================
 // API Route Vercel — Disattivazione 2FA
 // ============================================================
-// Riservato agli admin (is_admin = TRUE in Tesserati).
-// POST body: { userId, tipo, code }
-// Richiede Bearer token valido nel header Authorization.
+// Riservato agli admin verificati (sessione che ha superato il
+// codice 2FA) e serve comunque un codice 2FA valido.
+// Vale SOLO per l'utente della sessione: userId/tipo del body
+// sono ignorati.
+// POST body: { code }
 // Risposta: { success: true, message }
 // ============================================================
 
 const { createClient } = require('@supabase/supabase-js');
 const { authenticator } = require('otplib');
+const {
+  verificaAdmin, tesseratoDaAuthId, limiteTentativi, azzeraTentativi
+} = require('../lib/admin-check.js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -19,45 +24,7 @@ authenticator.options = {
   step: 30,
 };
 
-// ---------- AUTH ADMIN ----------
-async function checkAdmin(req) {
-  const authHeader = req.headers['authorization'] || '';
-  const userToken = authHeader.replace(/^Bearer\s+/i, '');
-
-  if (!userToken) {
-    return { ok: false, status: 401, error: 'Devi essere autenticato.' };
-  }
-
-  const userRes = await fetch(SUPABASE_URL + '/auth/v1/user', {
-    headers: {
-      apikey: SUPABASE_SERVICE_KEY,
-      Authorization: 'Bearer ' + userToken
-    }
-  });
-
-  if (!userRes.ok) {
-    return { ok: false, status: 401, error: 'Sessione non valida. Rifai il login.' };
-  }
-
-  const authUser = await userRes.json();
-
-  const adminCheckRes = await fetch(
-    SUPABASE_URL + '/rest/v1/Tesserati?select=is_admin&auth_id=eq.' + encodeURIComponent(authUser.id),
-    {
-      headers: {
-        apikey: SUPABASE_SERVICE_KEY,
-        Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY
-      }
-    }
-  );
-  const adminCheckData = await adminCheckRes.json();
-
-  if (!adminCheckRes.ok || !adminCheckData.length || adminCheckData[0].is_admin !== true) {
-    return { ok: false, status: 403, error: 'Non hai i permessi di amministratore.' };
-  }
-
-  return { ok: true, authId: authUser.id };
-}
+const BUCKET_2FA = -2;
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -69,50 +36,45 @@ module.exports = async (req, res) => {
   }
 
   try {
-    // 1) Verifica che chi chiama sia admin
-    const admin = await checkAdmin(req);
+    // 1) Admin verificato
+    const admin = await verificaAdmin(req);
     if (!admin.ok) {
       return res.status(admin.status).json({ error: admin.error });
     }
 
-    // 2) Leggi input
-    const { userId, tipo, code } = req.body || {};
-    if (!userId || !tipo || !code) {
-      return res.status(400).json({ error: 'Parametri obbligatori' });
+    const { code } = req.body || {};
+    if (!code) {
+      return res.status(400).json({ error: 'Codice obbligatorio' });
     }
 
-    // 3) Recupera il segreto TOTP
-    const table = tipo === 'tesserato' ? 'Tesserati' : 'Ospiti';
-    const { data: user, error: fetchErr } = await supabase
-      .from(table)
-      .select('totp_secret, totp_enabled')
-      .eq('id', userId)
-      .single();
-
-    if (fetchErr || !user) {
-      return res.status(404).json({ error: 'Utente non trovato' });
-    }
-
-    if (!user.totp_enabled || !user.totp_secret) {
+    // 2) Segreto TOTP dell'utente della sessione
+    const me = await tesseratoDaAuthId(admin.authUser.id, 'id,totp_secret,totp_enabled');
+    if (!me) return res.status(404).json({ error: 'Utente non trovato' });
+    if (!me.totp_enabled || !me.totp_secret) {
       return res.status(400).json({ error: 'Il 2FA non è attivo per questo utente.' });
     }
 
-    // 4) Verifica codice TOTP (con window ±30s gestita da otplib)
-    const isValid = authenticator.check(String(code), user.totp_secret);
+    // 3) Limite tentativi (stesso contatore del login 2FA)
+    const chiave = '2fa:' + admin.authUser.id;
+    if (!(await limiteTentativi(chiave, BUCKET_2FA, 5, 15))) {
+      return res.status(429).json({ error: 'Troppi tentativi. Riprova tra 15 minuti.' });
+    }
 
-    if (!isValid) {
+    // 4) Verifica codice TOTP
+    if (!authenticator.check(String(code), me.totp_secret)) {
       return res.status(401).json({ error: 'Codice 2FA non valido' });
     }
+    await azzeraTentativi(chiave, BUCKET_2FA);
 
     // 5) Disattiva 2FA e cancella segreto + backup codes
     const { error: updateErr } = await supabase
-      .from(table)
+      .from('Tesserati')
       .update({
         totp_enabled: false,
         totp_secret: null,
         totp_backup_codes: null
       })
-      .eq('id', userId);
+      .eq('id', me.id);
 
     if (updateErr) {
       console.error('Errore disattivazione 2FA:', updateErr);
@@ -123,6 +85,6 @@ module.exports = async (req, res) => {
 
   } catch (e) {
     console.error('❌ Errore disabilitazione 2FA:', e);
-    return res.status(500).json({ error: e.message });
+    return res.status(500).json({ error: 'Errore interno' });
   }
 };

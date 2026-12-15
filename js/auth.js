@@ -406,7 +406,7 @@ export function openAdmin2FAVerification(callback) {
     confirmBtn.textContent = 'Verifico...';
     errorEl.textContent = '';
 
-    const { ok, data } = await verify2FA(state.loggedUser.id, state.loggedUser.tipo, code);
+    const { ok, data } = await verify2FA(code, state.loggedUser.accessToken);
     if (!ok || !data.authenticated) {
       errorEl.textContent = data.error || '❌ Codice 2FA non valido';
       confirmBtn.disabled = false;
