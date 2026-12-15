@@ -8,6 +8,7 @@
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const { isAdminVerificato, sessionIdDaToken } = require('../lib/admin-check.js');
 
 // ---------- AUTH ADMIN/DIRETTIVO ----------
 async function verificaDirettivoOAdmin(req) {
@@ -41,8 +42,15 @@ async function verificaDirettivoOAdmin(req) {
   );
   const checkData = await checkRes.json();
 
-  if (!checkRes.ok || !checkData.length || (checkData[0].is_admin !== true && checkData[0].is_direttivo !== true)) {
+  if (!checkRes.ok || !checkData.length) {
     return { ok: false, status: 403, error: 'Non hai i permessi.' };
+  }
+  // Direttivo: basta il flag. Admin: serve anche la verifica 2FA (se attiva).
+  const okDirettivo = checkData[0].is_direttivo === true;
+  const okAdmin = checkData[0].is_admin === true &&
+    await isAdminVerificato(authUser.id, sessionIdDaToken(userToken));
+  if (!okDirettivo && !okAdmin) {
+    return { ok: false, status: 403, error: 'Non hai i permessi (o manca la verifica 2FA).' };
   }
   return { ok: true, richiedente: checkData[0] };
 }

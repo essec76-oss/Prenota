@@ -7,6 +7,7 @@
 // ============================================================
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const { isAdminVerificato, sessionIdDaToken } = require('../lib/admin-check.js');
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Metodo non consentito' });
@@ -37,18 +38,9 @@ module.exports = async function handler(req, res) {
     // ------------------------------------------------------------
     // 2) Verifica che sia davvero un tesserato con is_admin = true
     // ------------------------------------------------------------
-    const adminCheckRes = await fetch(
-      SUPABASE_URL + '/rest/v1/Tesserati?select=is_admin&auth_id=eq.' + encodeURIComponent(requesterAuthId),
-      {
-        headers: {
-          apikey: SERVICE_ROLE_KEY,
-          Authorization: 'Bearer ' + SERVICE_ROLE_KEY
-        }
-      }
-    );
-    const adminCheckData = await adminCheckRes.json();
-    if (!adminCheckRes.ok || !adminCheckData.length || adminCheckData[0].is_admin !== true) {
-      return res.status(403).json({ error: 'Non hai i permessi di amministratore.' });
+    //    (e, se ha il 2FA, che la sessione abbia superato il codice 2FA)
+    if (!(await isAdminVerificato(requesterAuthId, sessionIdDaToken(userToken)))) {
+      return res.status(403).json({ error: 'Non hai i permessi di amministratore (o manca la verifica 2FA).' });
     }
     // ------------------------------------------------------------
     // 3) Leggi i nuovi codici dal corpo della richiesta
