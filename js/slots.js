@@ -12,7 +12,7 @@
 import { FIELDS } from './config.js';
 import { state } from './state.js';
 import { dateKey, fmtTime, escapeHtml, showToast, closeModal, scrollToAuth } from './utils.js';
-import { loadBookings, loadKeyboxCodes, loadAllPlayers, createBooking } from './api.js';
+import { loadBookings, loadKeyboxForBooking, loadAllPlayers, createBooking } from './api.js';
 import { canBookField, isOwnBooking } from './ui.js';
 import { updateBookingDots } from './calendar.js';
 
@@ -67,12 +67,17 @@ export async function renderSlots() {
   title.textContent = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
   list.innerHTML = '<div class="empty-msg">Carico gli orari…</div>';
 
-  const [bookings, keybox] = await Promise.all([
-    loadBookings(state.selectedDate, state.currentField),
-    loadKeyboxCodes(state.loggedUser && state.loggedUser.accessToken)
-  ]);
-  state.keyboxCodeTennis = keybox.tennis;
-  state.keyboxCodePadel = keybox.padel;
+  const bookings = await loadBookings(state.selectedDate, state.currentField);
+
+  // Codice Key Box: chiesto al server solo per le proprie prenotazioni (o per tutte in modalità admin)
+  const keyboxByBooking = {};
+  const token = state.loggedUser && state.loggedUser.accessToken;
+  if (token) {
+    const daChiedere = Object.values(bookings).filter(b =>
+      b && b.id && (isOwnBooking(b) || (state.adminMode && state.loggedUser.is_admin)));
+    const codici = await Promise.all(daChiedere.map(b => loadKeyboxForBooking(b.id, token)));
+    daChiedere.forEach((b, i) => { keyboxByBooking[b.id] = codici[i]; });
+  }
 
   const slots = buildSlots(state.currentField);
   list.innerHTML = '';
@@ -95,10 +100,10 @@ export async function renderSlots() {
       const badge = isTesserato
         ? '<span class="badge-tesserato">⭐ Tesserato</span>'
         : '<span class="badge-ospite">Ospite</span>';
-      const keyboxCode = state.currentField === 'tennis' ? state.keyboxCodeTennis : state.keyboxCodePadel;
-      const keyboxHtml = (!state.loggedUser || booking.modalita === 'allenamento') ? '' : (keyboxCode
-        ? '<div class="prenotato-da">🔑 Codice Key Box: <strong>' + keyboxCode + '</strong></div>'
-        : '');
+      const keyboxCode = keyboxByBooking[booking.id];
+      const keyboxHtml = keyboxCode
+        ? '<div class="prenotato-da">🔑 Codice Key Box: <strong>' + escapeHtml(keyboxCode) + '</strong></div>'
+        : '';
 
       left.innerHTML = `
         <div class="time">${s.label}</div>
