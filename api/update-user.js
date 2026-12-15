@@ -1,9 +1,9 @@
 // ============================================================
-// API Route Vercel — Modifica o eliminazione di tesserati/ospiti (solo admin)
+// API Route Vercel — Modifica o eliminazione di tesserati (solo admin)
 // ============================================================
 // azione: 'update' (default) oppure 'delete'.
-// Il telefono è richiesto solo alla creazione: in modifica, se
-// non viene inviato, resta quello già salvato.
+// In modifica si possono cambiare anche inizio e scadenza della
+// tessera: il livello (Light…Gold) si ricalcola da queste date.
 // ============================================================
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
@@ -41,14 +41,15 @@ module.exports = async function handler(req, res) {
     }
 
     // 3) Dati in ingresso
-    const { azione, id, tipo, nome, cognome, sport, telefono, scadenza } = req.body || {};
-    if (!id || !tipo) {
-      return res.status(400).json({ error: 'Dati mancanti: id e tipo sono obbligatori.' });
+    // Esistono solo i tesserati
+    const { azione, id, tipo, nome, cognome, sport, data_inizio, scadenza } = req.body || {};
+    if (!id) {
+      return res.status(400).json({ error: 'Dati mancanti: id obbligatorio.' });
     }
-    if (tipo !== 'tesserato' && tipo !== 'ospite') {
-      return res.status(400).json({ error: 'Tipo non valido.' });
+    if (tipo && tipo !== 'tesserato') {
+      return res.status(400).json({ error: 'Tipo non valido: esistono solo tesserati.' });
     }
-    const tabella = tipo === 'tesserato' ? 'Tesserati' : 'Ospiti';
+    const tabella = 'Tesserati';
     const filtro = '?id=eq.' + encodeURIComponent(id);
     const headers = {
       apikey: SERVICE_ROLE_KEY,
@@ -84,16 +85,20 @@ module.exports = async function handler(req, res) {
     if (scadenza && !DATA_RE.test(scadenza)) {
       return res.status(400).json({ error: 'Formato scadenza non valido (AAAA-MM-GG).' });
     }
+    if (data_inizio && !DATA_RE.test(data_inizio)) {
+      return res.status(400).json({ error: 'Formato inizio non valido (AAAA-MM-GG).' });
+    }
+    if (data_inizio && scadenza && scadenza < data_inizio) {
+      return res.status(400).json({ error: 'La scadenza non può essere prima dell\'inizio.' });
+    }
     const updatePayload = {
       nome,
       cognome,
       is_tennis_member: sport === 'tennis' || sport === 'both',
       is_padel_member: sport === 'padel' || sport === 'both',
+      data_inizio: data_inizio || null,
       scadenza: scadenza || null
     };
-    if (tipo === 'ospite' && telefono) {
-      updatePayload.telefono = telefono;
-    }
 
     const updRes = await fetch(SUPABASE_URL + '/rest/v1/' + tabella + filtro, {
       method: 'PATCH', headers, body: JSON.stringify(updatePayload)

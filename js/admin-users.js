@@ -1,14 +1,13 @@
 // js/admin-users.js — Gestione Utenti: lista, crea, modifica, elimina, reset PIN
-import { loadAdminUsers, resetUserPin, adminCreateUser, adminUpdateUser, adminDeleteUser } from './api.js';
+import { loadAdminUsers, resetUserPin, adminCreateUser, adminUpdateUser, adminDeleteUser, anteprimaLivello } from './api.js';
 import { state } from './state.js';
 import { showToast, closeModal, escapeHtml } from './utils.js';
 
-// Tabelle e valori della funzione get_admin_users:
-// il parametro accetta 'tesserati' oppure 'ospiti' (qualsiasi altro valore = ospiti).
-const TABELLA = { tesserato: 'Tesserati', ospite: 'Ospiti' };
-const RPC_TIPO = { tesserato: 'tesserati', ospite: 'ospiti' };
+// Esistono solo i tesserati: il livello (Light…Gold) si calcola da inizio e scadenza
+const TABELLA = 'Tesserati';
+const TIPO = 'tesserato';
 
-let currentTipo = 'tesserato'; // 'tesserato' | 'ospite' | 'crea'
+let currentTipo = 'tesserato'; // 'tesserato' | 'crea'
 let currentUsers = [];
 
 function token() {
@@ -23,10 +22,9 @@ export async function openUserManagement() {
     <div class="overlay" id="overlay">
       <div class="modal" role="dialog" aria-modal="true" style="max-width:900px;">
         <h2>👥 Gestione Utenti</h2>
-        <p class="modal-subtitle">Crea, modifica o elimina tesserati e ospiti. Il reset PIN fa scegliere un nuovo PIN al prossimo login.</p>
+        <p class="modal-subtitle">Crea, modifica o elimina tesserati. Il livello si calcola da inizio e scadenza. Il reset PIN fa scegliere un nuovo PIN al prossimo login.</p>
         <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
           <button class="tab-btn" id="tab-tesserato">⭐ Tesserati</button>
-          <button class="tab-btn" id="tab-ospite">👤 Ospiti</button>
           <button class="tab-btn" id="tab-crea">➕ Crea nuovo</button>
         </div>
         <div id="admin-users-container"><p>Caricamento utenti…</p></div>
@@ -37,7 +35,6 @@ export async function openUserManagement() {
     </div>`;
 
   document.getElementById('tab-tesserato').addEventListener('click', () => switchTab('tesserato'));
-  document.getElementById('tab-ospite').addEventListener('click', () => switchTab('ospite'));
   document.getElementById('tab-crea').addEventListener('click', () => switchTab('crea'));
   document.getElementById('admin-users-close').addEventListener('click', closeModal);
   document.getElementById('overlay').addEventListener('click', e => {
@@ -49,7 +46,7 @@ export async function openUserManagement() {
 
 function switchTab(tab) {
   currentTipo = tab;
-  ['tesserato', 'ospite', 'crea'].forEach(t => {
+  ['tesserato', 'crea'].forEach(t => {
     const b = document.getElementById('tab-' + t);
     if (b) b.classList.toggle('active', t === tab);
   });
@@ -64,7 +61,7 @@ async function caricaEmostra() {
   try {
     const t = token();
     if (!t) throw new Error('Sessione non valida. Rientra in modalità admin.');
-    const users = await loadAdminUsers(RPC_TIPO[currentTipo], t);
+    const users = await loadAdminUsers(t);
     currentUsers = Array.isArray(users) ? users : [];
     renderUsersTable(container, currentUsers);
   } catch (err) {
@@ -105,6 +102,8 @@ function renderUsersTable(container, users) {
       <td><strong>${escapeHtml(u.codice || '')}</strong></td>
       <td>${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}</td>
       <td>${sportLabel(u)}</td>
+      <td><strong>${escapeHtml(u.livello || '—')}</strong></td>
+      <td>${fmtData(u.data_inizio)}</td>
       <td>${fmtData(u.scadenza)}</td>
       <td title="${u.pin_set ? 'PIN impostato' : 'PIN non impostato'}">${u.pin_set ? '✅' : '⚠️'}</td>
       <td style="white-space:nowrap;">
@@ -116,7 +115,7 @@ function renderUsersTable(container, users) {
 
   container.innerHTML = `
     <table class="admin-users-table" style="width:100%;">
-      <thead><tr><th>Codice</th><th>Nome</th><th>Sport</th><th>Scadenza</th><th>PIN</th><th>Azioni</th></tr></thead>
+      <thead><tr><th>Codice</th><th>Nome</th><th>Sport</th><th>Livello</th><th>Inizio</th><th>Scadenza</th><th>PIN</th><th>Azioni</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 
@@ -134,7 +133,6 @@ function opt(val, label, sel) {
 }
 
 function campiForm(v) {
-  const telefonoVisibile = v.tipo === 'ospite';
   return `
     <div class="name-field"><label for="f-nome">Nome *</label>
       <input id="f-nome" type="text" value="${escapeHtml(v.nome || '')}"></div>
@@ -144,11 +142,11 @@ function campiForm(v) {
       <select id="f-sport">
         ${opt('both', 'Tennis + Padel', v.sport)}${opt('tennis', 'Tennis', v.sport)}${opt('padel', 'Padel', v.sport)}
       </select></div>
-    <div class="name-field" id="f-telefono-wrap" style="display:${telefonoVisibile ? 'block' : 'none'};">
-      <label for="f-telefono">Telefono ${v.isEdit ? '(vuoto = invariato)' : '*'}</label>
-      <input id="f-telefono" type="text" value="${escapeHtml(v.telefono || '')}"></div>
-    <div class="name-field"><label for="f-scadenza">Scadenza (vuoto = nessuna)</label>
+    <div class="name-field"><label for="f-inizio">Inizio tessera${v.isEdit ? '' : ' *'}</label>
+      <input id="f-inizio" type="date" value="${escapeHtml(v.data_inizio || '')}"></div>
+    <div class="name-field"><label for="f-scadenza">Scadenza${v.isEdit ? ' (vuoto = nessuna)' : ' *'}</label>
       <input id="f-scadenza" type="date" value="${escapeHtml(v.scadenza || '')}"></div>
+    <div id="f-livello" style="margin:6px 0 10px;">Livello: —</div>
     <div class="form-error" id="f-error" style="color:#c0392b;"></div>`;
 }
 
@@ -158,9 +156,31 @@ function leggiCampi(tipo) {
     nome: document.getElementById('f-nome').value.trim(),
     cognome: document.getElementById('f-cognome').value.trim(),
     sport: document.getElementById('f-sport').value,
-    telefono: document.getElementById('f-telefono').value.trim(),
+    data_inizio: document.getElementById('f-inizio').value || null,
     scadenza: document.getElementById('f-scadenza').value || null
   };
+}
+
+// Anteprima del livello mentre si scelgono le date (calcolo fatto dal server)
+function collegaAnteprimaLivello() {
+  const el = document.getElementById('f-livello');
+  const inizio = document.getElementById('f-inizio');
+  const scad = document.getElementById('f-scadenza');
+  if (!el || !inizio || !scad) return;
+  const aggiorna = async () => {
+    const i = inizio.value, s = scad.value;
+    if (!i || !s) { el.textContent = 'Livello: —'; return; }
+    if (s < i) { el.textContent = 'Livello: — (la scadenza è prima dell\'inizio)'; return; }
+    const l = await anteprimaLivello(i, s, token());
+    el.innerHTML = 'Livello: <strong>' + escapeHtml(l || '—') + '</strong>';
+  };
+  inizio.addEventListener('change', aggiorna);
+  scad.addEventListener('change', aggiorna);
+  aggiorna();
+}
+
+function oggiRoma() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 }
 
 function mostraErrore(msg) {
@@ -174,34 +194,28 @@ function renderCreateForm(tipo) {
   const container = document.getElementById('admin-users-container');
   if (!container) return;
   container.innerHTML = `
-    <h3>➕ Nuovo utente</h3>
-    <div class="name-field"><label for="f-tipo">Tipo utente</label>
-      <select id="f-tipo">
-        ${opt('tesserato', '⭐ Tesserato', tipo)}${opt('ospite', '👤 Ospite', tipo)}
-      </select></div>
-    ${campiForm({ tipo })}
+    <h3>➕ Nuovo tesserato</h3>
+    ${campiForm({ tipo: TIPO, data_inizio: oggiRoma(), scadenza: oggiRoma().slice(0, 4) + '-12-31' })}
     <div class="modal-actions">
       <button class="btn-cancel" id="f-annulla">Annulla</button>
       <button class="btn-confirm" id="f-salva">💾 Crea utente</button>
     </div>`;
 
-  document.getElementById('f-tipo').addEventListener('change', e => {
-    const wrap = document.getElementById('f-telefono-wrap');
-    if (wrap) wrap.style.display = e.target.value === 'ospite' ? 'block' : 'none';
-  });
+  collegaAnteprimaLivello();
   document.getElementById('f-annulla').addEventListener('click', () => switchTab('tesserato'));
   document.getElementById('f-salva').addEventListener('click', salvaCreazione);
 }
 
 async function salvaCreazione() {
-  const v = leggiCampi(document.getElementById('f-tipo').value);
+  const v = leggiCampi(TIPO);
   if (!v.nome || !v.cognome) return mostraErrore('Nome e cognome sono obbligatori.');
-  if (v.tipo === 'ospite' && !v.telefono) return mostraErrore('Il telefono è obbligatorio per gli ospiti.');
+  if (!v.data_inizio || !v.scadenza) return mostraErrore('Inizio e scadenza della tessera sono obbligatori.');
+  if (v.scadenza < v.data_inizio) return mostraErrore('La scadenza non può essere prima dell\'inizio.');
   try {
     const { ok, data } = await adminCreateUser(v, token());
     if (!ok || !data.success) throw new Error(data.error || 'Creazione fallita');
-    alert('Utente creato.\n\nCodice di accesso: ' + data.codice + '\n\nComunicalo all\'utente.');
-    switchTab(v.tipo);
+    alert('Tesserato creato' + (data.livello ? ' (livello ' + data.livello + ')' : '') + '.\n\nCodice di accesso: ' + data.codice + '\n\nComunicalo all\'utente.');
+    switchTab(TIPO);
   } catch (err) {
     mostraErrore(err.message);
   }
@@ -216,24 +230,27 @@ function renderEditForm(id) {
     <h3>✏️ Modifica ${escapeHtml(u.codice || '')}</h3>
     ${campiForm({
       tipo: currentTipo, isEdit: true,
-      nome: u.nome, cognome: u.cognome, sport: sportValue(u), scadenza: u.scadenza
+      nome: u.nome, cognome: u.cognome, sport: sportValue(u),
+      data_inizio: u.data_inizio, scadenza: u.scadenza
     })}
     <div class="modal-actions">
       <button class="btn-cancel" id="f-annulla">Annulla</button>
       <button class="btn-confirm" id="f-salva">💾 Salva modifiche</button>
     </div>`;
+  collegaAnteprimaLivello();
   document.getElementById('f-annulla').addEventListener('click', caricaEmostra);
   document.getElementById('f-salva').addEventListener('click', () => salvaModifica(u.id));
 }
 
 async function salvaModifica(id) {
-  const v = leggiCampi(currentTipo);
+  const v = leggiCampi(TIPO);
   if (!v.nome || !v.cognome) return mostraErrore('Nome e cognome sono obbligatori.');
+  if (v.data_inizio && v.scadenza && v.scadenza < v.data_inizio) return mostraErrore('La scadenza non può essere prima dell\'inizio.');
   try {
     const { ok, data } = await adminUpdateUser({
-      id, tipo: currentTipo,
+      id, tipo: TIPO,
       nome: v.nome, cognome: v.cognome, sport: v.sport,
-      telefono: v.telefono || undefined, scadenza: v.scadenza
+      data_inizio: v.data_inizio, scadenza: v.scadenza
     }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Modifica fallita');
     showToast('✅ Utente aggiornato.');
@@ -249,7 +266,7 @@ async function handleDelete(id) {
   const label = u ? `${u.nome} ${u.cognome} (${u.codice})` : id;
   if (!confirm(`Eliminare definitivamente ${label}?\n\nL'operazione non si può annullare.`)) return;
   try {
-    const { ok, data } = await adminDeleteUser(id, currentTipo, token());
+    const { ok, data } = await adminDeleteUser(id, TIPO, token());
     if (!ok || !data.success) throw new Error(data.error || 'Eliminazione fallita');
     showToast('🗑️ Utente eliminato.');
     caricaEmostra();
@@ -268,7 +285,7 @@ async function handleResetPin(userId) {
   try {
     const t = token();
     if (!t) throw new Error('Sessione non valida.');
-    const ok = await resetUserPin(TABELLA[currentTipo], userId, t);
+    const ok = await resetUserPin(TABELLA, userId, t);
     if (!ok) throw new Error('Reset fallito');
     showToast('✅ PIN resettato con successo.');
     await caricaEmostra();

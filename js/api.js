@@ -247,18 +247,38 @@ export async function loadAllPlayers() {
 }
 
 // ---------- ADMIN ----------
-export async function loadAdminUsers(tipo, accessToken) {
-  const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_admin_users', {
+export async function loadAdminUsers(accessToken) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_admin_tesserati', {
     method: 'POST',
     headers: {
       apikey: SUPABASE_KEY,
       'Content-Type': 'application/json',
       Authorization: 'Bearer ' + accessToken
     },
-    body: JSON.stringify({ tipo })
+    body: '{}'
   });
   if (!res.ok) throw new Error('Errore caricamento utenti');
   return await res.json();
+}
+
+// Livello calcolato dal server (stessa regola usata ovunque)
+export async function anteprimaLivello(inizio, scadenza, accessToken) {
+  if (!inizio || !scadenza) return null;
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/livello_tessera', {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + accessToken
+      },
+      body: JSON.stringify({ p_inizio: inizio, p_scadenza: scadenza })
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    return null;
+  }
 }
 
 export async function generateUniqueCode(tipo, accessToken, tentativi = 0) {
