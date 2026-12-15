@@ -5,7 +5,6 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { state } from './state.js';
 import { showToast, closeModal, escapeHtml } from './utils.js';
-import { signInWithSupabaseAuth } from './api.js';
 
 // Lista nera PIN troppo banali
 const PIN_NERI = [
