@@ -334,7 +334,7 @@ export function setupAdminToggle() {
     if (richiesteBtn) {
       richiesteBtn.style.display = 'inline-block';
       richiesteBtn.onclick = function () {
-        if (!state.adminMode) { showToast('🔑 Attiva prima la modalità Admin'); return; }
+        // Le richieste si vedono anche senza modalità admin / verifica 2FA
         import('./admin-richieste.js').then(m => m.openRichiestePanel());
       };
     }
