@@ -192,6 +192,23 @@ export async function loadKeyboxCodes(accessToken) {
   }
 }
 
+// Codice Key Box di una prenotazione: il server lo restituisce solo a chi ha prenotato (o all'admin)
+export async function loadKeyboxForBooking(bookingId, accessToken) {
+  if (!accessToken || !bookingId) return null;
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_keybox_for_booking', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      body: JSON.stringify({ p_booking_id: bookingId })
+    });
+    if (!res.ok) return null;
+    const code = await res.json();
+    return code || null;
+  } catch (e) {
+    return null;
+  }
+}
+
 // ---------- GIOCATORI ----------
 export async function loadAllPlayers() {
   try {
