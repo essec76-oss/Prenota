@@ -414,25 +414,6 @@ export async function updateKeybox(codiceTennis, codicePadel, accessToken) {
   return { ok: res.ok, data };
 }
 
-// ---------- GUEST ----------
-export async function createGuest(nome, cognome, sport, telefono, pin) {
-  const res = await fetch('/api/create-guest', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nome, cognome, sport, telefono, pin: pin || null })
-  });
-  let data;
-  try { data = await res.json(); } catch (_) { data = {}; }
-  return { ok: res.ok, data };
-}
-
-export async function loadGuestSlots() {
-  const res = await fetch('/api/guest-slots');
-  let data;
-  try { data = await res.json(); } catch (_) { data = {}; }
-  return data;
-}
-
 // ---------- USER UPDATE (admin) ----------
 export async function updateUser(tableName, id, payload, accessToken) {
   const res = await fetch(SUPABASE_URL + '/rest/v1/' + tableName + '?id=eq.' + encodeURIComponent(id), {

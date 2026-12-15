@@ -8,7 +8,6 @@ import { handleLogin, handleLogout } from './auth.js';
 import { switchField } from './ui.js';
 import { goPrevMonth, goNextMonth, setupCalendarSwipe, updateBookingDots, renderCalendar } from './calendar.js';
 import { renderSlots } from './slots.js';
-import { openGuestRegisterModal, loadGuestSlotsCounter } from './guest.js';
 import { mostraFormRichiestaContatto } from './richieste-contatto.js';
 
 export function setupEventListeners() {
@@ -18,7 +17,6 @@ export function setupEventListeners() {
     const link = window.location.href;
     qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(link);
   }
-  loadGuestSlotsCounter();
 
   // ---------- LOGIN ----------
   const loginBtn = document.getElementById('login-btn');
@@ -73,10 +71,6 @@ export function setupEventListeners() {
       renderSlots();
     });
   }
-
-  // ---------- GUEST REGISTRATION ----------
-  const guestBtn = document.getElementById('guest-register-btn');
-  if (guestBtn) guestBtn.addEventListener('click', openGuestRegisterModal);
 
   // ---------- RICHIESTA CONTATTO ----------
   const richiestaLink = document.getElementById('link-richiesta-contatto');
