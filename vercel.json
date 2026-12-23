@@ -4,5 +4,12 @@
       "memory": 1024,
       "maxDuration": 30
     }
+  },
+  "schedules": {
+    "tieni-attivo": {
+      "schedule": "20 */6 * * *",
+      "path": "/api/tieni-attivo",
+      "requestMethod": "GET"
+    }
   }
 }
