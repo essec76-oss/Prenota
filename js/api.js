@@ -210,11 +210,12 @@ export async function loadKeyboxForBooking(bookingId, accessToken) {
 }
 
 // ---------- GIOCATORI ----------
-export async function loadAllPlayers() {
+// L'elenco è riservato a chi ha fatto il login: serve il token della sessione.
+export async function loadAllPlayers(accessToken) {
   try {
     const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_giocatori_attivi', {
       method: 'POST',
-      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
       body: '{}'
     });
     if (!res.ok) throw new Error('fetch failed');
@@ -242,7 +243,7 @@ export async function loadAllPlayers() {
     return { tesserati, ospiti };
   } catch (e) {
     console.error('Errore caricamento giocatori:', e);
-    return { tesserati: [], ospiti: [] };
+    return { tesserati: [], ospiti: [], errore: true };
   }
 }
 
