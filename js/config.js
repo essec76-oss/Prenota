@@ -14,8 +14,8 @@ export const FIELDS = {
     label: 'Campo da tennis',
     color: '--tennis',
     colorSoft: '--tennis-soft',
-    slotMinutes: 60,
-    start: 7,
+    slotMinutes: 90,
+    start: 6.5,
     end: 23,
     minNames: 1,
     maxNames: 4

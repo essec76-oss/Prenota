@@ -112,7 +112,7 @@ export function isOwnBooking(booking) {
 
 export function renderFieldNote() {
   const note = state.currentField === 'tennis'
-    ? 'Puoi prenotare slot da 1 ora. Basta anche solo il tuo nome (Allenamento), oppure aggiungi fino a 4 giocatori.'
+    ? 'Puoi prenotare slot da 1 ora e mezza. Basta anche solo il tuo nome (Allenamento), oppure aggiungi fino a 4 giocatori.'
     : 'Puoi prenotare slot da 1 ora e mezza. Servono esattamente 4 nomi per prenotare.';
   const noteEl = document.getElementById('field-note');
   if (state.loggedUser && !canBookField(state.currentField)) {

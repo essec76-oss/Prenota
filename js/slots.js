@@ -35,6 +35,22 @@ export function buildSlots(field) {
   return slots;
 }
 
+// Prenotazioni fatte quando il tennis era a slot di 1 ora (es. 15:00): restano al loro posto
+// e tolgono dall'elenco gli orari nuovi, ancora liberi, che ci si sovrappongono
+function conOrariVecchi(slots, bookings) {
+  const vecchi = Object.keys(bookings)
+    .filter(t => !slots.some(s => fmtTime(s.start) === t))
+    .map(t => {
+      const [h, m] = t.split(':').map(Number);
+      const start = h + m / 60;
+      return { start, end: start + 1, label: fmtTime(start) + ' – ' + fmtTime(start + 1) };
+    });
+  return slots
+    .filter(s => bookings[fmtTime(s.start)] || !vecchi.some(v => s.start < v.end && v.start < s.end))
+    .concat(vecchi)
+    .sort((a, b) => a.start - b.start);
+}
+
 export function formatNamesDisplay(names, field, modalita) {
   const n = names.map(escapeHtml);
   if (modalita === 'torneo' || modalita === 'allenamento') {
@@ -94,7 +110,7 @@ export async function renderSlots() {
   // Se nel frattempo è stato scelto un altro giorno o campo, questi orari non servono più
   if (giorno !== state.selectedDate || campo !== state.currentField) return;
 
-  const slots = buildSlots(state.currentField);
+  const slots = conOrariVecchi(buildSlots(state.currentField), bookings);
   list.innerHTML = '';
   list.classList.remove('carica');
   let passati = 0;
