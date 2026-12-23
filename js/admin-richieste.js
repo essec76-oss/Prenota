@@ -105,25 +105,28 @@ function apriDettaglioRichiesta(id) {
   const segna = (azione, titolo, si, pericolo) => async b => {
     if (!await conferma({ titolo, testo: r.nome + ' ' + r.cognome, si, pericolo })) return;
     b.disabled = true;
-    await azioneRichiesta(id, azione);
-    chiudi();
+    // Se il salvataggio non riesce la scheda resta aperta: chiudendola sembrerebbe tutto a posto
+    if (await azioneRichiesta(id, azione)) chiudi(); else b.disabled = false;
   };
   al('rd-respingi', segna('respinta', 'Respingere la richiesta?', 'Respingi', true));
   al('rd-lavorata', segna('lavorata', 'Segnarla come lavorata?', 'Sì, lavorata', false));
 }
 
+// Risponde true solo se la richiesta è stata salvata
 async function azioneRichiesta(id, azione, nota) {
   if (!state.loggedUser || !state.loggedUser.accessToken) {
     showToast('Sessione scaduta. Esci e rientra con il PIN.');
-    return;
+    return false;
   }
   try {
     const { ok, data } = await aggiornaRichiesta(id, azione, state.loggedUser.accessToken, nota);
     if (!ok || !data.success) throw new Error(data.error || 'Errore');
     showToast('Richiesta aggiornata');
     await caricaRichieste();
+    return true;
   } catch (e) {
-    showToast(e.message);
+    showToast(e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message);
+    return false;
   }
 }
 
