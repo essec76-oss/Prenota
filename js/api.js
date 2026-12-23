@@ -68,6 +68,21 @@ export async function loadBookings(key, field) {
   }
 }
 
+// Prenotazioni da oggi in poi, su tutti e due i campi (per «Le mie partite»)
+export async function loadPrenotazioniFuture() {
+  try {
+    const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+    const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
+      + '?select=id,field,date,time,names,prenotato_da,tipo_prenotante,tesserato_id,ospite_id,modalita'
+      + '&date=gte.' + oggi + '&order=date.asc,time.asc', { headers: { apikey: SUPABASE_KEY } });
+    if (!res.ok) throw new Error('fetch failed');
+    return (await res.json()).map(r => ({ ...r, names: (r.names || '').split(',').map(s => s.trim()).filter(Boolean) }));
+  } catch (e) {
+    console.error('Errore caricamento partite:', e);
+    return null;
+  }
+}
+
 export async function loadMonthDates(field, year, month, padFn) {
   const start = year + '-' + padFn(month + 1) + '-01';
   const nextMonth = new Date(year, month + 1, 1);

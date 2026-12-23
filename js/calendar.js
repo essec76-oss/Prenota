@@ -1,11 +1,16 @@
 // ============================================================
-// calendar.js — Calendario mensile + pallini prenotazioni + swipe
+// calendar.js — Striscia dei giorni (telefono), mese intero, pallini delle prenotazioni
 // ============================================================
 
 import { DOW, MONTHS } from './config.js';
 import { state } from './state.js';
-import { dateKey } from './utils.js';
+import { dateKey, pad } from './utils.js';
 import { loadMonthDates } from './api.js';
+import { vaiA } from './viste.js';
+
+const ultimoGiorno = () => new Date(state.maxMonth.getFullYear(), state.maxMonth.getMonth() + 1, 0);
+const meseAnno = d => MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+const comeData = key => new Date(key + 'T00:00:00');
 
 export function renderDow() {
   document.getElementById('cal-dow').innerHTML =
@@ -17,8 +22,7 @@ export function renderMonthNav() {
   const baseMonth = state.baseMonth;
   const maxMonth = state.maxMonth;
 
-  document.getElementById('month-label').textContent =
-    MONTHS[viewMonth.getMonth()] + ' ' + viewMonth.getFullYear();
+  document.getElementById('month-label').textContent = document.getElementById('month-label-pc').textContent = meseAnno(viewMonth);
 
   document.getElementById('prev-month').disabled =
     (viewMonth.getFullYear() === baseMonth.getFullYear() && viewMonth.getMonth() === baseMonth.getMonth());
@@ -54,40 +58,89 @@ export function renderCalendar() {
     const isPast = thisDate < today;
 
     const cell = document.createElement('button');
-    cell.className = 'cal-day' + (isPast ? ' past' : '') + (key === selectedDate ? ' selected' : '');
+    cell.className = 'cal-day' + (isPast ? ' past' : '') + (key === dateKey(today) ? ' oggi' : '') + (key === selectedDate ? ' selected' : '');
     cell.textContent = d;
     cell.disabled = isPast;
     cell.dataset.date = key;
+    cell.dataset.nome = thisDate.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
-    if (!isPast) {
-      cell.addEventListener('click', () => {
-        state.selectedDate = key;
-        renderCalendar();
-        // import dinamico per evitare cicli
-        import('./slots.js').then(m => m.renderSlots()).then(portaAgliOrari);
-      });
-    }
+    if (!isPast) cell.addEventListener('click', () => scegliGiorno(key));
     grid.appendChild(cell);
   }
 
   renderMonthNav();
-  updateBookingDots();
+  renderStriscia();
+  mostraPallini();
 }
 
-// Su telefono gli orari stanno sotto il calendario: dopo il tocco su un giorno li porta in vista
-export function portaAgliOrari() {
-  const titolo = document.querySelector('.slots-title');
-  if (!titolo) return;
-  const y = titolo.getBoundingClientRect().top;
-  if (y < 0 || y > window.innerHeight * 0.5) titolo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+// ---------- STRISCIA DEI GIORNI: da oggi alla fine del mese prossimo ----------
+function renderStriscia() {
+  const striscia = document.getElementById('striscia');
+  if (!striscia.children.length) {
+    const fine = ultimoGiorno();
+    for (let g = new Date(state.today); g <= fine; g.setDate(g.getDate() + 1)) {
+      const b = document.createElement('button');
+      const key = dateKey(g);
+      b.className = 'giorno';
+      b.dataset.date = key;
+      b.dataset.nome = g.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+      b.innerHTML = (key === dateKey(state.today) ? 'Oggi' : DOW[(g.getDay() + 6) % 7]) + '<b>' + g.getDate() + '</b>';
+      b.addEventListener('click', () => scegliGiorno(key));
+      striscia.appendChild(b);
+    }
+    // Il nome del mese segue i giorni che si vedono scorrendo
+    striscia.addEventListener('scroll', () => {
+      const largo = striscia.children[1].offsetLeft - striscia.children[0].offsetLeft;
+      const primo = striscia.children[Math.min(striscia.children.length - 1, Math.round(striscia.scrollLeft / largo) + 1)];
+      document.getElementById('month-label').textContent = meseAnno(comeData(primo.dataset.date));
+    }, { passive: true });
+  }
+  striscia.querySelectorAll('.giorno').forEach(b => {
+    const scelto = b.dataset.date === state.selectedDate;
+    b.classList.toggle('selected', scelto);
+    if (scelto) b.setAttribute('aria-current', 'date'); else b.removeAttribute('aria-current');
+  });
+  document.getElementById('torna-oggi').hidden = !state.selectedDate || state.selectedDate === dateKey(state.today);
 }
 
-// ---------- FRECCE GIORNO (accanto alla data, sopra gli orari) ----------
+// Tiene in vista il giorno scelto, con quello prima ancora visibile
+function centraStriscia(liscio) {
+  const striscia = document.getElementById('striscia');
+  const b = striscia.querySelector('.selected');
+  if (!b) return;
+  const primo = b.previousElementSibling || b;
+  striscia.scrollTo({ left: primo.offsetLeft - striscia.firstElementChild.offsetLeft, behavior: liscio ? 'smooth' : 'auto' });
+}
+
+export function scegliGiorno(key, liscio = true) {
+  const verso = state.selectedDate && key !== state.selectedDate ? (key > state.selectedDate ? 'da-destra' : 'da-sinistra') : '';
+  state.selectedDate = key;
+  const d = comeData(key);
+  state.viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  const dalMese = document.getElementById('calendario').classList.contains('aperto');
+  if (dalMese) apriMese(false);
+  renderCalendar();
+  centraStriscia(liscio && !dalMese);
+  if (state.vista !== 'prenota') { vaiA('prenota'); return; } // da PC il calendario è sempre visibile
+  // import dinamico per evitare cicli
+  import('./slots.js').then(m => m.renderSlots(verso));
+}
+
+// Sul telefono il nome del mese apre e chiude il mese intero
+export function apriMese(aperto) {
+  document.getElementById('calendario').classList.toggle('aperto', aperto);
+  document.getElementById('apri-mese').setAttribute('aria-expanded', aperto);
+  if (aperto) {
+    renderCalendar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+// ---------- GIORNO PRIMA E DOPO: frecce sul PC, dito sugli orari sul telefono ----------
 function giornoSpostato(delta) {
   const [y, m, d] = state.selectedDate.split('-').map(Number);
   const giorno = new Date(y, m - 1, d + delta);
-  const ultimo = new Date(state.maxMonth.getFullYear(), state.maxMonth.getMonth() + 1, 0);
-  return (giorno < state.today || giorno > ultimo) ? null : giorno;
+  return (giorno < state.today || giorno > ultimoGiorno()) ? null : giorno;
 }
 
 export function renderDayNav() {
@@ -97,42 +150,32 @@ export function renderDayNav() {
 
 export function spostaGiorno(delta) {
   const giorno = giornoSpostato(delta);
-  if (!giorno) return;
-  state.selectedDate = dateKey(giorno);
-  state.viewMonth = new Date(giorno.getFullYear(), giorno.getMonth(), 1);
-  renderCalendar();
-  import('./slots.js').then(m => m.renderSlots());
+  if (giorno) scegliGiorno(dateKey(giorno));
 }
 
+// Pallini sotto i giorni: uno per prenotazione (al massimo tre), giallo se c'è un torneo
+let conteggi = new Map();
+
 export async function updateBookingDots() {
-  const year = state.viewMonth.getFullYear();
-  const month = state.viewMonth.getMonth();
-  const { pad } = await import('./utils.js');
-  const bookingCounts = await loadMonthDates(state.currentField, year, month, pad);
+  const campo = state.currentField;
+  const mesi = await Promise.all([state.baseMonth, state.maxMonth].map(m => loadMonthDates(campo, m.getFullYear(), m.getMonth(), pad)));
+  if (campo !== state.currentField) return;
+  conteggi = new Map(mesi.flatMap(m => [...m]));
+  mostraPallini();
+}
 
-  document.querySelectorAll('.cal-day[data-date]').forEach(cell => {
-    const date = cell.dataset.date;
-    const info = bookingCounts.get(date) || { count: 0, torneo: false, allenamento: false };
-    const count = info.count;
-
-    if (count > 0) {
-      cell.classList.add('has-booking');
-      cell.setAttribute('data-count', count);
-      let badge = cell.querySelector('.booking-count');
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'booking-count';
-        cell.appendChild(badge);
-      }
-      badge.textContent = count;
-    } else {
-      cell.classList.remove('has-booking');
-      const badge = cell.querySelector('.booking-count');
-      if (badge) badge.remove();
-      cell.removeAttribute('data-count');
+function mostraPallini() {
+  document.querySelectorAll('.cal-day[data-date],.giorno').forEach(cella => {
+    const info = conteggi.get(cella.dataset.date) || { count: 0, torneo: false };
+    const n = Math.min(info.count, 3);
+    let punti = cella.querySelector('.punti');
+    if (!punti) {
+      punti = document.createElement('span');
+      punti.className = 'punti';
+      cella.appendChild(punti);
     }
-    cell.classList.toggle('has-torneo', !!info.torneo);
-    cell.classList.toggle('has-allenamento', !!info.allenamento);
+    punti.innerHTML = Array.from({ length: n }, (_, i) => '<i' + (i === 0 && info.torneo ? ' class="torneo"' : '') + '></i>').join('');
+    cella.setAttribute('aria-label', cella.dataset.nome + (info.count ? ', ' + info.count + (info.count === 1 ? ' prenotazione' : ' prenotazioni') : ''));
   });
 }
 
@@ -152,35 +195,19 @@ export function goNextMonth() {
   renderCalendar();
 }
 
+// Dito in orizzontale: sul mese cambia mese, sugli orari cambia giorno
+function scorriConIlDito(el, avanti, indietro) {
+  let x = 0, y = 0;
+  el.addEventListener('touchstart', e => { x = e.changedTouches[0].clientX; y = e.changedTouches[0].clientY; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+    // dai bordi dello schermo parte il gesto Indietro del telefono: non è nostro
+    if (x < 24 || x > window.innerWidth - 24 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    if (dx < 0) avanti(); else indietro();
+  }, { passive: true });
+}
+
 export function setupCalendarSwipe() {
-  const calGrid = document.getElementById('cal-grid');
-  if (!calGrid) return;
-  let touchStartX = 0, touchStartY = 0;
-
-  calGrid.addEventListener('touchstart', function (e) {
-    touchStartX = e.changedTouches[0].clientX;
-    touchStartY = e.changedTouches[0].clientY;
-  }, { passive: true });
-
-  calGrid.addEventListener('touchend', function (e) {
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-
-    const viewMonth = state.viewMonth;
-    const baseMonth = state.baseMonth;
-    const maxMonth = state.maxMonth;
-
-    if (dx < 0) {
-      if (!(viewMonth.getFullYear() === maxMonth.getFullYear() && viewMonth.getMonth() === maxMonth.getMonth())) {
-        state.viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1);
-        renderCalendar();
-      }
-    } else {
-      if (!(viewMonth.getFullYear() === baseMonth.getFullYear() && viewMonth.getMonth() === baseMonth.getMonth())) {
-        state.viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1);
-        renderCalendar();
-      }
-    }
-  }, { passive: true });
+  scorriConIlDito(document.getElementById('cal-grid'), goNextMonth, goPrevMonth);
+  scorriConIlDito(document.getElementById('vista-prenota'), () => spostaGiorno(1), () => spostaGiorno(-1));
 }

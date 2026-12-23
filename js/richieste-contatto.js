@@ -2,115 +2,46 @@
 // richieste-contatto.js — Modulo "Richiedi contatto" (pubblico)
 // ============================================================
 
-import { escapeHtml, closeModal, showToast } from './utils.js';
+import { escapeHtml, ico } from './utils.js';
+import { apriFinestra, closeModal } from './finestre.js';
 import { inviaRichiesta } from './api.js';
 
+// utente: chi ha la tessera scaduta o disattivata (dati già compilati), oppure null per chiunque altro
 export function mostraFormRichiestaContatto(utente) {
-  const precompilato = !!utente;
-  if (!precompilato) {
-    const root = document.getElementById('modal-root');
-    root.innerHTML = `
-      <div class="overlay" id="overlay">
-        <div class="modal" role="dialog" aria-modal="true" style="max-width:520px;">
-          <h2>📩 Richiedi contatto con il direttivo</h2>
-          <p class="modal-subtitle">Compila i dati: un membro del direttivo ti contatterà a breve.</p>
-          <div id="richiesta-form-container"></div>
-        </div>
-      </div>
-    `;
-    document.getElementById('overlay').addEventListener('click', function (e) {
-      if (e.target.id === 'overlay') closeModal();
-    });
-    renderFormRichiesta(document.getElementById('richiesta-form-container'), utente, 'contatto');
-    return;
-  }
-  let box = document.getElementById('richiesta-inline-box');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'richiesta-inline-box';
-    const loginBox = document.getElementById('login-box');
-    if (loginBox && loginBox.parentNode) {
-      loginBox.parentNode.insertBefore(box, loginBox.nextSibling);
-    } else {
-      document.getElementById('auth-section').appendChild(box);
-    }
-  }
-  box.innerHTML = '';
-  renderFormRichiesta(box, utente, 'scaduto');
-}
+  const nome = utente ? escapeHtml(utente.nome) : '';
+  const cognome = utente ? escapeHtml(utente.cognome) : '';
+  const sport = utente ? utente.sport : 'both';
+  const fisso = utente ? 'readonly' : '';
+  const scaduta = utente && utente.scadenza ? ' il ' + escapeHtml(utente.scadenza.split('-').reverse().join('/')) : '';
+  const titolo = !utente ? 'Contatta il direttivo' : utente.inattivo ? 'Il tuo account non è attivo' : 'La tua tessera è scaduta' + scaduta;
+  const testo = !utente ? 'Lascia i tuoi dati: ti ricontatta una persona del direttivo.'
+    : 'Per tornare a prenotare va rinnovata. Lascia il telefono e una persona del direttivo ti ricontatta.';
 
-function renderFormRichiesta(container, utente, motivo) {
-  const precompilato = !!utente;
-  const nome = precompilato ? escapeHtml(utente.nome) : '';
-  const cognome = precompilato ? escapeHtml(utente.cognome) : '';
-  const sport = precompilato ? utente.sport : 'both';
-  const codice = precompilato ? utente.codice : '';
-  const isScaduto = motivo === 'scaduto';
-  const isTesserato = precompilato && utente.tipo === 'tesserato';
-  let titolo, sottotitolo;
-  if (isScaduto && isTesserato) {
-    const dataScad = utente.scadenza ? ' il ' + escapeHtml(utente.scadenza.split('-').reverse().join('/')) : '';
-    titolo = utente.inattivo ? '⛔ Il tuo account non è attivo' : '⏰ La tua tessera è scaduta' + dataScad;
-    sottotitolo = 'Per tornare a prenotare devi rinnovare la tessera. Compila i dati e un membro del direttivo ti contatterà al più presto.';
-  } else if (isScaduto) {
-    titolo = '⏰ La tua prova gratuita è terminata';
-    sottotitolo = 'Vuoi continuare a giocare? Compila i dati e un membro del direttivo ti contatterà al più presto.';
-  }
-
-  container.innerHTML = `
-    <div class="richiesta-box">
-      ${isScaduto ? `<h3>${titolo}</h3>
-      <p class="rich-sub">${sottotitolo}</p>` : ''}
-      <div class="name-field">
-        <label for="rich-nome">Nome *</label>
-        <input id="rich-nome" type="text" autocomplete="given-name" value="${nome}" ${precompilato ? 'readonly' : ''} />
-      </div>
-      <div class="name-field">
-        <label for="rich-cognome">Cognome *</label>
-        <input id="rich-cognome" type="text" autocomplete="family-name" value="${cognome}" ${precompilato ? 'readonly' : ''} />
-      </div>
-      <div class="name-field">
-        <label for="rich-telefono">Numero di telefono *</label>
-        <input id="rich-telefono" type="tel" placeholder="Es. 3331234567" autocomplete="tel" />
-      </div>
-      <div class="name-field">
-        <label for="rich-sport">Sport di interesse</label>
-        <select id="rich-sport">
-          <option value="both"   ${sport === 'both'   ? 'selected' : ''}>Tennis + Padel</option>
-          <option value="tennis" ${sport === 'tennis' ? 'selected' : ''}>Solo Tennis</option>
-          <option value="padel"  ${sport === 'padel'  ? 'selected' : ''}>Solo Padel</option>
-        </select>
-      </div>
-      <div class="name-field">
-        <label for="rich-messaggio">Messaggio (opzionale)</label>
-        <textarea id="rich-messaggio" placeholder="Es. Vorrei provare, informazioni orari, ecc."></textarea>
-      </div>
-      <label class="privacy-row">
-        <input type="checkbox" id="rich-privacy" />
-        <span>Acconsento al trattamento dei miei dati personali (nome, cognome, telefono, sport, messaggio) da parte del Tennis Club Nulvi, esclusivamente per essere contattato in merito a questa richiesta. I dati non saranno ceduti a terzi. Per esercitare i tuoi diritti puoi rivolgerti direttamente al circolo.</span>
-      </label>
-      <div class="form-error" id="rich-error"></div>
-      <div style="display:flex;gap:10px;margin-top:14px;">
-        <button class="btn-cancel" id="rich-annulla" style="flex:1;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-family:inherit;font-size:15px;font-weight:600;color:var(--ink-soft);">Annulla</button>
-        <button class="btn-invia" id="rich-invia" style="flex:2;">📩 Invia richiesta al direttivo</button>
-      </div>
-    </div>
-  `;
-  document.getElementById('rich-invia').addEventListener('click', function () {
-    inviaRichiestaContatto(codice);
-  });
-  document.getElementById('rich-annulla').addEventListener('click', function () {
-    if (precompilato) {
-      const box = document.getElementById('richiesta-inline-box');
-      if (box) box.innerHTML = '';
-      const loginError = document.getElementById('login-error');
-      if (loginError) loginError.textContent = '';
-      const loginCodice = document.getElementById('login-codice');
-      if (loginCodice) loginCodice.value = '';
-    } else {
-      closeModal();
-    }
-  });
+  apriFinestra(`
+    <h2>${titolo}</h2>
+    <p class="meta">${testo}</p>
+    <div class="name-field"><label for="rich-nome">Nome</label>
+      <input id="rich-nome" type="text" autocomplete="given-name" value="${nome}" ${fisso}></div>
+    <div class="name-field"><label for="rich-cognome">Cognome</label>
+      <input id="rich-cognome" type="text" autocomplete="family-name" value="${cognome}" ${fisso}></div>
+    <div class="name-field"><label for="rich-telefono">Telefono</label>
+      <input id="rich-telefono" type="tel" autocomplete="tel"></div>
+    <div class="name-field"><label for="rich-sport">Cosa ti interessa</label>
+      <select id="rich-sport">
+        <option value="both" ${sport === 'both' ? 'selected' : ''}>Tennis e padel</option>
+        <option value="tennis" ${sport === 'tennis' ? 'selected' : ''}>Solo tennis</option>
+        <option value="padel" ${sport === 'padel' ? 'selected' : ''}>Solo padel</option>
+      </select></div>
+    <div class="name-field"><label for="rich-messaggio">Messaggio (facoltativo)</label>
+      <textarea id="rich-messaggio" placeholder="Per esempio: vorrei provare, che orari ci sono?"></textarea></div>
+    <label class="privacy-row">
+      <input type="checkbox" id="rich-privacy">
+      <span>Acconsento al trattamento dei miei dati personali (nome, cognome, telefono, sport, messaggio) da parte del Tennis Club Nulvi, esclusivamente per essere contattato in merito a questa richiesta. I dati non saranno ceduti a terzi. Per esercitare i tuoi diritti puoi rivolgerti direttamente al circolo.</span>
+    </label>
+    <div class="form-error" id="rich-error" role="alert"></div>
+    <div class="modal-actions"><button class="btn-confirm" id="rich-invia">Invia la richiesta</button></div>
+  `);
+  document.getElementById('rich-invia').addEventListener('click', () => inviaRichiestaContatto(utente ? utente.codice : ''));
 }
 
 async function inviaRichiestaContatto(codiceOspite) {
@@ -128,12 +59,12 @@ async function inviaRichiestaContatto(codiceOspite) {
     return;
   }
   if (!privacy) {
-    errorEl.textContent = 'Devi accettare il trattamento dei dati per procedere.';
+    errorEl.textContent = 'Per inviare la richiesta serve il consenso qui sopra.';
     return;
   }
 
   btn.disabled = true;
-  btn.textContent = 'Invio...';
+  btn.textContent = 'Invio…';
   errorEl.textContent = '';
 
   try {
@@ -145,21 +76,13 @@ async function inviaRichiestaContatto(codiceOspite) {
     });
     if (!ok || !data.success) throw new Error(data.error || 'Invio non riuscito.');
 
-    const box = document.querySelector('.richiesta-box');
-    if (box) {
-      box.outerHTML = `
-        <div class="richiesta-successo">
-          ✅ Richiesta inviata!<br>
-          Un membro del direttivo ti contatterà a breve.
-        </div>
-      `;
-    } else {
-      closeModal();
-      showToast('✅ Richiesta inviata al direttivo!');
-    }
+    apriFinestra(`
+      <div class="empty-msg">${ico('ok')}<b>Richiesta inviata</b>Una persona del direttivo ti ricontatta al numero che hai lasciato.</div>
+      <div class="modal-actions"><button class="btn-confirm" id="rich-ok">Fatto</button></div>`);
+    document.getElementById('rich-ok').addEventListener('click', closeModal);
   } catch (e) {
-    errorEl.textContent = '❌ ' + e.message;
+    errorEl.textContent = e instanceof TypeError ? 'Connessione assente: la richiesta non è partita. Riprova.' : e.message;
     btn.disabled = false;
-    btn.textContent = '📩 Invia richiesta al direttivo';
+    btn.textContent = 'Invia la richiesta';
   }
 }

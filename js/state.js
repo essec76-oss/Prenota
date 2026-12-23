@@ -20,6 +20,7 @@ export const state = {
 
   viewMonth: new Date(baseMonth),
   selectedDate: null,
+  vista: 'prenota',
   bookingsCache: {},
 
   adminMode: false,

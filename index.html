@@ -2,107 +2,246 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
-<title>Prenota il campo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.default.min.css" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Tennis Club Nulvi</title>
+<meta name="description" content="Prenota i campi da tennis e da padel del Tennis Club Nulvi.">
+<meta name="format-detection" content="telephone=no">
+<!-- Anteprima quando il link si manda su WhatsApp -->
+<meta property="og:title" content="Tennis Club Nulvi">
+<meta property="og:description" content="Prenota i campi da tennis e da padel del circolo.">
+<meta property="og:image" content="https://prenota-kappa.vercel.app/icone/icona-512.png">
+<meta property="og:url" content="https://prenota-kappa.vercel.app/">
+<!-- App installabile: icona sul telefono, schermo intero, barra di stato del colore del campo -->
+<meta name="theme-color" id="colore-barra" content="#B8481F">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="icone/icona.svg" type="image/svg+xml">
+<link rel="icon" href="icone/icona-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icone/icona-apple.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TC Nulvi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" href="font/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link href="css/style.css" rel="stylesheet">
-<script defer src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/events.js">
+<link rel="modulepreload" href="js/auth.js">
+<link rel="modulepreload" href="js/api.js">
+<link rel="modulepreload" href="js/calendar.js">
+<link rel="modulepreload" href="js/slots.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/viste.js">
+<link rel="modulepreload" href="js/finestre.js">
+<link rel="modulepreload" href="js/partite.js">
 </head>
-<body>
-<div class="wrap" id="app">
-  <div id="booking-section">
-    <div class="club-name">Tennis Club Nulvi</div>
-    <h1>Prenota il tuo campo</h1>
-    <p class="sub" id="intro">Il calendario è visibile a tutti. Accedi con il tuo codice per prenotare.</p>
-    <div id="logged-in-extras" style="display:none;">
-      <div class="user-badge">
-        <span class="badge-nome">👤 Benvenuto, <strong id="user-name-display"></strong> <span id="user-badge"></span></span>
-        <div id="admin-toggle-container">
-          <label>
-            <input type="checkbox" id="admin-toggle">
-            🔑 Admin
-          </label>
-          <span id="admin-2fa-status" class="admin-2fa-status"></span>
-        </div>
-        <button class="admin-btn" id="admin-users-btn" style="display:none;">👥 Gestione Utenti</button>
-        <button class="admin-btn" id="admin-keybox-btn" style="display:none;">🔑 Key Box</button>
-        <button class="admin-btn" id="admin-2fa-btn" style="display:none;">🔐 2FA</button>
-        <button class="admin-btn" id="admin-richieste-btn" style="display:none;">📩 Richieste</button>
-        <button class="logout-btn" id="logout-btn">🚪 Esci</button>
-        <div id="tesserato-expiry" style="display:none;"></div>
-      </div>
-      <div class="guest-expiry" id="guest-expiry" style="display:none;"></div>
+<body data-vista="prenota" data-campo="tennis">
+
+<!-- Icone Phosphor (licenza MIT) e linee dei campi in metri, visti dall'alto con la rete in verticale -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<g id="campo-tennis"><path d="M0 0H23.77V10.97H0ZM0 1.372H23.77M0 9.598H23.77M5.485 1.372V9.598M18.285 1.372V9.598M5.485 5.485H18.285M0 5.485H.35M23.42 5.485H23.77" pathLength="1"/><path class="rete" d="M11.885 -.914V11.884"/></g>
+<clipPath id="tondo-pallina"><circle cx="50" cy="50" r="50"/></clipPath>
+<symbol id="pallina" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#DCF03C"/><g clip-path="url(#tondo-pallina)" fill="none" stroke="#fff" stroke-width="6.2"><circle cx="-25" cy="50" r="51"/><circle cx="125" cy="50" r="51"/></g></symbol>
+<g id="campo-padel"><path d="M0 0H20V10H0ZM3.05 0V10M16.95 0V10M2.85 5H17.15" pathLength="1"/><path class="rete" d="M10 0V10"/></g>
+<symbol id="i-prenota" viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-68-76a12,12,0,1,1-12-12A12,12,0,0,1,140,132Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,132ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,140,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z"/></symbol>
+<symbol id="i-partite" viewBox="0 0 256 256"><path d="M201.57,54.46a104,104,0,1,0,0,147.08A103.4,103.4,0,0,0,201.57,54.46ZM65.75,65.77a87.63,87.63,0,0,1,53.66-25.31A87.31,87.31,0,0,1,94,94.06a87.42,87.42,0,0,1-53.62,25.35A87.58,87.58,0,0,1,65.75,65.77ZM40.33,135.48a103.29,103.29,0,0,0,65-30.11,103.24,103.24,0,0,0,30.13-65,87.78,87.78,0,0,1,80.18,80.14,104,104,0,0,0-95.16,95.1,87.78,87.78,0,0,1-80.18-80.14Zm149.92,54.75a87.69,87.69,0,0,1-53.66,25.31,88,88,0,0,1,79-78.95A87.58,87.58,0,0,1,190.25,190.23Z"/></symbol>
+<symbol id="i-circolo" viewBox="0 0 256 256"><path d="M242.63,96.44l-184-64A8,8,0,0,0,48,40V216a8,8,0,0,0,16,0V173.69l178.63-62.13a8,8,0,0,0,0-15.12ZM64,156.75V51.25L215.65,104Z"/></symbol>
+<symbol id="i-profilo" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z"/></symbol>
+<symbol id="i-gestione" viewBox="0 0 256 256"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></symbol>
+<symbol id="i-destra" viewBox="0 0 256 256"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"/></symbol>
+<symbol id="i-sinistra" viewBox="0 0 256 256"><path d="M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z"/></symbol>
+<symbol id="i-giu" viewBox="0 0 256 256"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-piu" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></symbol>
+<symbol id="i-ok" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></symbol>
+<symbol id="i-cerca" viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></symbol>
+<symbol id="i-condividi" viewBox="0 0 256 256"><path d="M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z"/></symbol>
+<symbol id="i-qr" viewBox="0 0 256 256"><path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm0,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48ZM200,40H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-64,72V144a8,8,0,0,1,16,0v32a8,8,0,0,1-16,0Zm80-16a8,8,0,0,1-8,8H184v40a8,8,0,0,1-8,8H144a8,8,0,0,1,0-16h24V144a8,8,0,0,1,16,0v8h24A8,8,0,0,1,216,160Zm0,32v16a8,8,0,0,1-16,0V192a8,8,0,0,1,16,0Z"/></symbol>
+<symbol id="i-telefono" viewBox="0 0 256 256"><path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46ZM176,208A128.14,128.14,0,0,1,48,80,40.2,40.2,0,0,1,82.87,40a.61.61,0,0,0,0,.12l21,47L83.2,111.86a6.13,6.13,0,0,0-.57.77,16,16,0,0,0-1,15.7c9.06,18.53,27.73,37.06,46.46,46.11a16,16,0,0,0,15.75-1.14,8.44,8.44,0,0,0,.74-.56L168.89,152l47,21.05h0s.08,0,.11,0A40.21,40.21,0,0,1,176,208Z"/></symbol>
+<symbol id="i-copia" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+<symbol id="i-chiave" viewBox="0 0 256 256"><path d="M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"/></symbol>
+<symbol id="i-tesserati" viewBox="0 0 256 256"><path d="M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1-7.37-4.89,8,8,0,0,1,0-6.22A8,8,0,0,1,192,112a24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.84,8,57,57,0,0,0-98.16,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z"/></symbol>
+<symbol id="i-richieste" viewBox="0 0 256 256"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.69A15.86,15.86,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.31A15.86,15.86,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40Z"/></symbol>
+<symbol id="i-scudo" viewBox="0 0 256 256"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></symbol>
+<symbol id="i-scopa" viewBox="0 0 256 256"><path d="M235.5,216.81c-22.56-11-35.5-34.58-35.5-64.8V134.73a15.94,15.94,0,0,0-10.09-14.87L165,110a8,8,0,0,1-4.48-10.34l21.32-53a28,28,0,0,0-16.1-37,28.14,28.14,0,0,0-35.82,16,.61.61,0,0,0,0,.12L108.9,79a8,8,0,0,1-10.37,4.49L73.11,73.14A15.89,15.89,0,0,0,55.74,76.8C34.68,98.45,24,123.75,24,152a111.45,111.45,0,0,0,31.18,77.53A8,8,0,0,0,61,232H232a8,8,0,0,0,3.5-15.19ZM67.14,88l25.41,10.3a24,24,0,0,0,31.23-13.45l21-53c2.56-6.11,9.47-9.27,15.43-7a12,12,0,0,1,6.88,15.92L145.69,93.76a24,24,0,0,0,13.43,31.14L184,134.73V152c0,.33,0,.66,0,1L55.77,101.71A108.84,108.84,0,0,1,67.14,88Zm48,128a87.53,87.53,0,0,1-24.34-42,8,8,0,0,0-15.49,4,105.16,105.16,0,0,0,18.36,38H64.44A95.54,95.54,0,0,1,40,152a85.9,85.9,0,0,1,7.73-36.29l137.8,55.12c3,18,10.56,33.48,21.89,45.16Z"/></symbol>
+<symbol id="i-esci" viewBox="0 0 256 256"><path d="M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"/></symbol>
+<symbol id="i-installa" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></symbol>
+<symbol id="i-orologio" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></symbol>
+<symbol id="i-cestino" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></symbol>
+<symbol id="i-modifica" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol>
+<symbol id="i-rinnova" viewBox="0 0 256 256"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 256 256"><path d="M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
+<symbol id="i-altro" viewBox="0 0 256 256"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM128,72a12,12,0,1,0-12-12A12,12,0,0,0,128,72Zm0,112a12,12,0,1,0,12,12A12,12,0,0,0,128,184Z"/></symbol>
+<symbol id="i-stampa" viewBox="0 0 256 256"><path d="M214.67,72H200V40a8,8,0,0,0-8-8H64a8,8,0,0,0-8,8V72H41.33C27.36,72,16,82.77,16,96v80a8,8,0,0,0,8,8H56v32a8,8,0,0,0,8,8H192a8,8,0,0,0,8-8V184h32a8,8,0,0,0,8-8V96C240,82.77,228.64,72,214.67,72ZM72,48H184V72H72ZM184,208H72V160H184Zm40-40H200V152a8,8,0,0,0-8-8H64a8,8,0,0,0-8,8v16H32V96c0-4.41,4.19-8,9.33-8H214.67c5.14,0,9.33,3.59,9.33,8Zm-24-52a12,12,0,1,1-12-12A12,12,0,0,1,200,116Z"/></symbol>
+<symbol id="i-csv" viewBox="0 0 256 256"><path d="M48,180c0,11,7.18,20,16,20a14.24,14.24,0,0,0,10.22-4.66A8,8,0,0,1,85.78,206.4,30.06,30.06,0,0,1,64,216c-17.65,0-32-16.15-32-36s14.35-36,32-36a30.06,30.06,0,0,1,21.78,9.6,8,8,0,0,1-11.56,11.06A14.24,14.24,0,0,0,64,160C55.18,160,48,169,48,180Zm79.6-8.69c-4-1.16-8.14-2.35-10.45-3.84-1.25-.81-1.23-1-1.12-1.9a4.57,4.57,0,0,1,2-3.67c4.6-3.12,15.34-1.73,19.82-.56A8,8,0,0,0,142,145.86c-2.12-.55-21-5.22-32.84,2.76a20.58,20.58,0,0,0-9,14.95c-2,15.88,13.65,20.41,23,23.11,12.06,3.49,13.12,4.92,12.78,7.59-.31,2.41-1.26,3.34-2.14,3.93-4.6,3.06-15.17,1.56-19.55.36A8,8,0,0,0,109.94,214a61.34,61.34,0,0,0,15.19,2c5.82,0,12.3-1,17.49-4.46a20.82,20.82,0,0,0,9.19-15.23C154,179,137.49,174.17,127.6,171.31Zm83.09-26.84a8,8,0,0,0-10.23,4.84L188,184.21l-12.47-34.9a8,8,0,0,0-15.07,5.38l20,56a8,8,0,0,0,15.07,0l20-56A8,8,0,0,0,210.69,144.47ZM216,88v24a8,8,0,0,1-16,0V96H152a8,8,0,0,1-8-8V40H56v72a8,8,0,0,1-16,0V40A16,16,0,0,1,56,24h96a8,8,0,0,1,5.66,2.34l56,56A8,8,0,0,1,216,88Zm-27.31-8L160,51.31V80Z"/></symbol>
+<symbol id="i-attenzione" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></symbol>
+<symbol id="i-scollegato" viewBox="0 0 256 256"><path d="M213.92,210.62a8,8,0,1,1-11.84,10.76l-52-57.15a60,60,0,0,0-57.41,7.24,8,8,0,1,1-9.42-12.93A75.43,75.43,0,0,1,128,144c1.28,0,2.55,0,3.82.1L104.9,114.49A108,108,0,0,0,61,135.31,8,8,0,0,1,49.73,134,8,8,0,0,1,51,122.77a124.27,124.27,0,0,1,41.71-21.66L69.37,75.4a155.43,155.43,0,0,0-40.29,24A8,8,0,0,1,18.92,87,171.87,171.87,0,0,1,58,62.86L42.08,45.38A8,8,0,1,1,53.92,34.62ZM128,192a12,12,0,1,0,12,12A12,12,0,0,0,128,192ZM237.08,87A172.3,172.3,0,0,0,106,49.4a8,8,0,1,0,2,15.87A158.33,158.33,0,0,1,128,64a156.25,156.25,0,0,1,98.92,35.37A8,8,0,0,0,237.08,87ZM195,135.31a8,8,0,0,0,11.24-1.3,8,8,0,0,0-1.3-11.24,124.25,124.25,0,0,0-51.73-24.2A8,8,0,1,0,150,114.24,108.12,108.12,0,0,1,195,135.31Z"/></symbol>
+<symbol id="i-torneo" viewBox="0 0 256 256"><path d="M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8Zm144-8.9c0,35.52-29,64.64-64,64.9a64,64,0,0,1-64-64V56H192ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z"/></symbol>
+<symbol id="i-misure" viewBox="0 0 256 256"><path d="M235.32,73.37,182.63,20.69a16,16,0,0,0-22.63,0L20.68,160a16,16,0,0,0,0,22.63l52.69,52.68a16,16,0,0,0,22.63,0L235.32,96A16,16,0,0,0,235.32,73.37ZM84.68,224,32,171.31l32-32,26.34,26.35a8,8,0,0,0,11.32-11.32L75.31,128,96,107.31l26.34,26.35a8,8,0,0,0,11.32-11.32L107.31,96,128,75.31l26.34,26.35a8,8,0,0,0,11.32-11.32L139.31,64l32-32L224,84.69Z"/></symbol>
+<symbol id="i-iphone" viewBox="0 0 256 256"><path d="M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96H80a8,8,0,0,1,0,16H56v96H200V112H176a8,8,0,0,1,0-16h24A16,16,0,0,1,216,112ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z"/></symbol>
+<symbol id="i-scrivi" viewBox="0 0 256 256"><path d="M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z"/></symbol>
+<symbol id="i-info" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></symbol>
+<symbol id="i-nuovo" viewBox="0 0 256 256"><path d="M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136Zm-57.87,58.85a8,8,0,0,1-12.26,10.3C165.75,181.19,138.09,168,108,168s-57.75,13.19-77.87,37.15a8,8,0,0,1-12.25-10.3c14.94-17.78,33.52-30.41,54.17-37.17a68,68,0,1,1,71.9,0C164.6,164.44,183.18,177.07,198.13,194.85ZM108,152a52,52,0,1,0-52-52A52.06,52.06,0,0,0,108,152Z"/></symbol>
+<symbol id="i-prenota-pieno" viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM84,184a12,12,0,1,1,12-12A12,12,0,0,1,84,184Zm44,0a12,12,0,1,1,12-12A12,12,0,0,1,128,184Zm0-40a12,12,0,1,1,12-12A12,12,0,0,1,128,144Zm44,40a12,12,0,1,1,12-12A12,12,0,0,1,172,184Zm0-40a12,12,0,1,1,12-12A12,12,0,0,1,172,144Zm36-64H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z"/></symbol>
+<symbol id="i-partite-pieno" viewBox="0 0 256 256"><path d="M24.81,115.41a103.9,103.9,0,0,1,90.6-90.65,4,4,0,0,1,4.47,3.79,87.82,87.82,0,0,1-91.27,91.33A4,4,0,0,1,24.81,115.41Zm202.54,20.7c-1.12,0-2.23-.07-3.35-.07a87.84,87.84,0,0,0-87.88,91.41,4,4,0,0,0,4.47,3.79,103.9,103.9,0,0,0,90.6-90.66A4,4,0,0,0,227.35,136.11Zm-76.89,14.35A103.33,103.33,0,0,1,224,120c1,0,2.06,0,3.09,0a4,4,0,0,0,4.12-4.43,103.91,103.91,0,0,0-90.88-90.89,4,4,0,0,0-4.43,4.12,103.72,103.72,0,0,1-30.36,76.7A103.33,103.33,0,0,1,32,136c-1,0-2.06,0-3.09,0a4,4,0,0,0-4.12,4.43,103.91,103.91,0,0,0,90.88,90.89,4,4,0,0,0,4.43-4.12A103.72,103.72,0,0,1,150.46,150.46Z"/></symbol>
+<symbol id="i-circolo-pieno" viewBox="0 0 256 256"><path d="M248,104a8,8,0,0,1-5.37,7.56L64,173.69V216a8,8,0,0,1-16,0V40a8,8,0,0,1,10.63-7.56l184,64A8,8,0,0,1,248,104Z"/></symbol>
+<symbol id="i-profilo-pieno" viewBox="0 0 256 256"><path d="M172,120a44,44,0,1,1-44-44A44.05,44.05,0,0,1,172,120Zm60,8A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88.09,88.09,0,0,0-91.47-87.93C77.43,41.89,39.87,81.12,40,128.25a87.65,87.65,0,0,0,22.24,58.16A79.71,79.71,0,0,1,84,165.1a4,4,0,0,1,4.83.32,59.83,59.83,0,0,0,78.28,0,4,4,0,0,1,4.83-.32,79.71,79.71,0,0,1,21.79,21.31A87.62,87.62,0,0,0,216,128Z"/></symbol>
+<symbol id="i-gestione-pieno" viewBox="0 0 256 256"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></symbol>
+</defs>
+</svg>
+
+<header class="testata">
+  <svg class="linee" aria-hidden="true" viewBox="0 0 390 262" preserveAspectRatio="xMidYMid slice">
+    <g class="linee-tennis" transform="translate(118 -120) rotate(24) scale(26)"><use href="#campo-tennis"/></g>
+    <g class="linee-padel" transform="translate(118 -120) rotate(24) scale(26)"><use href="#campo-padel"/></g>
+  </svg>
+  <div class="testata-riga">
+    <h1 class="nome-club">Tennis Club Nulvi</h1>
+    <div class="nome-vista" id="nome-vista" aria-hidden="true"></div>
+    <button class="avatar" id="avatar">Accedi</button>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Campo">
+    <button class="tab active" id="tab-tennis" role="tab" aria-selected="true">Tennis</button>
+    <button class="tab" id="tab-padel" role="tab" aria-selected="false">Padel</button>
+  </div>
+  <div class="calendario" id="calendario">
+    <div class="month-nav">
+      <button class="mese-apri" id="apri-mese" aria-expanded="false" aria-controls="mese"><span id="month-label"></span><svg class="i" aria-hidden="true"><use href="#i-giu"/></svg></button>
+      <span class="mese-titolo" id="month-label-pc"></span>
+      <button class="mese-oggi" id="torna-oggi" hidden>Oggi</button>
+      <button class="mese-freccia" id="prev-month" aria-label="Mese precedente"><svg class="i" aria-hidden="true"><use href="#i-sinistra"/></svg></button>
+      <button class="mese-freccia" id="next-month" aria-label="Mese successivo"><svg class="i" aria-hidden="true"><use href="#i-destra"/></svg></button>
     </div>
-    <div class="tabs" role="tablist">
-      <button class="tab active" id="tab-tennis" role="tab" aria-selected="true">Tennis</button>
-      <button class="tab" id="tab-padel" role="tab" aria-selected="false">Padel</button>
-    </div>
-    <div class="field-note" id="field-note"></div>
-    <div class="colonne">
-    <div class="col-sinistra">
-    <div class="calendario">
-      <div class="month-nav">
-        <button id="prev-month" aria-label="Mese precedente">‹</button>
-        <div class="month-label" id="month-label"></div>
-        <button id="next-month" aria-label="Mese successivo">›</button>
-      </div>
-      <div class="cal-grid" id="cal-dow"></div>
+    <div class="striscia" id="striscia"></div>
+    <div class="mese" id="mese">
+      <div class="cal-grid" id="cal-dow" aria-hidden="true"></div>
       <div class="cal-grid" id="cal-grid"></div>
     </div>
-    <div class="campo-schema">
-      <img id="court-image" src="campo-tennis.jpg" alt="Schema dimensioni campo da tennis" width="600" height="450">
+  </div>
+</header>
+
+<main id="viste">
+
+  <section class="vista" id="vista-prenota" aria-label="Prenota">
+    <div class="invito" id="invito-installa" hidden>
+      <img src="icone/icona.svg" alt="" width="44" height="44">
+      <div class="invito-testo"><b>Usala come app</b><span>Con la sua icona</span></div>
+      <button class="pillola" id="invito-si">Installa</button>
+      <button class="tondo" id="invito-no" aria-label="Non ora"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
-    </div>
-    <div class="col-giorno">
-    <div id="slots-section" style="display:none;">
+    <div id="slots-section">
       <div class="slots-title">
-        <button id="prev-day" aria-label="Giorno precedente">‹</button>
-        <span id="slots-title"></span>
-        <button id="next-day" aria-label="Giorno successivo">›</button>
+        <button class="tondo" id="prev-day" aria-label="Giorno precedente"><svg class="i" aria-hidden="true"><use href="#i-sinistra"/></svg></button>
+        <h2 id="slots-title"></h2>
+        <span id="slots-liberi" role="status"></span>
+        <button class="tondo" id="next-day" aria-label="Giorno successivo"><svg class="i" aria-hidden="true"><use href="#i-destra"/></svg></button>
       </div>
+      <p class="nota attenzione" id="field-note" hidden></p>
       <div class="slot-list" id="slot-list"></div>
     </div>
+  </section>
+
+  <section class="vista" id="vista-partite" aria-label="Le mie partite" hidden>
+    <h2 class="titolo-sezione">Le mie partite</h2>
+    <div id="partite-elenco"></div>
+  </section>
+
+  <section class="vista" id="vista-circolo" aria-label="Circolo" hidden>
+    <h2 class="titolo-sezione">Circolo</h2>
+    <div class="gruppo" id="gruppo-installa" hidden>
+      <button class="riga" id="riga-installa"><svg class="i" aria-hidden="true"><use href="#i-installa"/></svg><span class="riga-testo"><b>Installa l'app</b><small>Icona sul telefono, apertura a schermo intero</small></span><svg class="i avanti" aria-hidden="true"><use href="#i-destra"/></svg></button>
+    </div>
+    <h3 class="gruppo-titolo">Come si prenota</h3>
+    <ul class="gruppo regole">
+      <li><svg class="i" aria-hidden="true"><use href="#i-orologio"/></svg>Ogni prenotazione dura 1 ora e mezza, dalle 06:30 alle 23:00.</li>
+      <li><svg class="i" aria-hidden="true"><use href="#i-partite"/></svg>Tennis: da 1 a 4 giocatori.</li>
+      <li><svg class="i" aria-hidden="true"><use href="#i-tesserati"/></svg>Padel: sempre 4 giocatori.</li>
+      <li><svg class="i" aria-hidden="true"><use href="#i-prenota"/></svg>Puoi prenotare fino alla fine del mese prossimo.</li>
+    </ul>
+    <h3 class="gruppo-titolo">Misure dei campi</h3>
+    <div class="misure">
+      <button id="misure-tennis"><span class="campo-gioco del-tennis"><svg class="righe" viewBox="0 0 23.77 10.97" preserveAspectRatio="none" aria-hidden="true"><use href="#campo-tennis"/></svg></span><span>Tennis</span></button>
+      <button id="misure-padel"><span class="campo-gioco del-padel"><svg class="righe" viewBox="0 0 20 10" preserveAspectRatio="none" aria-hidden="true"><use href="#campo-padel"/></svg></span><span>Padel</span></button>
+    </div>
+    <h3 class="gruppo-titolo">Fai conoscere l'app</h3>
+    <div class="gruppo">
+      <button class="riga" id="riga-condividi"><svg class="i" aria-hidden="true"><use href="#i-condividi"/></svg><span class="riga-testo"><b>Condividi il link</b><small>Con WhatsApp, un messaggio o come preferisci</small></span></button>
+      <button class="riga" id="riga-qr"><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg><span class="riga-testo"><b>Mostra il codice QR</b><small>Chi è accanto a te lo inquadra e apre l'app</small></span><svg class="i avanti" aria-hidden="true"><use href="#i-destra"/></svg></button>
+    </div>
+    <h3 class="gruppo-titolo">Hai bisogno del circolo?</h3>
+    <div class="gruppo">
+      <button class="riga" id="link-richiesta-contatto"><svg class="i" aria-hidden="true"><use href="#i-scrivi"/></svg><span class="riga-testo"><b>Contatta il direttivo</b><small>Per tesserarti, rinnovare o chiedere informazioni</small></span><svg class="i avanti" aria-hidden="true"><use href="#i-destra"/></svg></button>
+    </div>
+  </section>
+
+  <section class="vista" id="vista-profilo" aria-label="Profilo" hidden>
+    <h2 class="titolo-sezione">Profilo</h2>
     <div id="auth-section">
-      <form id="login-box" class="login-box" novalidate>
-  <div class="name-field">
-    <label for="login-codice">Codice ID</label>
-    <input id="login-codice" type="text" placeholder="Inserisci il tuo codice" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
-  </div>
-  <div class="name-field" id="pin-field" style="display:none;">
-    <label for="login-pin">PIN (6 cifre)</label>
-    <input id="login-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="current-password" />
-    <div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">
-      Il PIN che hai scelto al primo accesso
-    </div>
-  </div>
-  <div class="form-error" id="login-error"></div>
-  <button type="submit" class="btn-confirm" id="login-btn">🔓 Accedi per prenotare</button>
-</form>
-      <div class="qr-share-box">
-        <p class="qr-share-title">Condividi il link di prenotazione</p>
-        <img id="login-qr-code" class="qr-image" alt="QR code del portale di prenotazione" />
-        <button class="btn-copy-link" id="login-copy-link-btn">🔗 Copia link di prenotazione</button>
-        <div id="messaggio-copia" class="qr-copy-msg"></div>
+      <div class="accesso" id="accesso">
+        <form id="login-box" class="login-box" novalidate>
+          <h2 id="accesso-titolo">Entra con la tua tessera</h2>
+          <p id="accesso-testo">Usa il codice che hai ricevuto al tesseramento.</p>
+          <div class="name-field" id="codice-field">
+            <label for="login-codice">Codice ID</label>
+            <input id="login-codice" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+          </div>
+          <div class="name-field" id="pin-field" style="display:none;">
+            <label for="login-pin">PIN di 6 cifre</label>
+            <div class="pin-caselle"><i></i><i></i><i></i><i></i><i></i><i></i><input id="login-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>
+          </div>
+          <div class="form-error" id="login-error" role="alert"></div>
+          <button type="submit" class="btn-confirm" id="login-btn">Entra</button>
+          <button type="button" class="collegamento" id="cambia-codice" hidden></button>
+        </form>
       </div>
-      <div class="guest-register-box">
-        <p style="margin:0;font-size:14px;color:var(--ink-soft);">
-          Vuoi tesserarti o avere informazioni?
-          <a href="#" id="link-richiesta-contatto" style="color:var(--accent);font-weight:600;">Richiedi contatto con il direttivo</a>
-        </p>
+      <div class="gruppo">
+        <button class="riga" id="profilo-contatto"><svg class="i" aria-hidden="true"><use href="#i-scrivi"/></svg><span class="riga-testo"><b>Non sei tesserato?</b><small>Scrivi al direttivo e ti ricontattano</small></span><svg class="i avanti" aria-hidden="true"><use href="#i-destra"/></svg></button>
       </div>
     </div>
-    <div id="logged-in-extras-bottom" style="display:none;">
-      <button class="clean-btn" id="clean-btn">🧹 Cancella prenotazioni vecchie (7+ giorni)</button>
+    <div id="logged-in-extras" style="display:none;">
+      <div class="tessera">
+        <svg class="tessera-campo" aria-hidden="true" viewBox="0 0 358 214" preserveAspectRatio="xMidYMid slice"><path d="M0 0H358V214H0Z" fill="#B8481F"/><path d="M206 -10H368V152Z" fill="#1C5D9F"/><path d="M196 -20L378 162" stroke="#fff" stroke-width="7"/></svg>
+        <div class="tessera-club">Tennis Club Nulvi</div>
+        <div class="tessera-livello" id="user-badge"></div>
+        <div class="tessera-nome" id="user-name-display"></div>
+        <div class="tessera-sport" id="user-sport"></div>
+        <div class="tessera-scadenza" id="tesserato-expiry"></div>
+      </div>
+      <p class="nota attenzione" id="tessera-avviso" hidden></p>
+      <div class="gruppo">
+        <button class="riga" id="logout-btn"><svg class="i" aria-hidden="true"><use href="#i-esci"/></svg><span class="riga-testo"><b>Esci</b></span></button>
+      </div>
     </div>
+  </section>
+
+  <section class="vista" id="vista-gestione" aria-label="Gestione" hidden>
+    <h2 class="titolo-sezione">Gestione</h2>
+    <div class="gruppo" id="admin-toggle-container">
+      <label class="riga" for="admin-toggle"><svg class="i" aria-hidden="true"><use href="#i-scudo"/></svg><span class="riga-testo"><b>Modalità amministratore</b><small id="admin-2fa-status"></small></span><input type="checkbox" role="switch" class="interruttore" id="admin-toggle"></label>
     </div>
+    <div class="gruppo">
+      <button class="riga" id="admin-users-btn"><svg class="i" aria-hidden="true"><use href="#i-tesserati"/></svg><span class="riga-testo"><b>Tesserati</b><small>Nuovi, rinnovi, scadenze e PIN</small></span><svg class="i avanti" aria-hidden="true"><use href="#i-destra"/></svg></button>
+      <button class="riga" id="admin-richieste-btn"><svg class="i" aria-hidden="true"><use href="#i-richieste"/></svg><span class="riga-testo"><b>Richieste di contatto</b><small>Chi ha scritto al direttivo</small></span><b class="conta" id="conta-richieste" hidden></b><svg class="i avanti" aria-hidden="true"><use href="#i-destra"/></svg></button>
+      <button class="riga" id="admin-keybox-btn"><svg class="i" aria-hidden="true"><use href="#i-chiave"/></svg><span class="riga-testo"><b>Codici Key Box</b><small>Tennis e padel</small></span><svg class="i avanti" aria-hidden="true"><use href="#i-destra"/></svg></button>
+      <button class="riga" id="admin-2fa-btn"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span class="riga-testo"><b>Verifica in due passaggi</b><small>Il codice dell'app Proton Authenticator</small></span><svg class="i avanti" aria-hidden="true"><use href="#i-destra"/></svg></button>
     </div>
-  </div>
-</div>
+    <div class="gruppo" id="gruppo-pulizia">
+      <button class="riga" id="clean-btn"><svg class="i" aria-hidden="true"><use href="#i-scopa"/></svg><span class="riga-testo"><b>Cancella le prenotazioni vecchie</b><small>Quelle passate da più di 7 giorni</small></span></button>
+    </div>
+  </section>
+
+</main>
+
+<nav class="barra" id="barra" aria-label="Sezioni">
+  <button data-vista="prenota" aria-current="page"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-prenota"/></svg><svg class="i pieno" aria-hidden="true"><use href="#i-prenota-pieno"/></svg></span>Prenota</button>
+  <button data-vista="partite"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-partite"/></svg><svg class="i pieno" aria-hidden="true"><use href="#i-partite-pieno"/></svg></span>Partite</button>
+  <button data-vista="circolo"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-circolo"/></svg><svg class="i pieno" aria-hidden="true"><use href="#i-circolo-pieno"/></svg></span>Circolo</button>
+  <button data-vista="profilo"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-profilo"/></svg><svg class="i pieno" aria-hidden="true"><use href="#i-profilo-pieno"/></svg></span>Profilo</button>
+  <button data-vista="gestione" id="voce-gestione" hidden><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-gestione"/></svg><svg class="i pieno" aria-hidden="true"><use href="#i-gestione-pieno"/></svg></span>Gestione</button>
+</nav>
+
 <div id="modal-root"></div>
-<div id="toast-root"></div>
+<div id="toast-root" role="status"></div>
 <div id="print-are-richieste"></div>
 
 <script type="module" src="js/main.js"></script>

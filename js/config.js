@@ -6,14 +6,14 @@ export const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_hEooIlJGPblzlaUbdO_ssA_wKEz6I-B';
 export const SUPABASE_TABLE = 'Tennis';
 export const CLEANUP_DAYS = 7;
+// Link da condividere (lo stesso del codice QR in qrcode.svg)
+export const LINK_APP = 'https://prenota-kappa.vercel.app/';
 export const PAST_SLOT_MARGIN_MINUTES = 10;
 
 export const FIELDS = {
   tennis: {
     key: 'tennis',
-    label: 'Campo da tennis',
-    color: '--tennis',
-    colorSoft: '--tennis-soft',
+    label: 'Tennis',
     slotMinutes: 90,
     start: 6.5,
     end: 23,
@@ -22,9 +22,7 @@ export const FIELDS = {
   },
   padel: {
     key: 'padel',
-    label: 'Campo da padel',
-    color: '--padel',
-    colorSoft: '--padel-soft',
+    label: 'Padel',
     slotMinutes: 90,
     start: 6.5,
     end: 23,

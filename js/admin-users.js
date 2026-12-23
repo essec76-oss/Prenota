@@ -1,7 +1,8 @@
 // js/admin-users.js — Gestione Utenti: lista, crea, modifica, elimina, reset PIN
 import { loadAdminUsers, resetUserPin, adminCreateUser, adminUpdateUser, adminDeleteUser, anteprimaLivello } from './api.js';
 import { state } from './state.js';
-import { showToast, closeModal, escapeHtml } from './utils.js';
+import { showToast, escapeHtml, ico, copiaTesto } from './utils.js';
+import { apriFinestra, closeModal, conferma } from './finestre.js';
 
 // Esistono solo i tesserati: il livello (Light…Gold) si calcola da inizio e scadenza
 const TABELLA = 'Tesserati';
@@ -14,34 +15,24 @@ function token() {
   return state.loggedUser && state.loggedUser.accessToken;
 }
 
-export async function openUserManagement() {
-  const root = document.getElementById('modal-root');
-  if (!root) { console.error('modal-root non trovato'); return; }
-
-  root.innerHTML = `
-    <div class="overlay" id="overlay">
-      <div class="modal" role="dialog" aria-modal="true" style="max-width:1160px;">
-        <h2>👥 Gestione Utenti</h2>
-        <p class="modal-subtitle">Crea, modifica o elimina tesserati. Il livello si calcola da inizio e scadenza. Il reset PIN fa scegliere un nuovo PIN al prossimo login.</p>
-        <div class="user-modal-tabs">
-          <button class="tab-btn" id="tab-tesserato">⭐ Tesserati</button>
-          <button class="tab-btn" id="tab-crea">➕ Crea nuovo</button>
-        </div>
-        <div id="admin-users-container"><p>Caricamento utenti…</p></div>
-        <div class="modal-actions" style="margin-top:16px;">
-          <button class="btn-cancel" id="admin-users-close" style="width:100%;">Chiudi</button>
-        </div>
-      </div>
-    </div>`;
+// dopo: cosa mostrare al posto dell'elenco (per esempio il modulo di modifica)
+export function openUserManagement(dopo) {
+  apriFinestra(`
+    <h2>Tesserati</h2>
+    <div class="scelta" style="margin-top:14px;">
+      <button id="tab-tesserato">Elenco</button>
+      <button id="tab-crea">Nuovo</button>
+    </div>
+    <div id="admin-users-container"></div>
+  `, {
+    classe: 'pagina',
+    // dal modulo si torna all'elenco, dall'elenco si chiude
+    annulla: () => { const indietro = document.getElementById('f-annulla'); if (indietro) indietro.click(); else closeModal(); }
+  });
 
   document.getElementById('tab-tesserato').addEventListener('click', () => switchTab('tesserato'));
   document.getElementById('tab-crea').addEventListener('click', () => switchTab('crea'));
-  document.getElementById('admin-users-close').addEventListener('click', closeModal);
-  document.getElementById('overlay').addEventListener('click', e => {
-    if (e.target.id === 'overlay') closeModal();
-  });
-
-  switchTab('tesserato');
+  if (typeof dopo === 'function') dopo(); else switchTab('tesserato');
 }
 
 function switchTab(tab) {
@@ -57,16 +48,16 @@ function switchTab(tab) {
 async function caricaEmostra() {
   const container = document.getElementById('admin-users-container');
   if (!container) return;
-  container.innerHTML = '<p>Caricamento utenti…</p>';
+  container.innerHTML = '<div class="user-list-empty">Carico i tesserati…</div>';
   try {
     const t = token();
-    if (!t) throw new Error('Sessione non valida. Rientra in modalità admin.');
+    if (!t) throw new Error('Sessione scaduta. Esci e rientra con il PIN.');
     const users = await loadAdminUsers(t);
     currentUsers = Array.isArray(users) ? users : [];
     renderUsersTable(container, currentUsers);
   } catch (err) {
     console.error('Errore caricamento utenti:', err);
-    container.innerHTML = '<p class="error">Errore: ' + escapeHtml(err.message) + '</p>';
+    container.innerHTML = '<p class="form-error">' + escapeHtml(err.message) + '</p>';
   }
 }
 
@@ -81,10 +72,10 @@ function sportValue(u) {
 
 function sportLabel(u) {
   const t = !!u.is_tennis_member, p = !!u.is_padel_member;
-  if (t && p) return '🎾 Tennis + 🏸 Padel';
-  if (t) return '🎾 Tennis';
-  if (p) return '🏸 Padel';
-  return '❌ Nessuno';
+  if (t && p) return 'Tennis e padel';
+  if (t) return 'Tennis';
+  if (p) return 'Padel';
+  return 'Nessuno';
 }
 
 function fmtData(iso) {
@@ -104,7 +95,7 @@ function periodoRinnovo() {
 // ---------- Lista ----------
 function renderUsersTable(container, users) {
   if (!users.length) {
-    container.innerHTML = '<p>Nessun utente trovato.</p>';
+    container.innerHTML = '<div class="user-list-empty">Ancora nessun tesserato.</div>';
     return;
   }
   // Il pulsante «Rinnova» compare solo a chi non ha ancora la tessera fino alla nuova scadenza
@@ -116,21 +107,22 @@ function renderUsersTable(container, users) {
       <td class="u-livello">${escapeHtml(u.livello || '—')}</td>
       <td class="u-codice">${escapeHtml(u.codice || '')}</td>
       <td class="u-sport">${sportLabel(u)}</td>
-      <td class="u-data" data-voce="Inizio">${fmtData(u.data_inizio)}</td>
-      <td class="u-data${u.scadenza && u.scadenza < oggi ? ' u-scaduta' : ''}" data-voce="Scadenza">${fmtData(u.scadenza)}</td>
-      <td class="u-pin" data-voce="PIN" title="${u.pin_set ? 'PIN impostato' : 'PIN non impostato'}">${u.pin_set ? '✅' : '⚠️'}</td>
+      <td class="u-data u-inizio" data-voce="Dal">${fmtData(u.data_inizio)}</td>
+      <td class="u-data${u.scadenza && u.scadenza < oggi ? ' u-scaduta' : ''}" data-voce="${!u.scadenza ? 'Scadenza:' : u.scadenza < oggi ? 'Scaduta il' : 'Scade il'}">${fmtData(u.scadenza)}</td>
+      <td class="u-pin" data-voce="PIN" >${u.pin_set ? 'Impostato' : 'Da scegliere'}</td>
       <td class="u-azioni">
         ${u.scadenza && u.scadenza < rinnovo.scadenza
-          ? `<button class="btn-renew-user" data-id="${escapeHtml(String(u.id))}">🔄 Rinnova ${rinnovo.anno}</button>` : ''}
-        <button class="btn-edit-user" data-id="${escapeHtml(String(u.id))}">✏️ Modifica</button>
-        <button class="btn-reset-pin" data-id="${escapeHtml(String(u.id))}">🔐 Reset PIN</button>
-        <button class="btn-delete-user" data-id="${escapeHtml(String(u.id))}" title="Elimina" aria-label="Elimina">🗑️</button>
+          ? `<button class="btn-renew-user" data-id="${escapeHtml(String(u.id))}">Rinnova ${rinnovo.anno}</button>` : ''}
+        <button class="btn-edit-user" data-id="${escapeHtml(String(u.id))}">Modifica</button>
+        <button class="btn-reset-pin" data-id="${escapeHtml(String(u.id))}">Reset PIN</button>
+        <button class="btn-delete-user" data-id="${escapeHtml(String(u.id))}" title="Elimina" aria-label="Elimina ${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}">${ico('cestino')}</button>
+        <button class="btn-altro" data-id="${escapeHtml(String(u.id))}" aria-label="Altro per ${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}">${ico('altro')}</button>
       </td>
     </tr>`).join('');
 
   container.innerHTML = `
     <table class="admin-users-table">
-      <thead><tr><th>Nome</th><th>Livello</th><th>Codice</th><th>Sport</th><th>Inizio</th><th>Scadenza</th><th>PIN</th><th></th></tr></thead>
+      <thead><tr><th>Nome</th><th>Livello</th><th>Codice ID</th><th>Sport</th><th>Inizio</th><th>Scadenza</th><th>PIN</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 
@@ -142,6 +134,26 @@ function renderUsersTable(container, users) {
     b.addEventListener('click', () => handleResetPin(b.dataset.id)));
   container.querySelectorAll('.btn-delete-user').forEach(b =>
     b.addEventListener('click', () => handleDelete(b.dataset.id)));
+  container.querySelectorAll('.btn-altro').forEach(b =>
+    b.addEventListener('click', () => apriScheda(b.dataset.id)));
+}
+
+// Sul telefono i tre puntini aprono la scheda del tesserato con tutto il resto
+function apriScheda(id) {
+  const u = currentUsers.find(x => String(x.id) === String(id));
+  if (!u) return;
+  const dati = [sportLabel(u), u.livello && 'livello ' + u.livello, u.data_inizio && 'dal ' + fmtData(u.data_inizio)].filter(Boolean).join(', ');
+  const foglio = apriFinestra(`
+    <h2>${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}</h2>
+    <p class="meta">${escapeHtml(dati)}. Codice ID: ${escapeHtml(u.codice || '')}</p>
+    <div class="lista-piena">
+      <button class="riga" data-fai="modifica">${ico('modifica')}<span class="riga-testo"><b>Modifica</b><small>Nome, sport, inizio e scadenza</small></span></button>
+      <button class="riga" data-fai="pin">${ico('pin')}<span class="riga-testo"><b>Reset PIN</b><small>${u.pin_set ? 'Ne sceglierà uno nuovo al prossimo accesso' : 'Non ha ancora scelto il PIN'}</small></span></button>
+      <button class="riga" data-fai="elimina" style="color:var(--pericolo);">${ico('cestino')}<span class="riga-testo"><b>Elimina</b></span></button>
+    </div>`, { annulla: openUserManagement });
+  const poiElenco = azione => async () => { if (await azione(id)) openUserManagement(); };
+  const fai = { modifica: () => openUserManagement(() => renderEditForm(id)), pin: poiElenco(handleResetPin), elimina: poiElenco(handleDelete) };
+  foglio.querySelectorAll('[data-fai]').forEach(b => b.addEventListener('click', fai[b.dataset.fai]));
 }
 
 // ---------- Form condiviso (creazione e modifica) ----------
@@ -151,20 +163,20 @@ function opt(val, label, sel) {
 
 function campiForm(v) {
   return `
-    <div class="name-field"><label for="f-nome">Nome *</label>
+    <div class="name-field"><label for="f-nome">Nome</label>
       <input id="f-nome" type="text" value="${escapeHtml(v.nome || '')}"></div>
-    <div class="name-field"><label for="f-cognome">Cognome *</label>
+    <div class="name-field"><label for="f-cognome">Cognome</label>
       <input id="f-cognome" type="text" value="${escapeHtml(v.cognome || '')}"></div>
     <div class="name-field"><label for="f-sport">Sport</label>
       <select id="f-sport">
-        ${opt('both', 'Tennis + Padel', v.sport)}${opt('tennis', 'Tennis', v.sport)}${opt('padel', 'Padel', v.sport)}
+        ${opt('both', 'Tennis e padel', v.sport)}${opt('tennis', 'Tennis', v.sport)}${opt('padel', 'Padel', v.sport)}
       </select></div>
-    <div class="name-field"><label for="f-inizio">Inizio tessera${v.isEdit ? '' : ' *'}</label>
+    <div class="name-field"><label for="f-inizio">Inizio tessera</label>
       <input id="f-inizio" type="date" value="${escapeHtml(v.data_inizio || '')}"></div>
-    <div class="name-field"><label for="f-scadenza">Scadenza${v.isEdit ? ' (vuoto = nessuna)' : ' *'}</label>
+    <div class="name-field"><label for="f-scadenza">Scadenza${v.isEdit ? ' (lasciala vuota se non scade)' : ''}</label>
       <input id="f-scadenza" type="date" value="${escapeHtml(v.scadenza || '')}"></div>
-    <div id="f-livello" style="margin:6px 0 10px;">Livello: —</div>
-    <div class="form-error" id="f-error" style="color:#c0392b;"></div>`;
+    <div class="anteprima-livello" id="f-livello"></div>
+    <div class="form-error" id="f-error" role="alert"></div>`;
 }
 
 function leggiCampi(tipo) {
@@ -186,10 +198,10 @@ function collegaAnteprimaLivello() {
   if (!el || !inizio || !scad) return;
   const aggiorna = async () => {
     const i = inizio.value, s = scad.value;
-    if (!i || !s) { el.textContent = 'Livello: —'; return; }
-    if (s < i) { el.textContent = 'Livello: — (la scadenza è prima dell\'inizio)'; return; }
+    if (!i || !s) { el.textContent = ''; return; }
+    if (s < i) { el.textContent = 'La scadenza è prima dell\'inizio.'; return; }
     const l = await anteprimaLivello(i, s, token());
-    el.innerHTML = 'Livello: <strong>' + escapeHtml(l || '—') + '</strong>';
+    el.innerHTML = l ? 'Con queste date il livello è <strong>' + escapeHtml(l) + '</strong>.' : '';
   };
   inizio.addEventListener('change', aggiorna);
   scad.addEventListener('change', aggiorna);
@@ -203,7 +215,7 @@ function oggiRoma() {
 function mostraErrore(msg) {
   const el = document.getElementById('f-error');
   if (el) el.textContent = msg;
-  else showToast('❌ ' + msg);
+  else showToast(msg);
 }
 
 // ---------- Creazione ----------
@@ -211,11 +223,10 @@ function renderCreateForm(tipo) {
   const container = document.getElementById('admin-users-container');
   if (!container) return;
   container.innerHTML = `
-    <h3>➕ Nuovo tesserato</h3>
     ${campiForm({ tipo: TIPO, data_inizio: oggiRoma(), scadenza: oggiRoma().slice(0, 4) + '-12-31' })}
     <div class="modal-actions">
       <button class="btn-cancel" id="f-annulla">Annulla</button>
-      <button class="btn-confirm" id="f-salva">💾 Crea utente</button>
+      <button class="btn-confirm" id="f-salva">Crea tesserato</button>
     </div>`;
 
   collegaAnteprimaLivello();
@@ -231,7 +242,13 @@ async function salvaCreazione() {
   try {
     const { ok, data } = await adminCreateUser(v, token());
     if (!ok || !data.success) throw new Error(data.error || 'Creazione fallita');
-    alert('Tesserato creato' + (data.livello ? ' (livello ' + data.livello + ')' : '') + '.\n\nCodice di accesso: ' + data.codice + '\n\nComunicalo all\'utente.');
+    const copia = await conferma({
+      titolo: v.nome + ' ' + v.cognome + ' è tesserato',
+      testo: (data.livello ? 'Livello ' + data.livello + '. ' : '') + 'Questo è il codice per entrare: mandaglielo, al primo accesso sceglierà il PIN.',
+      extra: '<span class="codice-grande" style="font-size:21px;letter-spacing:.02em;">' + escapeHtml(data.codice) + '</span>',
+      si: 'Copia il codice', no: 'Chiudi'
+    });
+    if (copia) showToast(await copiaTesto(data.codice) ? 'Codice copiato' : 'Copia non riuscita');
     switchTab(TIPO);
   } catch (err) {
     mostraErrore(err.message);
@@ -244,7 +261,7 @@ function renderEditForm(id) {
   if (!u) return showToast('Utente non trovato');
   const container = document.getElementById('admin-users-container');
   container.innerHTML = `
-    <h3>✏️ Modifica ${escapeHtml(u.codice || '')}</h3>
+    <h3>Modifica ${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}</h3>
     ${campiForm({
       tipo: currentTipo, isEdit: true,
       nome: u.nome, cognome: u.cognome, sport: sportValue(u),
@@ -252,10 +269,10 @@ function renderEditForm(id) {
     })}
     <div class="modal-actions">
       <button class="btn-cancel" id="f-annulla">Annulla</button>
-      <button class="btn-confirm" id="f-salva">💾 Salva modifiche</button>
+      <button class="btn-confirm" id="f-salva">Salva</button>
     </div>`;
   collegaAnteprimaLivello();
-  document.getElementById('f-annulla').addEventListener('click', caricaEmostra);
+  document.getElementById('f-annulla').addEventListener('click', () => switchTab('tesserato'));
   document.getElementById('f-salva').addEventListener('click', () => salvaModifica(u.id));
 }
 
@@ -270,7 +287,7 @@ async function salvaModifica(id) {
       data_inizio: v.data_inizio, scadenza: v.scadenza
     }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Modifica fallita');
-    showToast('✅ Utente aggiornato.');
+    showToast('Modifiche salvate');
     caricaEmostra();
   } catch (err) {
     mostraErrore(err.message);
@@ -283,7 +300,7 @@ async function handleRinnovo(id) {
   if (!u) return showToast('Utente non trovato');
   const { data_inizio, scadenza } = periodoRinnovo();
   const livello = await anteprimaLivello(data_inizio, scadenza, token());
-  if (!confirm(`Rinnovare la tessera di ${u.nome} ${u.cognome}?\n\nDal ${fmtData(data_inizio)} al ${fmtData(scadenza)}${livello ? ` (livello ${livello})` : ''}.`)) return;
+  if (!await conferma({ titolo: `Rinnovare la tessera di ${u.nome} ${u.cognome}?`, testo: `Dal ${fmtData(data_inizio)} al ${fmtData(scadenza)}${livello ? `, livello ${livello}` : ''}.`, si: 'Rinnova' })) return;
   try {
     const { ok, data } = await adminUpdateUser({
       id: u.id, tipo: TIPO,
@@ -291,25 +308,26 @@ async function handleRinnovo(id) {
       data_inizio, scadenza
     }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Rinnovo fallito');
-    showToast('✅ Tessera rinnovata fino al ' + fmtData(scadenza) + '.');
+    showToast('Tessera rinnovata fino al ' + fmtData(scadenza));
     caricaEmostra();
   } catch (err) {
-    showToast('❌ ' + err.message);
+    showToast(err.message);
   }
 }
 
 // ---------- Eliminazione ----------
 async function handleDelete(id) {
   const u = currentUsers.find(x => String(x.id) === String(id));
-  const label = u ? `${u.nome} ${u.cognome} (${u.codice})` : id;
-  if (!confirm(`Eliminare definitivamente ${label}?\n\nL'operazione non si può annullare.`)) return;
+  const label = u ? `${u.nome} ${u.cognome}` : id;
+  if (!await conferma({ titolo: `Eliminare ${label}?`, testo: 'Non potrà più entrare nell\'app. Non si può annullare.', si: 'Elimina', pericolo: true })) return;
   try {
     const { ok, data } = await adminDeleteUser(id, TIPO, token());
     if (!ok || !data.success) throw new Error(data.error || 'Eliminazione fallita');
-    showToast('🗑️ Utente eliminato.');
+    showToast(label + ' eliminato');
     caricaEmostra();
+    return true;
   } catch (err) {
-    showToast('❌ ' + err.message);
+    showToast(err.message);
   }
 }
 
@@ -317,18 +335,17 @@ async function handleDelete(id) {
 async function handleResetPin(userId) {
   const u = currentUsers.find(x => String(x.id) === String(userId));
   const label = u ? ((u.nome || '') + ' ' + (u.cognome || '')).trim() : userId;
-  if (!confirm('Vuoi resettare il PIN di ' + label + '?\n\nL\'utente dovrà scegliere un nuovo PIN al prossimo login.')) {
-    return;
-  }
+  if (!await conferma({ titolo: 'Azzerare il PIN di ' + label + '?', testo: 'Al prossimo accesso ne sceglierà uno nuovo.', si: 'Azzera' })) return;
   try {
     const t = token();
-    if (!t) throw new Error('Sessione non valida.');
+    if (!t) throw new Error('sessione scaduta');
     const ok = await resetUserPin(TABELLA, userId, t);
     if (!ok) throw new Error('Reset fallito');
-    showToast('✅ PIN resettato con successo.');
-    await caricaEmostra();
+    showToast('PIN azzerato');
+    caricaEmostra();
+    return true;
   } catch (err) {
     console.error('Errore reset PIN:', err);
-    showToast('❌ Errore reset PIN: ' + err.message);
+    showToast('Non riesco ad azzerare il PIN: ' + err.message);
   }
 }

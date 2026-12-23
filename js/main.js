@@ -5,10 +5,12 @@
 // ============================================================
 
 import { state } from './state.js';
-import { showAuthUI, setAccent, renderFieldNote } from './ui.js';
-import { renderDow, renderCalendar } from './calendar.js';
+import { showAuthUI, setAccent, switchField } from './ui.js';
+import { renderDow, scegliGiorno, updateBookingDots } from './calendar.js';
+import { primoGiornoUtile } from './slots.js';
 import { prefillLastCodice } from './auth.js';
-import { setupEventListeners, updateCleanBtnVisibility } from './events.js';
+import { setupEventListeners } from './events.js';
+import { vaiA } from './viste.js';
 
 // ---------- DISABILITA LOG DI DEBUG IN PRODUZIONE ----------
 // (mantiene warn/error attivi per il debug)
@@ -25,21 +27,19 @@ import { setupEventListeners, updateCleanBtnVisibility } from './events.js';
 document.addEventListener('DOMContentLoaded', function () {
   // Precompila il codice salvato
   prefillLastCodice();
-
-  // Mostra UI iniziale (non loggato)
   showAuthUI();
-
-  // Applica l'accent di default (tennis)
   setAccent(state.currentField);
-  renderFieldNote();
   renderDow();
-  renderCalendar();
-
-  // Aggiorna visibilità bottone "clean" (di norma nascosto)
-  updateCleanBtnVisibility();
-
-  // Attacca tutti gli event listener
   setupEventListeners();
+
+  // Si apre sugli orari di oggi (di domani, se per oggi è finita)
+  scegliGiorno(primoGiornoUtile(), false);
+  updateBookingDots();
+
+  // Scorciatoie dell'icona sul telefono: /?campo=padel e /?vista=partite
+  const richiesta = new URLSearchParams(window.location.search);
+  if (richiesta.get('campo') === 'padel') switchField('padel');
+  if (['partite', 'circolo', 'profilo'].includes(richiesta.get('vista'))) vaiA(richiesta.get('vista'));
 
   console.log('🚀 App avviata');
 });

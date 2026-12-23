@@ -3,7 +3,8 @@
 // ============================================================
 
 import { state } from './state.js';
-import { showToast, closeModal } from './utils.js';
+import { showToast, escapeHtml } from './utils.js';
+import { apriFinestra, closeModal } from './finestre.js';
 import { loadKeyboxCodes, updateKeybox } from './api.js';
 import { renderSlots } from './slots.js';
 
@@ -12,30 +13,20 @@ export async function openKeyboxManagement() {
   state.keyboxCodeTennis = keybox.tennis;
   state.keyboxCodePadel = keybox.padel;
 
-  const root = document.getElementById('modal-root');
-  root.innerHTML = `
-    <div class="overlay" id="overlay">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="keybox-title">
-        <h2 id="keybox-title">🔑 Codici Key Box</h2>
-        <p class="modal-subtitle">Il codice del campo lo vedono solo chi ha prenotato e l'admin. Cambiali qui quando le combinazioni cambiano.</p>
-        <div class="name-field">
-          <label for="keybox-input-tennis">Nuovo codice Tennis</label>
-          <input id="keybox-input-tennis" type="text" placeholder="Es. 1234" autocomplete="off" value="${state.keyboxCodeTennis || ''}" />
-        </div>
-        <div class="name-field">
-          <label for="keybox-input-padel">Nuovo codice Padel</label>
-          <input id="keybox-input-padel" type="text" placeholder="Es. 1234" autocomplete="off" value="${state.keyboxCodePadel || ''}" />
-        </div>
-        <div class="form-error" id="keybox-error"></div>
-        <div class="modal-actions">
-          <button class="btn-cancel" id="keybox-cancel">Annulla</button>
-          <button class="btn-confirm" id="keybox-save">💾 Aggiorna codici</button>
-        </div>
-      </div>
+  apriFinestra(`
+    <h2>Codici Key Box</h2>
+    <p class="meta">Ogni codice lo vedono solo chi ha prenotato quel campo e l'amministratore.</p>
+    <div class="name-field">
+      <label for="keybox-input-tennis">Tennis</label>
+      <input id="keybox-input-tennis" class="codice-campo" type="text" autocomplete="off" value="${escapeHtml(state.keyboxCodeTennis || '')}">
     </div>
-  `;
-  document.getElementById('keybox-cancel').addEventListener('click', closeModal);
-  document.getElementById('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeModal(); });
+    <div class="name-field">
+      <label for="keybox-input-padel">Padel</label>
+      <input id="keybox-input-padel" class="codice-campo" type="text" autocomplete="off" value="${escapeHtml(state.keyboxCodePadel || '')}">
+    </div>
+    <div class="form-error" id="keybox-error" role="alert"></div>
+    <div class="modal-actions"><button class="btn-confirm" id="keybox-save">Salva i codici</button></div>
+  `);
   document.getElementById('keybox-save').addEventListener('click', handleUpdateKeybox);
 }
 
@@ -50,29 +41,29 @@ async function handleUpdateKeybox() {
     return;
   }
   if (!state.loggedUser || !state.loggedUser.accessToken) {
-    errorEl.textContent = '❌ Solo un admin con login sicuro attivo può modificare i codici.';
+    errorEl.textContent = 'Sessione scaduta. Esci e rientra con il PIN.';
     return;
   }
   if (!state.adminMode) {
-    errorEl.textContent = '❌ Attiva prima la modalità Admin (checkbox).';
+    errorEl.textContent = 'Accendi prima la modalità amministratore.';
     return;
   }
 
   saveBtn.disabled = true;
-  saveBtn.textContent = 'Salvo...';
+  saveBtn.textContent = 'Salvo…';
   errorEl.textContent = '';
 
   const { ok, data } = await updateKeybox(nuovoCodiceTennis, nuovoCodicePadel, state.loggedUser.accessToken);
 
   if (!ok) {
-    errorEl.textContent = '❌ Errore: ' + (data.error || 'aggiornamento fallito');
+    errorEl.textContent = data.error || 'Non riesco a salvare i codici. Riprova.';
     saveBtn.disabled = false;
-    saveBtn.textContent = '💾 Aggiorna codici';
+    saveBtn.textContent = 'Salva i codici';
     return;
   }
   state.keyboxCodeTennis = data.codice_keybox_tennis;
   state.keyboxCodePadel = data.codice_keybox_padel;
-  showToast('✅ Codici Key Box aggiornati');
+  showToast('Codici salvati');
   closeModal();
   renderSlots();
 }
