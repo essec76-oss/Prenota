@@ -248,6 +248,12 @@ body:has(.overlay) #toast-root{bottom:calc(var(--sotto) + 92px);}
 .name-field select,#richieste-filtro{appearance:none;-webkit-appearance:none;padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%235F636B'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px;background-position:right 16px center;}
 .name-field input:focus,.name-field select:focus,.name-field textarea:focus,.cerca input:focus,#richieste-filtro:focus{border-color:var(--campo);background-color:var(--carta);}
 .name-field input[readonly]{color:var(--testo-2);}
+.name-field input[aria-invalid=true]{border-color:var(--pericolo);}
+.prefisso{position:relative;}
+.prefisso span{position:absolute;inset:0 auto 0 18px;display:flex;align-items:center;font-size:17px;color:var(--testo-2);pointer-events:none;}
+.prefisso input{padding-left:58px;}
+.prefisso.estero span{display:none;}
+.prefisso.estero input{padding-left:16px;}
 .name-field input::placeholder,.name-field textarea::placeholder,.cerca input::placeholder{color:#6B6F77;}
 .cerca input::-webkit-search-cancel-button{display:none;}
 .form-error{font-size:15px;font-weight:600;color:var(--pericolo);line-height:1.4;scroll-margin-bottom:96px;}
