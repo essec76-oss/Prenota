@@ -6,6 +6,8 @@ export const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_hEooIlJGPblzlaUbdO_ssA_wKEz6I-B';
 export const SUPABASE_TABLE = 'Tennis';
 export const CLEANUP_DAYS = 7;
+// Dopo quanti giorni le richieste chiuse si cancellano da sole (lo fa api/tieni-attivo.js)
+export const GIORNI_RICHIESTE_CHIUSE = 30;
 // Link da condividere (lo stesso del codice QR in qrcode.svg)
 export const LINK_APP = 'https://prenota-kappa.vercel.app/';
 export const PAST_SLOT_MARGIN_MINUTES = 10;

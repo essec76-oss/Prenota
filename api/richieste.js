@@ -3,7 +3,8 @@
 // ============================================================
 // GET  -> elenco richieste (solo admin/direttivo autenticato)
 // POST -> azione: 'crea' (PUBBLICA, da ospite scaduto)
-//                 'lavorata' | 'respinta' | 'archiviata' | 'nota' (admin/direttivo)
+//                 'lavorata' | 'respinta' | 'archiviata' | 'nota' |
+//                 'elimina' (admin/direttivo)
 // ============================================================
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
@@ -147,9 +148,10 @@ async function creaRichiesta(req, res) {
 // ---------- POST: azioni admin ----------
 async function azioneAdmin(req, res, richiedente) {
   const { id, azione, note_direttivo } = req.body || {};
-  if (!id || !['lavorata', 'respinta', 'archiviata', 'nota'].includes(azione)) {
+  if (!id || !['lavorata', 'respinta', 'archiviata', 'nota', 'elimina'].includes(azione)) {
     return res.status(400).json({ error: 'Parametri non validi.' });
   }
+  if (azione === 'elimina') return await eliminaRichiesta(res, id);
 
   const payload = {
     gestita_da: (richiedente.nome || '') + ' ' + (richiedente.cognome || ''),
@@ -171,6 +173,23 @@ async function azioneAdmin(req, res, richiedente) {
     body: JSON.stringify(payload)
   });
   if (!upd.ok) return res.status(500).json({ error: 'Errore aggiornamento richiesta.' });
+  return res.status(200).json({ success: true });
+}
+
+// ---------- POST: elimina, solo se non è più da lavorare ----------
+async function eliminaRichiesta(res, id) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/richieste_direttivo?select=id&stato=neq.nuova&id=eq.' + encodeURIComponent(id), {
+    method: 'DELETE',
+    headers: {
+      apikey: SERVICE_ROLE_KEY,
+      Authorization: 'Bearer ' + SERVICE_ROLE_KEY,
+      Prefer: 'return=representation'
+    }
+  });
+  if (!r.ok) return res.status(500).json({ error: 'Errore eliminazione richiesta.' });
+  if (!(await r.json()).length) {
+    return res.status(409).json({ error: 'Richiesta già eliminata o ancora da lavorare.' });
+  }
   return res.status(200).json({ success: true });
 }
 

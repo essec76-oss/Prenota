@@ -3,6 +3,7 @@
 // ============================================================
 
 import { state } from './state.js';
+import { GIORNI_RICHIESTE_CHIUSE } from './config.js';
 import { dateKey, showToast, escapeHtml, ico, copiaTesto } from './utils.js';
 import { apriFinestra, conferma, sorveglia } from './finestre.js';
 import { contaRichieste } from './auth.js';
@@ -13,10 +14,18 @@ const SPORT = { tennis: 'Tennis', padel: 'Padel', both: 'Tennis e padel' };
 const etichetta = r => '<span class="stato ' + (STATI[r.stato] ? r.stato : 'lavorata') + '">' + (STATI[r.stato] || STATI.lavorata) + '</span>';
 const quando = r => r.created_at ? new Date(r.created_at).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
 
+// Giorno in cui una richiesta chiusa sparirà da sola
+const giornoPulizia = r => {
+  if (r.stato === 'nuova' || !r.gestita_il) return '';
+  const g = new Date(r.gestita_il);
+  g.setDate(g.getDate() + GIORNI_RICHIESTE_CHIUSE);
+  return g > new Date() ? g.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : 'a breve';
+};
+
 export async function openRichiestePanel() {
   apriFinestra(`
     <h2>Richieste di contatto</h2>
-    <p class="meta">Apri una richiesta, chiama la persona e poi segnala come lavorata.</p>
+    <p class="meta">Apri una richiesta, chiama la persona e poi segnala come lavorata. Quelle chiuse si cancellano da sole dopo ${GIORNI_RICHIESTE_CHIUSE} giorni.</p>
     <div class="barra-strumenti">
       <select id="richieste-filtro" aria-label="Quali richieste mostrare">
         <option value="nuova">Da lavorare</option>
@@ -90,11 +99,14 @@ function apriDettaglioRichiesta(id) {
         <button class="riga" id="rd-contatta">${ico('copia')}<span class="riga-testo"><b>Copia il numero</b></span></button>` : '<div class="riga">Nessun numero di telefono</div>'}
       </div>
       ${r.note_direttivo ? '<p class="nota">' + escapeHtml(r.note_direttivo) + '</p>' : ''}
+      ${giornoPulizia(r) ? '<p class="nota">Cancellazione automatica: ' + giornoPulizia(r) + '</p>' : ''}
     </div>
     ${r.stato === 'nuova' ? `<div class="rd-actions">
       <button class="btn-cancel btn-pericolo" id="rd-respingi">Respingi</button>
       <button class="btn-confirm" id="rd-lavorata">Segna come lavorata</button>
-    </div>` : ''}`;
+    </div>` : `<div class="rd-actions">
+      <button class="btn-cancel btn-pericolo" id="rd-elimina">Elimina</button>
+    </div>`}`;
   document.body.appendChild(box);
   sorveglia();
   const chiudi = () => { box.remove(); sorveglia(); };
@@ -102,14 +114,15 @@ function apriDettaglioRichiesta(id) {
 
   const al = (idBtn, fn) => { const b = document.getElementById(idBtn); if (b) b.addEventListener('click', () => fn(b)); };
   al('rd-contatta', async () => showToast(await copiaTesto(telPulito) ? 'Numero copiato' : 'Copia non riuscita'));
-  const segna = (azione, titolo, si, pericolo) => async b => {
-    if (!await conferma({ titolo, testo: r.nome + ' ' + r.cognome, si, pericolo })) return;
+  const segna = (azione, titolo, si, pericolo, avviso = '') => async b => {
+    if (!await conferma({ titolo, testo: r.nome + ' ' + r.cognome + avviso, si, pericolo })) return;
     b.disabled = true;
     // Se il salvataggio non riesce la scheda resta aperta: chiudendola sembrerebbe tutto a posto
     if (await azioneRichiesta(id, azione)) chiudi(); else b.disabled = false;
   };
   al('rd-respingi', segna('respinta', 'Respingere la richiesta?', 'Respingi', true));
   al('rd-lavorata', segna('lavorata', 'Segnarla come lavorata?', 'Sì, lavorata', false));
+  al('rd-elimina', segna('elimina', 'Eliminare la richiesta?', 'Elimina', true, '\nNome, telefono e messaggio spariscono per sempre.'));
 }
 
 // Risponde true solo se la richiesta è stata salvata
@@ -121,7 +134,7 @@ async function azioneRichiesta(id, azione, nota) {
   try {
     const { ok, data } = await aggiornaRichiesta(id, azione, state.loggedUser.accessToken, nota);
     if (!ok || !data.success) throw new Error(data.error || 'Errore');
-    showToast('Richiesta aggiornata');
+    showToast(azione === 'elimina' ? 'Richiesta eliminata' : 'Richiesta aggiornata');
     await caricaRichieste();
     return true;
   } catch (e) {
