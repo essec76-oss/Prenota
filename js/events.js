@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { LINK_APP, CLEANUP_DAYS } from './config.js';
 import { condividi, copiaTesto, dateKey, segnaCasella, showToast } from './utils.js';
 import { apriFinestra, conferma, richiediChiusura } from './finestre.js';
-import { handleLogin, handleLogout, alRientro, apriAccesso, cambiaCodice } from './auth.js';
+import { handleLogin, handleLogout, alRientro, apriAccesso, cambiaCodice, sessioneFinita } from './auth.js';
 import { switchField } from './ui.js';
 import { goPrevMonth, goNextMonth, setupCalendarSwipe, updateBookingDots, spostaGiorno, scegliGiorno, apriMese } from './calendar.js';
 import { renderSlots } from './slots.js';
@@ -36,6 +36,7 @@ export function setupEventListeners() {
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) alRientro();
   });
+  window.addEventListener('sessione-finita', sessioneFinita);
 
   // ---------- CAMPO, MESE, GIORNO ----------
   al('tab-tennis', () => switchField('tennis'));

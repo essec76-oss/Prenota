@@ -39,15 +39,30 @@ export async function appLogin(codice, pin) {
 }
 
 // ---------- BOOKINGS ----------
+// Chi gioca lo vedono solo i tesserati entrati. Gli altri sanno solo quali orari sono occupati:
+// i nomi non vengono nemmeno chiesti al database.
+const COLONNE_PUBBLICHE = 'id,field,date,time,modalita';
+const COLONNE_TESSERATI = COLONNE_PUBBLICHE + ',names,prenotato_da,tipo_prenotante,tesserato_id,ospite_id';
+
+// Restituisce le righe, oppure undefined se la sessione è finita (ci pensa auth.js a uscire e ridisegnare)
+async function leggiPrenotazioni(filtro) {
+  const token = state.loggedUser && state.loggedUser.accessToken;
+  const headers = { apikey: SUPABASE_KEY };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
+    + '?select=' + (token ? COLONNE_TESSERATI : COLONNE_PUBBLICHE) + filtro, { headers });
+  if (res.status === 401 && token) {
+    window.dispatchEvent(new Event('sessione-finita'));
+    return undefined;
+  }
+  if (!res.ok) throw new Error('fetch failed');
+  return await res.json();
+}
+
 export async function loadBookings(key, field) {
   try {
-    const url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-      + '?select=id,time,names,prenotato_da,tipo_prenotante,tesserato_id,ospite_id,modalita'
-      + '&field=eq.' + encodeURIComponent(field)
-      + '&date=eq.' + encodeURIComponent(key);
-    const res = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
-    if (!res.ok) throw new Error('fetch failed');
-    const rows = await res.json();
+    const rows = await leggiPrenotazioni('&field=eq.' + encodeURIComponent(field) + '&date=eq.' + encodeURIComponent(key));
+    if (!rows) return undefined;
     const data = {};
     rows.forEach(r => {
       data[r.time] = {
@@ -72,11 +87,8 @@ export async function loadBookings(key, field) {
 export async function loadPrenotazioniFuture() {
   try {
     const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
-    const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-      + '?select=id,field,date,time,names,prenotato_da,tipo_prenotante,tesserato_id,ospite_id,modalita'
-      + '&date=gte.' + oggi + '&order=date.asc,time.asc', { headers: { apikey: SUPABASE_KEY } });
-    if (!res.ok) throw new Error('fetch failed');
-    return (await res.json()).map(r => ({ ...r, names: (r.names || '').split(',').map(s => s.trim()).filter(Boolean) }));
+    const rows = await leggiPrenotazioni('&date=gte.' + oggi + '&order=date.asc,time.asc');
+    return rows && rows.map(r => ({ ...r, names: (r.names || '').split(',').map(s => s.trim()).filter(Boolean) }));
   } catch (e) {
     console.error('Errore caricamento partite:', e);
     return null;

@@ -87,7 +87,7 @@ export async function renderSlots(verso = '') {
   else list.innerHTML = '<div class="attesa"></div>'.repeat(8);
 
   const bookings = await loadBookings(giorno, campo);
-  if (giorno !== state.selectedDate || campo !== state.currentField) return;
+  if (bookings === undefined || giorno !== state.selectedDate || campo !== state.currentField) return;
   if (!bookings) {
     list.classList.remove('carica');
     liberiEl.textContent = '';
@@ -112,7 +112,12 @@ export async function renderSlots(verso = '') {
     if (booking ? isSlotPassed(giorno, s.end, 0) : isSlotPassed(giorno, s.start)) { passati++; return; }
 
     const row = document.createElement(booking || puoPrenotare ? 'button' : 'div');
-    if (booking) {
+    if (booking && !state.loggedUser) {
+      row.className = 'slot booked riservata';
+      row.innerHTML = orario(s) + '<span class="partita"><span class="lati"><span class="lato">Occupato</span></span>' + (booking.modalita === 'torneo' ? '<span class="tipo torneo">Torneo</span>' : '') + '</span>';
+      row.setAttribute('aria-label', 'Occupato dalle ' + timeId + ' alle ' + fmtTime(s.end) + '. Entra per vedere chi gioca');
+      row.addEventListener('click', () => import('./auth.js').then(m => m.apriAccesso(null, 'Chi gioca lo vedono solo i tesserati.')));
+    } else if (booking) {
       const mia = isOwnBooking(booking);
       row.className = 'slot booked' + (mia ? ' mia' : '');
       row.innerHTML = orario(s) + '<span class="partita">' + htmlLati(booking.names) + htmlTipo(booking.names, campo, booking.modalita) + '</span>';

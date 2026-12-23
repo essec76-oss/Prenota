@@ -55,18 +55,21 @@ function ricordaAccesso(utente) {
 }
 
 // Accesso dentro una finestra: è lo stesso modulo del Profilo, che a finestra chiusa torna al suo posto.
-// dopo: cosa stava facendo chi è entrato (per esempio prenotare quell'orario)
+// dopo: cosa stava facendo chi è entrato (per esempio prenotare quell'orario); perche: motivo da scrivere sotto il titolo
 let dopoAccesso = null;
-export function apriAccesso(dopo) {
+export function apriAccesso(dopo, perche) {
   const modulo = document.getElementById('accesso');
   const casa = modulo.parentNode, segue = modulo.nextSibling;
   const foglio = apriFinestra('<div></div>');
   foglio.firstElementChild.replaceWith(modulo);
   foglio.setAttribute('aria-labelledby', 'accesso-titolo');
   dopoAccesso = dopo || null;
+  const testo = document.getElementById('accesso-testo');
+  if (perche) testo.prepend(perche + ' ');
   suChiusura(() => {
     modulo.replaceWith(modulo.cloneNode(true)); // resta visibile mentre la finestra scivola via
     casa.insertBefore(modulo, segue);
+    if (perche) testo.textContent = testo.textContent.replace(perche + ' ', '');
     document.getElementById('login-error').textContent = '';
     dopoAccesso = null;
   });
@@ -74,19 +77,22 @@ export function apriAccesso(dopo) {
   (document.getElementById('pin-field').style.display === 'none' ? document.getElementById('login-codice') : pin).focus({ preventScroll: true });
 }
 
+// Mezzo minuto prima della scadenza vera, così nessuna richiesta parte con una sessione già finita
 function fineSessione(session) {
-  return Date.now() + ((session && session.expires_in) || 3600) * 1000;
+  return Date.now() + (((session && session.expires_in) || 3600) - 30) * 1000;
+}
+
+export function sessioneFinita() {
+  if (!state.loggedUser) return;
+  closeModal();
+  handleLogout();
+  showToast('Sessione scaduta: rientra con il tuo PIN.');
 }
 
 // Quando si torna sulla pagina (telefono riaperto, scheda ripresa): dati freschi, niente sessioni morte
 export function alRientro() {
   if (dateKey(new Date()) !== dateKey(state.today)) { window.location.reload(); return; }
-  if (state.loggedUser && Date.now() > state.loggedUser.sessioneFino) {
-    closeModal();
-    handleLogout();
-    showToast('Sessione scaduta: rientra con il tuo PIN.');
-    return;
-  }
+  if (state.loggedUser && Date.now() > state.loggedUser.sessioneFino) { sessioneFinita(); return; }
   updateBookingDots();
   renderSlots();
   if (state.vista === 'partite') import('./partite.js').then(m => m.renderPartite());

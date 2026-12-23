@@ -32,7 +32,7 @@ export async function renderPartite() {
 
   const utente = state.loggedUser;
   const tutte = await loadPrenotazioniFuture();
-  if (utente !== state.loggedUser) return;
+  if (tutte === undefined || utente !== state.loggedUser) return;
   if (!tutte) {
     vuoto('scollegato', 'Non riesco a caricare le partite', 'Controlla la connessione e riprova.', 'Riprova', renderPartite);
     return;

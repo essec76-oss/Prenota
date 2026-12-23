@@ -185,6 +185,9 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(var(--barra) + var(--s
 .tipo.torneo{padding:3px 10px;border-radius:12px;background:var(--palla);color:var(--testo);font-weight:650;}
 .slot.mia .partita{background:var(--campo);color:#fff;}
 .slot.mia .tipo:not(.torneo){color:rgba(255,255,255,.92);}
+/* per chi non è entrato: occupato e basta */
+.slot.riservata .partita{background:var(--campo-testo);box-shadow:inset 4px 0 0 #B4B8BF;}
+.slot.riservata .lato{font-weight:550;color:var(--testo-2);}
 .slot.booked:active .partita{filter:brightness(.95);}
 .chiave-piccola{display:inline-flex;align-items:baseline;gap:6px;margin-top:5px;padding:2px 9px;border-radius:8px;background:var(--palla);color:var(--testo);font-size:13px;font-weight:550;}
 .chiave-piccola b{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.04em;}
