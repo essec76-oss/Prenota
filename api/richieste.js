@@ -3,7 +3,7 @@
 // ============================================================
 // GET  -> elenco richieste (solo admin/direttivo autenticato)
 // POST -> azione: 'crea' (PUBBLICA, da ospite scaduto)
-//                 'lavorata' | 'archiviata' | 'nota' (admin/direttivo)
+//                 'lavorata' | 'respinta' | 'archiviata' | 'nota' (admin/direttivo)
 // ============================================================
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
@@ -147,7 +147,7 @@ async function creaRichiesta(req, res) {
 // ---------- POST: azioni admin ----------
 async function azioneAdmin(req, res, richiedente) {
   const { id, azione, note_direttivo } = req.body || {};
-  if (!id || !['lavorata', 'archiviata', 'nota'].includes(azione)) {
+  if (!id || !['lavorata', 'respinta', 'archiviata', 'nota'].includes(azione)) {
     return res.status(400).json({ error: 'Parametri non validi.' });
   }
 
@@ -156,6 +156,7 @@ async function azioneAdmin(req, res, richiedente) {
     gestita_il: new Date().toISOString()
   };
   if (azione === 'lavorata')   payload.stato = 'lavorata';
+  if (azione === 'respinta')   payload.stato = 'respinta';
   if (azione === 'archiviata') payload.stato = 'archiviata';
   if (azione === 'nota')       payload.note_direttivo = note_direttivo || null;
 
