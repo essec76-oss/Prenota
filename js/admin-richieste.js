@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { GIORNI_RICHIESTE_CHIUSE } from './config.js';
 import { dateKey, showToast, escapeHtml, ico, copiaTesto } from './utils.js';
 import { apriFinestra, conferma, sorveglia } from './finestre.js';
-import { contaRichieste } from './auth.js';
+import { contaRichieste, segnalaModuloChiuso } from './auth.js';
 import { loadRichieste, aggiornaRichiesta } from './api.js';
 
 const STATI = { nuova: 'Nuova', lavorata: 'Lavorata', respinta: 'Respinta' };
@@ -26,6 +26,7 @@ export async function openRichiestePanel() {
   apriFinestra(`
     <h2>Richieste di contatto</h2>
     <p class="meta">Apri una richiesta, chiama la persona e poi segnala come lavorata. Quelle chiuse si cancellano da sole dopo ${GIORNI_RICHIESTE_CHIUSE} giorni.</p>
+    <div id="richieste-avviso"></div>
     <div class="barra-strumenti">
       <select id="richieste-filtro" aria-label="Quali richieste mostrare">
         <option value="nuova">Da lavorare</option>
@@ -50,6 +51,20 @@ export async function openRichiestePanel() {
   await caricaRichieste();
 }
 
+// Troppe richieste in un giorno: il modulo pubblico si chiude da solo. Qui si vede e si può riaprire
+function mostraModuloChiuso(fino) {
+  segnalaModuloChiuso(fino);
+  const avviso = document.getElementById('richieste-avviso');
+  avviso.innerHTML = '';
+  if (!fino) return;
+  const d = new Date(fino);
+  const quandoRiapre = d.toLocaleDateString('it-IT', { weekday: 'long' }) + ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  avviso.innerHTML = '<div class="nota attenzione" style="align-items:center"><span style="flex:1">Modulo chiuso: troppe richieste in un giorno. Riapre da solo ' + quandoRiapre + '.</span><button class="clean-btn" id="richieste-riapri">Riapri</button></div>';
+  document.getElementById('richieste-riapri').addEventListener('click', async () => {
+    if (await conferma({ titolo: 'Riaprire il modulo?', testo: 'Chiunque potrà di nuovo inviare richieste.', si: 'Riapri' })) azioneRichiesta(null, 'riapri');
+  });
+}
+
 async function caricaRichieste() {
   const container = document.getElementById('richieste-list-container');
   if (!container) return;
@@ -63,6 +78,7 @@ async function caricaRichieste() {
     if (!ok || !data.success) throw new Error(data.error || 'Non riesco a caricare le richieste. Riprova.');
     state.richiesteCache = data.richieste || [];
     if (filtro === 'nuova') contaRichieste(state.richiesteCache.length);
+    mostraModuloChiuso(data.chiuso_fino);
 
     if (!state.richiesteCache.length) { messaggio(filtro === 'nuova' ? 'Nessuna richiesta da lavorare.' : 'Nessuna richiesta qui.'); return; }
 
@@ -134,7 +150,7 @@ async function azioneRichiesta(id, azione, nota) {
   try {
     const { ok, data } = await aggiornaRichiesta(id, azione, state.loggedUser.accessToken, nota);
     if (!ok || !data.success) throw new Error(data.error || 'Errore');
-    showToast(azione === 'elimina' ? 'Richiesta eliminata' : 'Richiesta aggiornata');
+    showToast({ elimina: 'Richiesta eliminata', riapri: 'Modulo riaperto' }[azione] || 'Richiesta aggiornata');
     await caricaRichieste();
     return true;
   } catch (e) {

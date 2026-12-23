@@ -117,7 +117,7 @@ async function inviaRichiestaContatto(codiceOspite) {
     if (!ok || !data.success) throw new Error(data.error || 'Invio non riuscito.');
 
     apriFinestra(`
-      <div class="empty-msg">${ico('ok')}<b>Richiesta inviata</b>Una persona del direttivo ti ricontatta al numero che hai lasciato.</div>
+      <div class="empty-msg">${ico('ok')}<b>${data.gia_presente ? 'Abbiamo già la tua richiesta' : 'Richiesta inviata'}</b>Una persona del direttivo ti ricontatta al numero che hai lasciato.</div>
       <div class="modal-actions"><button class="btn-confirm" id="rich-ok">Fatto</button></div>`);
     document.getElementById('rich-ok').addEventListener('click', closeModal);
   } catch (e) {

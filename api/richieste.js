@@ -2,13 +2,46 @@
 // API Route Vercel — Richieste di contatto con il direttivo
 // ============================================================
 // GET  -> elenco richieste (solo admin/direttivo autenticato)
-// POST -> azione: 'crea' (PUBBLICA, da ospite scaduto)
+// POST -> azione: 'crea' (PUBBLICA, con limiti contro le raffiche)
 //                 'lavorata' | 'respinta' | 'archiviata' | 'nota' |
-//                 'elimina' (admin/direttivo)
+//                 'elimina' | 'riapri' (admin/direttivo)
 // ============================================================
+
+const { limiteTentativi, azzeraTentativi } = require('../lib/admin-check.js');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+// ---------- LIMITI ALL'INVIO ----------
+// Il modulo è pubblico: senza limiti chiunque potrebbe riempire il pannello.
+// Si usano gli stessi contatori dell'accesso (check_rate_limit).
+const CONTATORE = -3;       // -1 è l'accesso, -2 la verifica in due passaggi
+const MAX_CONNESSIONE = 5;  // all'ora, dalla stessa connessione
+const MAX_GIORNO = 30;      // in 24 ore, tra tutti: poi il modulo si chiude
+const TUTTE = 'richieste-totale';
+
+const INTESTAZIONI = { apikey: SERVICE_ROLE_KEY, Authorization: 'Bearer ' + SERVICE_ROLE_KEY };
+
+// Se il modulo si è chiuso per troppe richieste dice quando riapre, altrimenti null
+async function chiusoFino() {
+  const r = await fetch(
+    SUPABASE_URL + '/rest/v1/delete_booking_attempts?select=failure_count,first_attempt_at&booking_id=eq.' + CONTATORE + '&ip=eq.' + TUTTE,
+    { headers: INTESTAZIONI }
+  );
+  const [c] = r.ok ? await r.json() : [];
+  if (!c || c.failure_count < MAX_GIORNO) return null;
+  const riapre = new Date(new Date(c.first_attempt_at).getTime() + 24 * 3600 * 1000);
+  return riapre > new Date() ? riapre.toISOString() : null;
+}
+
+async function haRichiestaInAttesa(telefono) {
+  const r = await fetch(
+    SUPABASE_URL + '/rest/v1/richieste_direttivo?select=id&limit=1&stato=eq.nuova&telefono=eq.' + encodeURIComponent(telefono),
+    { headers: INTESTAZIONI }
+  );
+  if (!r.ok) throw new Error('richieste non leggibili');
+  return (await r.json()).length > 0;
+}
 
 // ---------- AUTH ADMIN/DIRETTIVO ----------
 async function verificaDirettivoOAdmin(req) {
@@ -68,7 +101,7 @@ async function listaRichieste(req, res) {
   });
   if (!r.ok) return res.status(500).json({ error: 'Errore caricamento richieste.' });
   const data = await r.json();
-  return res.status(200).json({ success: true, richieste: data });
+  return res.status(200).json({ success: true, richieste: data, chiuso_fino: await chiusoFino() });
 }
 
 // ---------- TELEFONO ----------
@@ -138,6 +171,16 @@ async function creaRichiesta(req, res) {
     }
   }
 
+  // Limiti. L'indirizzo di chi scrive lo mette Vercel: non si può falsificare
+  const connessione = 'richieste:' + (req.headers['x-real-ip'] || 'sconosciuta');
+  if (!(await limiteTentativi(connessione, CONTATORE, MAX_CONNESSIONE, 60))) {
+    return res.status(429).json({ error: 'Da questa connessione sono già partite troppe richieste. Riprova tra un\'ora.' });
+  }
+  if (await haRichiestaInAttesa(telefono)) return res.status(200).json({ success: true, gia_presente: true });
+  if (!(await limiteTentativi(TUTTE, CONTATORE, MAX_GIORNO, 24 * 60))) {
+    return res.status(429).json({ error: 'Oggi sono arrivate troppe richieste e il modulo è chiuso. Riprova domani o passa al circolo.' });
+  }
+
   const insertPayload = {
     nome, cognome, telefono, sport, messaggio, privacy_ok,
     codice_ospite_originale,
@@ -165,6 +208,10 @@ async function creaRichiesta(req, res) {
 // ---------- POST: azioni admin ----------
 async function azioneAdmin(req, res, richiedente) {
   const { id, azione, note_direttivo } = req.body || {};
+  if (azione === 'riapri') {
+    await azzeraTentativi(TUTTE, CONTATORE);
+    return res.status(200).json({ success: true });
+  }
   if (!id || !['lavorata', 'respinta', 'archiviata', 'nota', 'elimina'].includes(azione)) {
     return res.status(400).json({ error: 'Parametri non validi.' });
   }

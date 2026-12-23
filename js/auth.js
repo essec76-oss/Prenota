@@ -293,6 +293,7 @@ export function setupAdminToggle() {
   ['admin-toggle-container', 'admin-users-btn', 'admin-keybox-btn', 'admin-2fa-btn', 'gruppo-pulizia'].forEach(id => { el(id).hidden = !admin; });
   el('admin-toggle').checked = state.adminMode = false;
   contaRichieste(0);
+  segnalaModuloChiuso(null);
   if (!vedeRichieste) return;
 
   mostraStato2FA();
@@ -310,7 +311,11 @@ export function setupAdminToggle() {
   // Le richieste si vedono anche senza modalità admin / verifica 2FA
   el('admin-richieste-btn').onclick = () => import('./admin-richieste.js').then(m => m.openRichiestePanel());
   loadRichieste('nuova', u.accessToken)
-    .then(({ ok, data }) => { if (ok && state.loggedUser === u) contaRichieste((data.richieste || []).length); })
+    .then(({ ok, data }) => {
+      if (!ok || state.loggedUser !== u) return;
+      contaRichieste((data.richieste || []).length);
+      segnalaModuloChiuso(data.chiuso_fino);
+    })
     .catch(() => {});
 }
 
@@ -324,6 +329,11 @@ export function contaRichieste(n) {
     voce.appendChild(pallino);
   }
   [pallino, document.getElementById('conta-richieste')].forEach(e => { e.hidden = !n; e.textContent = n; });
+}
+
+// Avviso in Gestione se il modulo pubblico si è chiuso per troppe richieste
+export function segnalaModuloChiuso(fino) {
+  document.getElementById('richieste-chiuso').hidden = !fino;
 }
 
 function mostraStato2FA() {
