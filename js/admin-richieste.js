@@ -15,7 +15,7 @@ export async function openRichiestePanel() {
         <p class="modal-subtitle">Tocca una richiesta per aprirla, contatta la persona e poi archiviala. Puoi anche stampare o esportare in CSV.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
           <label style="font-size:13px;color:var(--ink-soft);">Filtro stato:</label>
-          <select id="richieste-filtro" style="padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-family:inherit;">
+          <select id="richieste-filtro">
             <option value="nuova">🆕 Da lavorare (nuove)</option>
             <option value="lavorata">✅ Già lavorate (archiviate)</option>
             <option value="respinta">🚫 Respinte</option>
@@ -128,7 +128,7 @@ export function apriDettaglioRichiesta(id) {
 
       <div class="rd-block">
         <div class="rd-label">Telefono</div>
-        <div class="rd-value-phone">📱 ${escapeHtml(r.telefono || '—')}</div>
+        <div class="rd-value-phone">📱 ${telPulito ? `<a href="tel:${escapeHtml(telPulito)}">${escapeHtml(r.telefono)}</a>` : '—'}</div>
         <button class="rd-copy-btn" id="rd-contatta">📋 Copia numero di telefono</button>
       </div>
 
@@ -243,8 +243,9 @@ function stampaRichieste() {
     </div>`;
   });
   area.innerHTML = html;
+  // Si svuota solo a stampa finita: sul telefono l'anteprima si apre con un attimo di ritardo
+  window.addEventListener('afterprint', function () { area.innerHTML = ''; }, { once: true });
   window.print();
-  setTimeout(function () { area.innerHTML = ''; }, 500);
 }
 
 function esportaCSVRichieste() {

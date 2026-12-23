@@ -30,6 +30,7 @@ export function openCancelModal(slot, timeId, booking) {
   document.getElementById('btn-cancel').addEventListener('click', closeModal);
   document.getElementById('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeModal(); });
   document.getElementById('btn-confirm').addEventListener('click', () => doCancelBooking(booking));
+  document.getElementById('cancel-code').focus();
 }
 
 export async function doCancelBooking(booking) {

@@ -20,10 +20,10 @@ export async function openUserManagement() {
 
   root.innerHTML = `
     <div class="overlay" id="overlay">
-      <div class="modal" role="dialog" aria-modal="true" style="max-width:900px;">
+      <div class="modal" role="dialog" aria-modal="true" style="max-width:1160px;">
         <h2>👥 Gestione Utenti</h2>
         <p class="modal-subtitle">Crea, modifica o elimina tesserati. Il livello si calcola da inizio e scadenza. Il reset PIN fa scegliere un nuovo PIN al prossimo login.</p>
-        <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+        <div class="user-modal-tabs">
           <button class="tab-btn" id="tab-tesserato">⭐ Tesserati</button>
           <button class="tab-btn" id="tab-crea">➕ Crea nuovo</button>
         </div>
@@ -109,27 +109,28 @@ function renderUsersTable(container, users) {
   }
   // Il pulsante «Rinnova» compare solo a chi non ha ancora la tessera fino alla nuova scadenza
   const rinnovo = periodoRinnovo();
+  const oggi = oggiRoma();
   const rows = users.map(u => `
     <tr>
-      <td><strong>${escapeHtml(u.codice || '')}</strong></td>
-      <td>${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}
+      <td class="u-nome">${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}</td>
+      <td class="u-livello">${escapeHtml(u.livello || '—')}</td>
+      <td class="u-codice">${escapeHtml(u.codice || '')}</td>
+      <td class="u-sport">${sportLabel(u)}</td>
+      <td class="u-data" data-voce="Inizio">${fmtData(u.data_inizio)}</td>
+      <td class="u-data${u.scadenza && u.scadenza < oggi ? ' u-scaduta' : ''}" data-voce="Scadenza">${fmtData(u.scadenza)}</td>
+      <td class="u-pin" data-voce="PIN" title="${u.pin_set ? 'PIN impostato' : 'PIN non impostato'}">${u.pin_set ? '✅' : '⚠️'}</td>
+      <td class="u-azioni">
         ${u.scadenza && u.scadenza < rinnovo.scadenza
-          ? `<button class="btn-renew-user" data-id="${escapeHtml(String(u.id))}">🔄 Rinnova ${rinnovo.anno}</button>` : ''}</td>
-      <td>${sportLabel(u)}</td>
-      <td><strong>${escapeHtml(u.livello || '—')}</strong></td>
-      <td>${fmtData(u.data_inizio)}</td>
-      <td>${fmtData(u.scadenza)}</td>
-      <td title="${u.pin_set ? 'PIN impostato' : 'PIN non impostato'}">${u.pin_set ? '✅' : '⚠️'}</td>
-      <td style="white-space:nowrap;">
+          ? `<button class="btn-renew-user" data-id="${escapeHtml(String(u.id))}">🔄 Rinnova ${rinnovo.anno}</button>` : ''}
         <button class="btn-edit-user" data-id="${escapeHtml(String(u.id))}">✏️ Modifica</button>
         <button class="btn-reset-pin" data-id="${escapeHtml(String(u.id))}">🔐 Reset PIN</button>
-        <button class="btn-delete-user" data-id="${escapeHtml(String(u.id))}">🗑️</button>
+        <button class="btn-delete-user" data-id="${escapeHtml(String(u.id))}" title="Elimina" aria-label="Elimina">🗑️</button>
       </td>
     </tr>`).join('');
 
   container.innerHTML = `
-    <table class="admin-users-table" style="width:100%;">
-      <thead><tr><th>Codice</th><th>Nome</th><th>Sport</th><th>Livello</th><th>Inizio</th><th>Scadenza</th><th>PIN</th><th>Azioni</th></tr></thead>
+    <table class="admin-users-table">
+      <thead><tr><th>Nome</th><th>Livello</th><th>Codice</th><th>Sport</th><th>Inizio</th><th>Scadenza</th><th>PIN</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 

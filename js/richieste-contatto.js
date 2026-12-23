@@ -55,22 +55,19 @@ function renderFormRichiesta(container, utente, motivo) {
   } else if (isScaduto) {
     titolo = '⏰ La tua prova gratuita è terminata';
     sottotitolo = 'Vuoi continuare a giocare? Compila i dati e un membro del direttivo ti contatterà al più presto.';
-  } else {
-    titolo = '📩 Richiedi contatto con il direttivo';
-    sottotitolo = 'Compila i dati: un membro del direttivo ti contatterà al più presto.';
   }
 
   container.innerHTML = `
     <div class="richiesta-box">
-      <h3>${titolo}</h3>
-      <p class="rich-sub">${sottotitolo}</p>
+      ${isScaduto ? `<h3>${titolo}</h3>
+      <p class="rich-sub">${sottotitolo}</p>` : ''}
       <div class="name-field">
         <label for="rich-nome">Nome *</label>
-        <input id="rich-nome" type="text" value="${nome}" ${precompilato ? 'readonly' : ''} />
+        <input id="rich-nome" type="text" autocomplete="given-name" value="${nome}" ${precompilato ? 'readonly' : ''} />
       </div>
       <div class="name-field">
         <label for="rich-cognome">Cognome *</label>
-        <input id="rich-cognome" type="text" value="${cognome}" ${precompilato ? 'readonly' : ''} />
+        <input id="rich-cognome" type="text" autocomplete="family-name" value="${cognome}" ${precompilato ? 'readonly' : ''} />
       </div>
       <div class="name-field">
         <label for="rich-telefono">Numero di telefono *</label>

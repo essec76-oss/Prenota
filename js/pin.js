@@ -60,6 +60,7 @@ export async function impostaPin(codice, pin) {
 
   // Aggiorna lo stato locale
   state.loggedUser.pin_set = true;
+  try { localStorage.setItem('lastLoginConPin', '1'); } catch (e) {}
   return { ok: true };
 }
 

@@ -8,12 +8,14 @@ import { escapeHtml } from './utils.js';
 
 // ---------- SHOW / HIDE AUTH ----------
 export function showAuthUI() {
+  document.getElementById('intro').style.display = '';
   document.getElementById('auth-section').style.display = 'block';
   document.getElementById('logged-in-extras').style.display = 'none';
   document.getElementById('logged-in-extras-bottom').style.display = 'none';
 }
 
 export function showLoggedInUI() {
+  document.getElementById('intro').style.display = 'none';
   document.getElementById('auth-section').style.display = 'none';
   document.getElementById('logged-in-extras').style.display = 'block';
   document.getElementById('logged-in-extras-bottom').style.display = 'block';

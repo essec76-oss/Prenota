@@ -63,8 +63,8 @@ export async function loadBookings(key, field) {
     state.bookingsCache[key] = data;
     return data;
   } catch (e) {
-    state.bookingsCache[key] = {};
-    return {};
+    console.error('Errore caricamento orari:', e);
+    return null;
   }
 }
 

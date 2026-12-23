@@ -7,16 +7,57 @@ import { state } from './state.js';
 import { dateKey, showToast, closeModal, escapeHtml, setLoginPinVisible } from './utils.js';
 import { appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus, loadMioLivello } from './api.js';
 import { showLoggedInUI, showAuthUI, renderGuestExpiry, renderTesseratoExpiry, setAccent, renderFieldNote, renderUserBadge, updateCleanBtnVisibility } from './ui.js';
-import { renderDow, renderCalendar, updateBookingDots } from './calendar.js';
+import { renderDow, renderCalendar, updateBookingDots, portaAgliOrari } from './calendar.js';
 import { renderSlots } from './slots.js';
 import { mostraSceltaPin } from './pin.js';
 
 // ---------- PREFILL ----------
 export function prefillLastCodice() {
-  let saved = '';
-  try { saved = localStorage.getItem('lastLoginCodice') || ''; } catch (e) {}
+  let saved = '', conPin = false;
+  try {
+    saved = localStorage.getItem('lastLoginCodice') || '';
+    conPin = localStorage.getItem('lastLoginConPin') === '1';
+  } catch (e) {}
   const el = document.getElementById('login-codice');
   if (el) el.value = saved;
+  // Chi è già entrato con il PIN trova subito il campo: un passaggio in meno
+  if (saved && conPin) setLoginPinVisible(true);
+}
+
+// Ricorda codice (non il PIN) per il prossimo accesso
+function ricordaAccesso(utente) {
+  try {
+    localStorage.setItem('lastLoginCodice', utente.codice);
+    localStorage.setItem('lastLoginConPin', utente.pin_set ? '1' : '');
+  } catch (e) {}
+}
+
+function fineSessione(session) {
+  return Date.now() + ((session && session.expires_in) || 3600) * 1000;
+}
+
+// Quando si torna sulla pagina (telefono riaperto, scheda ripresa): dati freschi, niente sessioni morte
+export function alRientro() {
+  if (dateKey(new Date()) !== dateKey(state.today)) { window.location.reload(); return; }
+  if (state.loggedUser && Date.now() > state.loggedUser.sessioneFino) {
+    closeModal();
+    handleLogout();
+    showToast('⏳ Sessione scaduta: rientra con il tuo PIN.');
+    return;
+  }
+  updateBookingDots();
+  if (state.selectedDate) renderSlots();
+}
+
+// Dopo il login: su PC apre subito gli orari di oggi; se un giorno era già scelto torna lì,
+// altrimenti (telefono) riporta in cima, al calendario
+function mostraDopoLogin() {
+  const avevaScelto = !!state.selectedDate;
+  if (!avevaScelto && window.matchMedia('(min-width:1000px)').matches) state.selectedDate = dateKey(new Date());
+  renderCalendar();
+  if (!state.selectedDate) { window.scrollTo(0, 0); return; }
+  renderSlots().then(() => { if (avevaScelto) portaAgliOrari(); });
+  if (!avevaScelto) window.scrollTo(0, 0);
 }
 
 // ---------- LOGIN ----------
@@ -141,11 +182,12 @@ export async function handleLogin() {
         totp_enabled: utente.totp_enabled || false,
         pin_set: utente.pin_set === true,
         authenticated: !!(loginResp.session && loginResp.session.access_token),
-        accessToken: loginResp.session ? loginResp.session.access_token : null
+        accessToken: loginResp.session ? loginResp.session.access_token : null,
+        sessioneFino: fineSessione(loginResp.session)
       };
       renderUserBadge();
       caricaLivello();
-      try { localStorage.setItem('lastLoginCodice', state.loggedUser.codice); } catch (e) {}
+      ricordaAccesso(state.loggedUser);
       renderGuestExpiry();
       setupAdminToggle();
       updateCleanBtnVisibility();
@@ -153,7 +195,7 @@ export async function handleLogin() {
       setAccent(state.currentField);
       renderFieldNote();
       renderDow();
-      renderCalendar();
+      mostraDopoLogin();
       showToast('🔐 Accesso riuscito! Attiva la modalità admin per continuare.');
       errorEl.textContent = '';
       loginBtn.disabled = false;
@@ -194,13 +236,14 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin) {
     totp_enabled: utente.totp_enabled || false,
     pin_set: utente.pin_set === true,
     authenticated: !!accessToken,
-    accessToken: accessToken
+    accessToken: accessToken,
+    sessioneFino: fineSessione(sessionFromAppLogin)
   };
 
   console.log('✅ Utente loggato:', state.loggedUser.nome, state.loggedUser.cognome);
   document.getElementById('login-error').textContent = '';
   document.getElementById('login-btn').disabled = false;
-  try { localStorage.setItem('lastLoginCodice', state.loggedUser.codice); } catch (e) {}
+  ricordaAccesso(state.loggedUser);
 
   showLoggedInUI();
   renderUserBadge();
@@ -210,8 +253,7 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin) {
   updateCleanBtnVisibility();
   renderTesseratoExpiry();
   renderFieldNote();
-  updateBookingDots();
-  if (state.selectedDate) { renderSlots(); }
+  mostraDopoLogin();
 
   if (accessToken) {
     setTimeout(function () { showToast('🔐 Login sicuro attivo'); }, 400);
@@ -242,8 +284,8 @@ export function handleLogout() {
   document.getElementById('guest-expiry').style.display = 'none';
   document.getElementById('tesserato-expiry').style.display = 'none';
   renderFieldNote();
-  updateBookingDots();
   state.selectedDate = null;
+  renderCalendar();
   document.getElementById('slots-section').style.display = 'none';
 }
 
@@ -373,7 +415,7 @@ export function openAdmin2FAVerification(callback) {
         <p class="modal-subtitle">Inserisci il codice 2FA da Proton Authenticator per abilitare la modalità admin.</p>
         <div class="name-field">
           <label for="admin-verify-code">Codice 2FA (6 cifre)</label>
-          <input id="admin-verify-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+          <input id="admin-verify-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
         </div>
         <div class="form-error" id="admin-verify-error"></div>
         <div class="modal-actions">
@@ -383,6 +425,7 @@ export function openAdmin2FAVerification(callback) {
       </div>
     </div>
   `;
+  document.getElementById('admin-verify-code').focus();
   document.getElementById('admin-verify-cancel').addEventListener('click', function () {
     closeModal();
     showToast('❌ Verifica 2FA annullata');
