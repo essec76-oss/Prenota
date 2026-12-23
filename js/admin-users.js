@@ -91,16 +91,30 @@ function fmtData(iso) {
   return iso ? iso.split('-').reverse().join('/') : 'Nessuna';
 }
 
+// Periodo del rinnovo: la tessera scade sempre il 31 dicembre.
+// Da novembre si rinnova per l'anno dopo (dal 1° gennaio), negli altri mesi
+// per l'anno in corso a partire da oggi, così il livello conta i mesi effettivi.
+function periodoRinnovo() {
+  const oggi = oggiRoma();
+  const anno = Number(oggi.slice(0, 4)) + (Number(oggi.slice(5, 7)) >= 11 ? 1 : 0);
+  const capodanno = anno + '-01-01';
+  return { anno, data_inizio: oggi > capodanno ? oggi : capodanno, scadenza: anno + '-12-31' };
+}
+
 // ---------- Lista ----------
 function renderUsersTable(container, users) {
   if (!users.length) {
     container.innerHTML = '<p>Nessun utente trovato.</p>';
     return;
   }
+  // Il pulsante «Rinnova» compare solo a chi non ha ancora la tessera fino alla nuova scadenza
+  const rinnovo = periodoRinnovo();
   const rows = users.map(u => `
     <tr>
       <td><strong>${escapeHtml(u.codice || '')}</strong></td>
-      <td>${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}</td>
+      <td>${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}
+        ${u.scadenza && u.scadenza < rinnovo.scadenza
+          ? `<button class="btn-renew-user" data-id="${escapeHtml(String(u.id))}">🔄 Rinnova ${rinnovo.anno}</button>` : ''}</td>
       <td>${sportLabel(u)}</td>
       <td><strong>${escapeHtml(u.livello || '—')}</strong></td>
       <td>${fmtData(u.data_inizio)}</td>
@@ -119,6 +133,8 @@ function renderUsersTable(container, users) {
       <tbody>${rows}</tbody>
     </table>`;
 
+  container.querySelectorAll('.btn-renew-user').forEach(b =>
+    b.addEventListener('click', () => handleRinnovo(b.dataset.id)));
   container.querySelectorAll('.btn-edit-user').forEach(b =>
     b.addEventListener('click', () => renderEditForm(b.dataset.id)));
   container.querySelectorAll('.btn-reset-pin').forEach(b =>
@@ -257,6 +273,27 @@ async function salvaModifica(id) {
     caricaEmostra();
   } catch (err) {
     mostraErrore(err.message);
+  }
+}
+
+// ---------- Rinnovo tessera ----------
+async function handleRinnovo(id) {
+  const u = currentUsers.find(x => String(x.id) === String(id));
+  if (!u) return showToast('Utente non trovato');
+  const { data_inizio, scadenza } = periodoRinnovo();
+  const livello = await anteprimaLivello(data_inizio, scadenza, token());
+  if (!confirm(`Rinnovare la tessera di ${u.nome} ${u.cognome}?\n\nDal ${fmtData(data_inizio)} al ${fmtData(scadenza)}${livello ? ` (livello ${livello})` : ''}.`)) return;
+  try {
+    const { ok, data } = await adminUpdateUser({
+      id: u.id, tipo: TIPO,
+      nome: u.nome, cognome: u.cognome, sport: sportValue(u),
+      data_inizio, scadenza
+    }, token());
+    if (!ok || !data.success) throw new Error(data.error || 'Rinnovo fallito');
+    showToast('✅ Tessera rinnovata fino al ' + fmtData(scadenza) + '.');
+    caricaEmostra();
+  } catch (err) {
+    showToast('❌ ' + err.message);
   }
 }
 
