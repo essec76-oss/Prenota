@@ -243,7 +243,9 @@ export function openBookingModal(slot, timeId) {
   }
 
   // Carica i tesserati, filtra per sport, monta un menu per ogni giocatore
-  loadAllPlayers().then(({ tesserati }) => {
+  loadAllPlayers(state.loggedUser.accessToken).then(({ tesserati, errore }) => {
+    const errorEl = document.getElementById('form-error');
+    if (errore && errorEl) errorEl.textContent = 'Non riesco a caricare i giocatori. Esci e rifai il login.';
     const fieldKey = state.currentField; // 'tennis' o 'padel'
     const sportFlag = fieldKey === 'padel' ? 'is_padel_member' : 'is_tennis_member';
     const mk = u => {
