@@ -14,7 +14,7 @@ import { state } from './state.js';
 import { dateKey, fmtTime, escapeHtml, showToast, closeModal, scrollToAuth } from './utils.js';
 import { loadBookings, loadKeyboxForBooking, loadAllPlayers, createBooking } from './api.js';
 import { canBookField, isOwnBooking } from './ui.js';
-import { updateBookingDots } from './calendar.js';
+import { updateBookingDots, renderDayNav } from './calendar.js';
 
 // ---------- NORMALIZZAZIONE NOMI (case-insensitive + trim) ----------
 function normName(s) {
@@ -47,13 +47,13 @@ export function formatNamesDisplay(names, field, modalita) {
   return n.join(', ');
 }
 
-function isSlotPassed(dateStr, slotStartHour) {
+function isSlotPassed(dateStr, ora, anticipo = 10) {
   const now = new Date();
   const todayStr = dateKey(now);
   if (dateStr !== todayStr) return false;
-  const slotMinutes = Math.floor(slotStartHour * 60);
+  const slotMinutes = Math.floor(ora * 60);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return slotMinutes <= nowMinutes + 10;
+  return slotMinutes <= nowMinutes + anticipo;
 }
 
 export async function renderSlots() {
@@ -61,13 +61,25 @@ export async function renderSlots() {
   const title = document.getElementById('slots-title');
   const list = document.getElementById('slot-list');
   if (!state.selectedDate) { section.style.display = 'none'; return; }
+  const giorno = state.selectedDate;
+  const campo = state.currentField;
 
   section.style.display = 'block';
+  renderDayNav();
   const d = new Date(state.selectedDate + 'T00:00:00');
   title.textContent = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-  list.innerHTML = '<div class="empty-msg">Carico gli orari…</div>';
+  // Mentre carica lascia l'elenco precedente, sbiadito e non toccabile: la pagina non salta
+  if (list.children.length) list.classList.add('carica');
+  else list.innerHTML = '<div class="empty-msg">Carico gli orari…</div>';
 
   const bookings = await loadBookings(state.selectedDate, state.currentField);
+  if (giorno !== state.selectedDate || campo !== state.currentField) return;
+  if (!bookings) {
+    list.classList.remove('carica');
+    list.innerHTML = '<div class="empty-msg">📶 Non riesco a caricare gli orari. Controlla la connessione.<br><button class="clean-btn" id="riprova-orari">🔄 Riprova</button></div>';
+    document.getElementById('riprova-orari').addEventListener('click', renderSlots);
+    return;
+  }
 
   // Codice Key Box: chiesto al server solo per le proprie prenotazioni (o per tutte in modalità admin)
   const keyboxByBooking = {};
@@ -79,8 +91,13 @@ export async function renderSlots() {
     daChiedere.forEach((b, i) => { keyboxByBooking[b.id] = codici[i]; });
   }
 
+  // Se nel frattempo è stato scelto un altro giorno o campo, questi orari non servono più
+  if (giorno !== state.selectedDate || campo !== state.currentField) return;
+
   const slots = buildSlots(state.currentField);
   list.innerHTML = '';
+  list.classList.remove('carica');
+  let passati = 0;
 
   slots.forEach(s => {
     const timeId = fmtTime(s.start);
@@ -88,11 +105,11 @@ export async function renderSlots() {
     const row = document.createElement('div');
     const isPastSlot = isSlotPassed(state.selectedDate, s.start);
 
-    if (isPastSlot) {
-      row.className = 'slot past-slot';
-      const left = document.createElement('div');
-      left.innerHTML = `<div class="time">${s.label}</div><div class="status">⏰ Orario già passato</div>`;
-      row.appendChild(left);
+    // Un orario libero sparisce 10 minuti prima dell'inizio; uno prenotato resta fino alla fine,
+    // così chi arriva al campo vede ancora il codice Key Box
+    if (booking ? isSlotPassed(state.selectedDate, s.end, 0) : isPastSlot) {
+      passati++;
+      return;
     } else if (booking) {
       const isTesserato = booking.tipo_prenotante === 'tesserato';
       row.className = 'slot booked ' + (isTesserato ? 'slot-tesserato' : 'slot-ospite');
@@ -113,8 +130,8 @@ export async function renderSlots() {
       `;
       row.appendChild(left);
 
-      if (!state.loggedUser) {
-        // niente
+      if (!state.loggedUser || isPastSlot) {
+        // niente pulsanti: non collegato, oppure partita già iniziata
       } else if (state.adminMode && state.loggedUser.is_admin) {
         const adminBtn = document.createElement('button');
         adminBtn.className = 'book-btn admin-delete';
@@ -133,7 +150,6 @@ export async function renderSlots() {
           const codeBtn = document.createElement('button');
           codeBtn.className = 'book-btn';
           codeBtn.style.background = 'var(--padel)';
-          codeBtn.style.marginRight = '6px';
           codeBtn.textContent = '🔐 Mostra codice';
           codeBtn.title = 'Mostra il tuo codice di cancellazione';
           codeBtn.addEventListener('click', () => import('./cancel.js').then(m => m.fetchAndShowOwnCode(booking.id)));
@@ -168,6 +184,15 @@ export async function renderSlots() {
     }
     list.appendChild(row);
   });
+
+  if (passati) {
+    const nota = document.createElement('div');
+    nota.className = 'empty-msg';
+    nota.textContent = passati === slots.length
+      ? '⏰ Per oggi non ci sono più orari disponibili.'
+      : '⏰ Gli orari già passati di oggi non sono mostrati.';
+    list.appendChild(nota);
+  }
 }
 
 export function canUseSpecialModes() {
@@ -208,7 +233,7 @@ export function openBookingModal(slot, timeId) {
 
   root.innerHTML = `
     <div class="overlay" id="overlay">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="max-width:820px;width:94%;">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="max-width:820px;">
         <h2 id="modal-title">${f.label}</h2>
         <div class="meta">${new Date(state.selectedDate + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} · ${slot.label}</div>
         <div style="background:var(--accent-soft);border-radius:8px;padding:10px;margin-bottom:16px;font-size:13px;color:var(--ink-soft);">

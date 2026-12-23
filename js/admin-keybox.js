@@ -17,7 +17,7 @@ export async function openKeyboxManagement() {
     <div class="overlay" id="overlay">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="keybox-title">
         <h2 id="keybox-title">🔑 Codici Key Box</h2>
-        <p class="modal-subtitle">Il codice attuale è mostrato a tutti su ogni prenotazione, in base al campo (tennis o padel). Cambiali qui quando le combinazioni cambiano.</p>
+        <p class="modal-subtitle">Il codice del campo lo vedono solo chi ha prenotato e l'admin. Cambiali qui quando le combinazioni cambiano.</p>
         <div class="name-field">
           <label for="keybox-input-tennis">Nuovo codice Tennis</label>
           <input id="keybox-input-tennis" type="text" placeholder="Es. 1234" autocomplete="off" value="${state.keyboxCodeTennis || ''}" />

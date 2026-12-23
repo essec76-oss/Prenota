@@ -4,9 +4,9 @@
 
 import { state } from './state.js';
 import { copiaLink, closeModal, showToast } from './utils.js';
-import { handleLogin, handleLogout } from './auth.js';
+import { handleLogin, handleLogout, alRientro } from './auth.js';
 import { switchField } from './ui.js';
-import { goPrevMonth, goNextMonth, setupCalendarSwipe, updateBookingDots, renderCalendar } from './calendar.js';
+import { goPrevMonth, goNextMonth, setupCalendarSwipe, updateBookingDots, renderCalendar, spostaGiorno } from './calendar.js';
 import { renderSlots } from './slots.js';
 import { mostraFormRichiestaContatto } from './richieste-contatto.js';
 
@@ -19,15 +19,18 @@ export function setupEventListeners() {
   }
 
   // ---------- LOGIN ----------
-  const loginBtn = document.getElementById('login-btn');
-  if (loginBtn) loginBtn.addEventListener('click', handleLogin);
-
-  const loginCodice = document.getElementById('login-codice');
-  if (loginCodice) {
-    loginCodice.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') handleLogin();
+  const loginBox = document.getElementById('login-box');
+  if (loginBox) {
+    loginBox.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!document.getElementById('login-btn').disabled) handleLogin();
     });
   }
+
+  // ---------- RITORNO SULLA PAGINA ----------
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) alRientro();
+  });
 
   // ---------- LOGOUT ----------
   const logoutBtn = document.getElementById('logout-btn');
@@ -48,6 +51,27 @@ export function setupEventListeners() {
   const nextBtn = document.getElementById('next-month');
   if (prevBtn) prevBtn.addEventListener('click', goPrevMonth);
   if (nextBtn) nextBtn.addEventListener('click', goNextMonth);
+
+  // ---------- GIORNO PRECEDENTE / SUCCESSIVO ----------
+  document.getElementById('prev-day').addEventListener('click', () => spostaGiorno(-1));
+  document.getElementById('next-day').addEventListener('click', () => spostaGiorno(1));
+
+  // ---------- TASTIERA (PC): Invio conferma, Esc chiude la finestra aperta ----------
+  document.addEventListener('keydown', function (e) {
+    const finestra = document.getElementById('overlay');
+    if (e.key === 'Escape') {
+      const chiudi = document.getElementById('rd-indietro') || (finestra && finestra.querySelector('.btn-cancel'));
+      if (chiudi) chiudi.click();
+    } else if (e.key === 'Enter' && finestra && e.target.matches('.name-field > input')) {
+      const conferma = finestra.querySelector('.modal-actions .btn-confirm');
+      if (conferma && !conferma.disabled) conferma.click();
+    }
+  });
+
+  // ---------- ERRORI NELLE FINESTRE: portali in vista, sopra i pulsanti fissi ----------
+  new MutationObserver(cambi => cambi.forEach(c => {
+    if (c.target.classList.contains('form-error') && c.target.textContent) c.target.scrollIntoView({ block: 'nearest' });
+  })).observe(document.getElementById('modal-root'), { childList: true, subtree: true });
 
   // ---------- SWIPE CALENDARIO ----------
   setupCalendarSwipe();

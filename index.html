@@ -2,24 +2,24 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>Prenota il campo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.default.min.css" rel="stylesheet">
 <link href="css/style.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 </head>
 <body>
 <div class="wrap" id="app">
   <div id="booking-section">
     <div class="club-name">Tennis Club Nulvi</div>
     <h1>Prenota il tuo campo</h1>
-    <p class="sub">Il calendario è visibile a tutti. Accedi con il tuo codice per prenotare.</p>
+    <p class="sub" id="intro">Il calendario è visibile a tutti. Accedi con il tuo codice per prenotare.</p>
     <div id="logged-in-extras" style="display:none;">
       <div class="user-badge">
-        <span style="flex:1;min-width:120px;">👤 Benvenuto, <strong id="user-name-display"></strong> <span id="user-badge"></span></span>
+        <span class="badge-nome">👤 Benvenuto, <strong id="user-name-display"></strong> <span id="user-badge"></span></span>
         <div id="admin-toggle-container">
           <label>
             <input type="checkbox" id="admin-toggle">
@@ -32,7 +32,7 @@
         <button class="admin-btn" id="admin-2fa-btn" style="display:none;">🔐 2FA</button>
         <button class="admin-btn" id="admin-richieste-btn" style="display:none;">📩 Richieste</button>
         <button class="logout-btn" id="logout-btn">🚪 Esci</button>
-        <div id="tesserato-expiry" style="display:none;font-size:13px;color:var(--ink-soft);margin-top:4px;width:100%;text-align:left;"></div>
+        <div id="tesserato-expiry" style="display:none;"></div>
       </div>
       <div class="guest-expiry" id="guest-expiry" style="display:none;"></div>
     </div>
@@ -41,25 +41,35 @@
       <button class="tab" id="tab-padel" role="tab" aria-selected="false">Padel</button>
     </div>
     <div class="field-note" id="field-note"></div>
-    <div style="text-align: center; margin: 20px 0;">
-      <img id="court-image" src="campo-tennis.jpg" alt="Schema dimensioni campo da tennis" style="max-width: 100%; width: 500px; border-radius: 8px; transition: opacity 0.35s ease;">
+    <div class="colonne">
+    <div class="col-sinistra">
+    <div class="calendario">
+      <div class="month-nav">
+        <button id="prev-month" aria-label="Mese precedente">‹</button>
+        <div class="month-label" id="month-label"></div>
+        <button id="next-month" aria-label="Mese successivo">›</button>
+      </div>
+      <div class="cal-grid" id="cal-dow"></div>
+      <div class="cal-grid" id="cal-grid"></div>
     </div>
-    <div class="month-nav">
-      <button id="prev-month" aria-label="Mese precedente">‹</button>
-      <div class="month-label" id="month-label"></div>
-      <button id="next-month" aria-label="Mese successivo">›</button>
+    <div class="campo-schema">
+      <img id="court-image" src="campo-tennis.jpg" alt="Schema dimensioni campo da tennis" width="600" height="450">
     </div>
-    <div class="cal-grid" id="cal-dow"></div>
-    <div class="cal-grid" id="cal-grid"></div>
+    </div>
+    <div class="col-giorno">
     <div id="slots-section" style="display:none;">
-      <div class="slots-title" id="slots-title"></div>
+      <div class="slots-title">
+        <button id="prev-day" aria-label="Giorno precedente">‹</button>
+        <span id="slots-title"></span>
+        <button id="next-day" aria-label="Giorno successivo">›</button>
+      </div>
       <div class="slot-list" id="slot-list"></div>
     </div>
     <div id="auth-section">
-      <div id="login-box" class="login-box">
+      <form id="login-box" class="login-box" novalidate>
   <div class="name-field">
-    <label for="login-codice">Codice ID (es. t1234 o oab12c)</label>
-    <input id="login-codice" type="text" placeholder="Inserisci il tuo codice" autocomplete="username" />
+    <label for="login-codice">Codice ID</label>
+    <input id="login-codice" type="text" placeholder="Inserisci il tuo codice" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
   </div>
   <div class="name-field" id="pin-field" style="display:none;">
     <label for="login-pin">PIN (6 cifre)</label>
@@ -69,8 +79,8 @@
     </div>
   </div>
   <div class="form-error" id="login-error"></div>
-  <button class="btn-confirm" id="login-btn">🔓 Accedi per prenotare</button>
-</div>
+  <button type="submit" class="btn-confirm" id="login-btn">🔓 Accedi per prenotare</button>
+</form>
       <div class="qr-share-box">
         <p class="qr-share-title">Condividi il link di prenotazione</p>
         <img id="login-qr-code" class="qr-image" alt="QR code del portale di prenotazione" />
@@ -86,6 +96,8 @@
     </div>
     <div id="logged-in-extras-bottom" style="display:none;">
       <button class="clean-btn" id="clean-btn">🧹 Cancella prenotazioni vecchie (7+ giorni)</button>
+    </div>
+    </div>
     </div>
   </div>
 </div>

@@ -64,7 +64,7 @@ export function renderCalendar() {
         state.selectedDate = key;
         renderCalendar();
         // import dinamico per evitare cicli
-        import('./slots.js').then(m => m.renderSlots());
+        import('./slots.js').then(m => m.renderSlots()).then(portaAgliOrari);
       });
     }
     grid.appendChild(cell);
@@ -72,6 +72,36 @@ export function renderCalendar() {
 
   renderMonthNav();
   updateBookingDots();
+}
+
+// Su telefono gli orari stanno sotto il calendario: dopo il tocco su un giorno li porta in vista
+export function portaAgliOrari() {
+  const titolo = document.querySelector('.slots-title');
+  if (!titolo) return;
+  const y = titolo.getBoundingClientRect().top;
+  if (y < 0 || y > window.innerHeight * 0.5) titolo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---------- FRECCE GIORNO (accanto alla data, sopra gli orari) ----------
+function giornoSpostato(delta) {
+  const [y, m, d] = state.selectedDate.split('-').map(Number);
+  const giorno = new Date(y, m - 1, d + delta);
+  const ultimo = new Date(state.maxMonth.getFullYear(), state.maxMonth.getMonth() + 1, 0);
+  return (giorno < state.today || giorno > ultimo) ? null : giorno;
+}
+
+export function renderDayNav() {
+  document.getElementById('prev-day').disabled = !giornoSpostato(-1);
+  document.getElementById('next-day').disabled = !giornoSpostato(1);
+}
+
+export function spostaGiorno(delta) {
+  const giorno = giornoSpostato(delta);
+  if (!giorno) return;
+  state.selectedDate = dateKey(giorno);
+  state.viewMonth = new Date(giorno.getFullYear(), giorno.getMonth(), 1);
+  renderCalendar();
+  import('./slots.js').then(m => m.renderSlots());
 }
 
 export async function updateBookingDots() {
