@@ -317,6 +317,14 @@ export function setupAdminToggle() {
       segnalaModuloChiuso(data.chiuso_fino);
     })
     .catch(() => {});
+  import('./notifiche.js').then(m => m.preparaAvvisi()).catch(() => {});
+}
+
+// Chi tocca un avviso arriva qui: se non è entrato, prima mette il PIN
+export function apriRichieste() {
+  if (state.loggedUser && Date.now() > state.loggedUser.sessioneFino) sessioneFinita();
+  const apri = () => import('./admin-richieste.js').then(m => m.openRichiestePanel());
+  if (state.loggedUser) apri(); else apriAccesso(apri, 'Stai aprendo le richieste.');
 }
 
 // Pallino rosso con le richieste ancora da lavorare

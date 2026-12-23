@@ -7,7 +7,9 @@
 //                 'elimina' | 'riapri' (admin/direttivo)
 // ============================================================
 
+const { waitUntil } = require('@vercel/functions');
 const { limiteTentativi, azzeraTentativi } = require('../lib/admin-check.js');
+const { avvisaTutti } = require('../lib/notifiche.js');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -102,6 +104,19 @@ async function listaRichieste(req, res) {
   if (!r.ok) return res.status(500).json({ error: 'Errore caricamento richieste.' });
   const data = await r.json();
   return res.status(200).json({ success: true, richieste: data, chiuso_fino: await chiusoFino() });
+}
+
+// ---------- AVVISO AD ADMIN E DIRETTIVO ----------
+// Niente nome né numero: sul telefono si legge anche a schermo bloccato
+async function avvisaNuovaRichiesta() {
+  const [chiuso, r] = await Promise.all([
+    chiusoFino(),
+    fetch(SUPABASE_URL + '/rest/v1/richieste_direttivo?select=id&stato=eq.nuova', { headers: INTESTAZIONI })
+  ]);
+  const quante = r.ok ? (await r.json()).length : 0;
+  await avvisaTutti(chiuso
+    ? { tag: 'modulo', titolo: 'Modulo richieste chiuso', testo: 'Troppe richieste in un giorno. Se vuoi, puoi riaprirlo dal pannello.' }
+    : { tag: 'richieste', titolo: 'Nuova richiesta di contatto', testo: quante > 1 ? 'Da lavorare ce ne sono ' + quante + '.' : 'Tocca per aprirla.' });
 }
 
 // ---------- TELEFONO ----------
@@ -202,6 +217,8 @@ async function creaRichiesta(req, res) {
     const t = await insRes.text();
     return res.status(500).json({ error: 'Errore salvataggio richiesta: ' + t });
   }
+  // Parte dopo la risposta: chi scrive non aspetta, e se non riesce la richiesta è comunque salva
+  waitUntil(avvisaNuovaRichiesta().catch(e => console.error('Avvisi non partiti —', e.message)));
   return res.status(200).json({ success: true });
 }
 

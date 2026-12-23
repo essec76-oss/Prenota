@@ -391,6 +391,19 @@ export async function aggiornaRichiesta(id, azione, accessToken, nota) {
   return { ok: res.ok, data };
 }
 
+// ---------- AVVISI SUL TELEFONO ----------
+// Senza corpo chiede la chiave per iscriversi, con il corpo accende o spegne
+export async function avvisi(corpo, accessToken) {
+  const res = await fetch('/api/notifiche', {
+    method: corpo ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+    body: corpo ? JSON.stringify(corpo) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) throw new Error(data.error || 'Avvisi non disponibili in questo momento. Riprova.');
+  return data;
+}
+
 // ---------- 2FA ----------
 export async function verify2FA(code, accessToken) {
   const res = await fetch('/api/2fa-login', {

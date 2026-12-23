@@ -8,7 +8,7 @@ import { state } from './state.js';
 import { showAuthUI, setAccent, switchField } from './ui.js';
 import { renderDow, scegliGiorno, updateBookingDots } from './calendar.js';
 import { primoGiornoUtile } from './slots.js';
-import { prefillLastCodice } from './auth.js';
+import { prefillLastCodice, apriRichieste } from './auth.js';
 import { setupEventListeners } from './events.js';
 import { vaiA } from './viste.js';
 
@@ -40,6 +40,12 @@ document.addEventListener('DOMContentLoaded', function () {
   const richiesta = new URLSearchParams(window.location.search);
   if (richiesta.get('campo') === 'padel') switchField('padel');
   if (['partite', 'circolo', 'profilo'].includes(richiesta.get('vista'))) vaiA(richiesta.get('vista'));
+
+  // Da un avviso (sw.js): con l'app chiusa arriva l'indirizzo, con l'app aperta un messaggio
+  if (richiesta.get('vista') === 'richieste') apriRichieste();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'richieste') apriRichieste(); });
+  }
 
   console.log('🚀 App avviata');
 });
