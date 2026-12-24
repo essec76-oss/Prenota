@@ -303,8 +303,6 @@ export function setupAdminToggle() {
     showToast('Modalità amministratore spenta');
     renderSlots();
   };
-  // Se la modalità è spenta la accende da sola, poi apre quello che si è toccato
-  const conAdmin = apri => { if (state.adminMode) apri(); else attivaAdmin(apri); };
   el('admin-users-btn').onclick = () => conAdmin(() => import('./admin-users.js').then(m => m.openUserManagement()));
   el('admin-keybox-btn').onclick = () => conAdmin(() => import('./admin-keybox.js').then(m => m.openKeyboxManagement()));
   el('admin-2fa-btn').onclick = () => conAdmin(open2FAManagement);
@@ -348,6 +346,9 @@ function mostraStato2FA() {
   document.getElementById('admin-2fa-status').textContent = state.loggedUser.totp_enabled
     ? 'Protetta dalla verifica in due passaggi' : 'Senza verifica in due passaggi: conviene attivarla';
 }
+
+// Se la modalità amministratore è spenta la accende da sola, poi apre quello che si è toccato
+export function conAdmin(apri) { if (state.adminMode) apri(); else attivaAdmin(apri); }
 
 function attivaAdmin(poi) {
   const accendi = () => {

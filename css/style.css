@@ -234,12 +234,16 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(var(--barra) + var(--s
 .domanda .modal-actions button{padding:0 12px;}
 .domanda .btn-pericolo{background:var(--pericolo);color:#fff;}
 .domanda .codice-grande{margin:16px 0 0;}
+.domanda a.btn-confirm{width:100%;margin-top:12px;text-decoration:none;}
+.domanda a.btn-confirm+.modal-actions{margin-top:10px;}
+.domanda a.btn-confirm+.modal-actions .btn-confirm{background:var(--campo-chiaro);color:var(--campo);}
 
 /* messaggi brevi */
 #toast-root{position:fixed;inset:auto 0 calc(var(--barra) + var(--sotto) + 14px);z-index:60;display:flex;justify-content:center;padding:0 16px;pointer-events:none;}
 .toast{max-width:480px;padding:13px 18px;border-radius:14px;background:#26282D;color:#fff;font-size:15.5px;line-height:1.35;animation:toast .24s cubic-bezier(.2,1.1,.4,1);}
 @keyframes toast{from{opacity:0;transform:translateY(16px);}}
 body:has(.overlay) #toast-root{bottom:calc(var(--sotto) + 92px);}
+body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 
 /* ---------- CAMPI DA COMPILARE ---------- */
 .name-field{margin-bottom:14px;}
@@ -449,9 +453,11 @@ body:has(.overlay) #toast-root{bottom:calc(var(--sotto) + 92px);}
 .rd-name{margin:12px 0 2px;font-size:30px;font-weight:800;font-stretch:112%;letter-spacing:-.015em;line-height:1.12;overflow-wrap:anywhere;}
 .rd-meta{margin-bottom:20px;color:var(--testo-2);}
 .rd-messaggio{padding:16px;border-radius:18px;background:var(--carta);font-size:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:16px;}
-.rd-actions{display:flex;gap:10px;width:100%;max-width:680px;margin:0 auto;padding:12px 16px calc(16px + var(--sotto));}
+.rd-actions{display:flex;flex-wrap:wrap;gap:10px;padding:12px max(16px,calc(50% - 324px)) calc(16px + var(--sotto));background:var(--carta);}
 .rd-actions>*{flex:1;}
 .rd-actions .btn-confirm{flex:1.8;}
+#rd-tessera{flex:1 0 100%;}
+#rd-tessera.btn-cancel,#rd-tessera~.btn-confirm:enabled{background:var(--campo-chiaro);color:var(--campo);}
 
 /* ---------- STAMPA DELLE RICHIESTE ---------- */
 @media screen{#print-are-richieste{display:none;}}

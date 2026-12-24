@@ -73,6 +73,14 @@ export function showToast(msg) {
   toastTimer = setTimeout(() => { root.innerHTML = ''; }, 2800);
 }
 
+// Numero per i link di WhatsApp: solo cifre, prefisso compreso. Vuoto per i fissi italiani
+export function numeroWhatsApp(telefono) {
+  let n = String(telefono || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+  if (/^3\d{8,9}$/.test(n)) n = '+39' + n; // le richieste più vecchie non hanno il prefisso
+  if (n.startsWith('+39') && !/^\+393\d{8,9}$/.test(n)) return '';
+  return /^\+[1-9]\d{7,14}$/.test(n) ? n.slice(1) : '';
+}
+
 // ---------- COPIA E CONDIVIDI ----------
 export async function copiaTesto(testo) {
   try {
