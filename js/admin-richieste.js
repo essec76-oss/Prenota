@@ -3,226 +3,159 @@
 // ============================================================
 
 import { state } from './state.js';
-import { dateKey, showToast, closeModal, escapeHtml } from './utils.js';
+import { GIORNI_RICHIESTE_CHIUSE } from './config.js';
+import { dateKey, showToast, escapeHtml, ico, copiaTesto } from './utils.js';
+import { apriFinestra, conferma, sorveglia } from './finestre.js';
+import { contaRichieste, segnalaModuloChiuso } from './auth.js';
 import { loadRichieste, aggiornaRichiesta } from './api.js';
 
-export async function openRichiestePanel() {
-  const root = document.getElementById('modal-root');
-  root.innerHTML = `
-    <div class="overlay" id="overlay">
-      <div class="modal" role="dialog" aria-modal="true" style="max-width:820px;">
-        <h2>📩 Richieste di contatto</h2>
-        <p class="modal-subtitle">Tocca una richiesta per aprirla, contatta la persona e poi archiviala. Puoi anche stampare o esportare in CSV.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
-          <label style="font-size:13px;color:var(--ink-soft);">Filtro stato:</label>
-          <select id="richieste-filtro">
-            <option value="nuova">🆕 Da lavorare (nuove)</option>
-            <option value="lavorata">✅ Già lavorate (archiviate)</option>
-            <option value="respinta">🚫 Respinte</option>
-            <option value="">📋 Tutte</option>
-          </select>
-          <button class="clean-btn" id="richieste-stampa" style="padding:8px 14px;">🖨️ Stampa elenco</button>
-          <button class="clean-btn" id="richieste-csv" style="padding:8px 14px;">📋 Esporta CSV</button>
-        </div>
-        <div id="richieste-list-container">
-          <div class="user-list-empty">⏳ Caricamento...</div>
-        </div>
-        <div class="modal-actions" style="margin-top:12px;">
-          <button class="btn-cancel" id="richieste-close" style="flex:none;width:100%;">Chiudi</button>
-        </div>
-      </div>
-    </div>
-  `;
+const STATI = { nuova: 'Nuova', lavorata: 'Lavorata', respinta: 'Respinta' };
+const SPORT = { tennis: 'Tennis', padel: 'Padel', both: 'Tennis e padel' };
+const etichetta = r => '<span class="stato ' + (STATI[r.stato] ? r.stato : 'lavorata') + '">' + (STATI[r.stato] || STATI.lavorata) + '</span>';
+const quando = r => r.created_at ? new Date(r.created_at).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
 
-  document.getElementById('richieste-close').addEventListener('click', closeModal);
-  document.getElementById('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeModal(); });
-  document.getElementById('richieste-filtro').addEventListener('change', function () {
+// Giorno in cui una richiesta chiusa sparirà da sola
+const giornoPulizia = r => {
+  if (r.stato === 'nuova' || !r.gestita_il) return '';
+  const g = new Date(r.gestita_il);
+  g.setDate(g.getDate() + GIORNI_RICHIESTE_CHIUSE);
+  return g > new Date() ? g.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : 'a breve';
+};
+
+export async function openRichiestePanel() {
+  apriFinestra(`
+    <h2>Richieste di contatto</h2>
+    <p class="meta">Apri una richiesta, chiama la persona e poi segnala come lavorata. Quelle chiuse si cancellano da sole dopo ${GIORNI_RICHIESTE_CHIUSE} giorni.</p>
+    <div id="richieste-avviso"></div>
+    <div class="barra-strumenti">
+      <select id="richieste-filtro" aria-label="Quali richieste mostrare">
+        <option value="nuova">Da lavorare</option>
+        <option value="lavorata">Già lavorate</option>
+        <option value="respinta">Respinte</option>
+        <option value="">Tutte</option>
+      </select>
+      <button class="clean-btn" id="richieste-stampa">${ico('stampa')}Stampa</button>
+      <button class="clean-btn" id="richieste-csv">${ico('csv')}CSV</button>
+    </div>
+    <div id="richieste-list-container"></div>
+  `, { classe: 'pagina', larga: 820 });
+
+  const filtro = document.getElementById('richieste-filtro');
+  filtro.value = state.filtroStatoRichieste;
+  filtro.addEventListener('change', function () {
     state.filtroStatoRichieste = this.value;
     caricaRichieste();
   });
   document.getElementById('richieste-stampa').addEventListener('click', stampaRichieste);
   document.getElementById('richieste-csv').addEventListener('click', esportaCSVRichieste);
-  document.getElementById('richieste-filtro').value = state.filtroStatoRichieste;
   await caricaRichieste();
+}
+
+// Troppe richieste in un giorno: il modulo pubblico si chiude da solo. Qui si vede e si può riaprire
+function mostraModuloChiuso(fino) {
+  segnalaModuloChiuso(fino);
+  const avviso = document.getElementById('richieste-avviso');
+  avviso.innerHTML = '';
+  if (!fino) return;
+  const d = new Date(fino);
+  const quandoRiapre = d.toLocaleDateString('it-IT', { weekday: 'long' }) + ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  avviso.innerHTML = '<div class="nota attenzione" style="align-items:center"><span style="flex:1">Modulo chiuso: troppe richieste in un giorno. Riapre da solo ' + quandoRiapre + '.</span><button class="clean-btn" id="richieste-riapri">Riapri</button></div>';
+  document.getElementById('richieste-riapri').addEventListener('click', async () => {
+    if (await conferma({ titolo: 'Riaprire il modulo?', testo: 'Chiunque potrà di nuovo inviare richieste.', si: 'Riapri' })) azioneRichiesta(null, 'riapri');
+  });
 }
 
 async function caricaRichieste() {
   const container = document.getElementById('richieste-list-container');
-  container.innerHTML = '<div class="user-list-empty">⏳ Caricamento...</div>';
+  if (!container) return;
+  const messaggio = t => { container.innerHTML = '<div class="user-list-empty">' + escapeHtml(t) + '</div>'; };
+  messaggio('Carico le richieste…');
 
-  if (!state.loggedUser || !state.loggedUser.accessToken) {
-    container.innerHTML = '<div class="user-list-empty">❌ Sessione sicura non attiva. Esci e rifai il login, poi riprova.</div>';
-    return;
-  }
+  if (!state.loggedUser || !state.loggedUser.accessToken) { messaggio('Sessione scaduta. Esci e rientra con il PIN.'); return; }
   try {
-    const { ok, data } = await loadRichieste(state.filtroStatoRichieste, state.loggedUser.accessToken);
-    if (!ok || !data.success) throw new Error(data.error || 'Errore caricamento');
+    const filtro = state.filtroStatoRichieste;
+    const { ok, data } = await loadRichieste(filtro, state.loggedUser.accessToken);
+    if (!ok || !data.success) throw new Error(data.error || 'Non riesco a caricare le richieste. Riprova.');
     state.richiesteCache = data.richieste || [];
+    if (filtro === 'nuova') contaRichieste(state.richiesteCache.length);
+    mostraModuloChiuso(data.chiuso_fino);
 
-    if (!state.richiesteCache.length) {
-      container.innerHTML = '<div class="user-list-empty">📭 Nessuna richiesta in questo stato.</div>';
-      return;
-    }
+    if (!state.richiesteCache.length) { messaggio(filtro === 'nuova' ? 'Nessuna richiesta da lavorare.' : 'Nessuna richiesta qui.'); return; }
 
-    let html = '<div style="font-size:13px;color:var(--ink-soft);margin-bottom:10px;">👆 Tocca una richiesta per aprirla</div>';
-    state.richiesteCache.forEach(r => {
-      const dataFmt = r.created_at ? new Date(r.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-      const sportLabel = r.sport === 'tennis' ? '🎾' : r.sport === 'padel' ? '🏸' : '🎾🏸';
-      let st;
-      if (r.stato === 'nuova') st = { t: '🆕 Nuova', bg: '#fde8c8', c: '#8a4b00' };
-      else if (r.stato === 'respinta') st = { t: '🚫 Respinta', bg: '#f8d7da', c: '#7a1f2b' };
-      else st = { t: '✅ Lavorata', bg: '#d9f0df', c: '#1f6b3a' };
-      const msg = r.messaggio ? escapeHtml(r.messaggio).slice(0, 60) : '—';
-      html += `<div data-apri="${escapeHtml(r.id)}" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <strong style="font-size:16px;">${sportLabel} ${escapeHtml(r.nome + ' ' + r.cognome)}</strong>
-          <span style="background:${st.bg};color:${st.c};padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;">${st.t}</span>
-        </div>
-        <div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">${dataFmt}</div>
-        <div style="font-size:13px;margin-top:4px;">${msg}</div>
-      </div>`;
-    });
-    container.innerHTML = html;
-    container.querySelectorAll('[data-apri]').forEach(riga => {
-      riga.addEventListener('click', function () {
-        apriDettaglioRichiesta(riga.dataset.apri);
-      });
-    });
+    container.innerHTML = '<div class="lista-piena">' + state.richiesteCache.map(r => `
+      <button class="persona" data-apri="${escapeHtml(r.id)}">
+        <span class="riga-testo"><b>${escapeHtml(r.nome + ' ' + r.cognome)}</b><small>${escapeHtml((SPORT[r.sport] || SPORT.both) + ', ' + quando(r))}</small>${r.messaggio ? '<small>' + escapeHtml(r.messaggio) + '</small>' : ''}</span>
+        ${etichetta(r)}
+      </button>`).join('') + '</div>';
+    container.querySelectorAll('[data-apri]').forEach(riga => riga.addEventListener('click', () => apriDettaglioRichiesta(riga.dataset.apri)));
   } catch (e) {
-    container.innerHTML = '<div class="user-list-empty">❌ ' + e.message + '</div>';
+    messaggio(e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message);
   }
 }
 
-export function apriDettaglioRichiesta(id) {
+function apriDettaglioRichiesta(id) {
   const r = state.richiesteCache.find(x => String(x.id) === String(id));
   if (!r) return;
-  const vecchia = document.getElementById('richiesta-dettaglio');
-  if (vecchia) vecchia.remove();
-
-  const dataFmt = r.created_at
-    ? new Date(r.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-    : '';
-  const sportLabel = r.sport === 'tennis' ? '🎾 Tennis'
-                    : r.sport === 'padel' ? '🏸 Padel'
-                    : '🎾🏸 Tennis e Padel';
-
-  const nuova = r.stato === 'nuova';
-  let stBg, stCol, stTxt;
-  if (r.stato === 'nuova')      { stBg = '#fde8c8'; stCol = '#8a4b00'; stTxt = '🆕 Nuova'; }
-  else if (r.stato === 'respinta') { stBg = '#f8d7da'; stCol = '#7a1f2b'; stTxt = '🚫 Respinta'; }
-  else                          { stBg = '#d9f0df'; stCol = '#1f6b3a'; stTxt = '✅ Lavorata'; }
-
   const telPulito = String(r.telefono || '').replace(/[^\d+]/g, '');
 
   const box = document.createElement('div');
   box.id = 'richiesta-dettaglio';
   box.innerHTML = `
     <div class="rd-top">
-      <button class="rd-back" id="rd-indietro">← Indietro</button>
-      <div class="rd-top-title">Dettaglio richiesta</div>
+      <button class="tondo" id="rd-indietro" aria-label="Indietro">${ico('sinistra')}</button>
+      <div class="rd-top-title">Richiesta</div>
     </div>
     <div class="rd-body">
-      <span class="rd-status" style="background:${stBg};color:${stCol};">${stTxt}</span>
+      ${etichetta(r)}
       <h2 class="rd-name">${escapeHtml(r.nome + ' ' + r.cognome)}</h2>
-      <div class="rd-meta">Ricevuta il ${dataFmt}</div>
-
-      <div class="rd-block">
-        <div class="rd-label">Telefono</div>
-        <div class="rd-value-phone">📱 ${telPulito ? `<a href="tel:${escapeHtml(telPulito)}">${escapeHtml(r.telefono)}</a>` : '—'}</div>
-        <button class="rd-copy-btn" id="rd-contatta">📋 Copia numero di telefono</button>
+      <p class="rd-meta">${escapeHtml(SPORT[r.sport] || SPORT.both)}, ricevuta il ${escapeHtml(quando(r))}</p>
+      ${r.messaggio ? '<div class="rd-messaggio">' + escapeHtml(r.messaggio) + '</div>' : ''}
+      <div class="gruppo">
+        ${telPulito ? `<a class="riga" href="tel:${escapeHtml(telPulito)}" style="color:inherit;text-decoration:none;">${ico('telefono')}<span class="riga-testo"><b>Chiama</b><small>${escapeHtml(r.telefono)}</small></span></a>
+        <button class="riga" id="rd-contatta">${ico('copia')}<span class="riga-testo"><b>Copia il numero</b></span></button>` : '<div class="riga">Nessun numero di telefono</div>'}
       </div>
-
-      <div class="rd-block">
-        <div class="rd-label">Sport di interesse</div>
-        <div class="rd-value-sport">${sportLabel}</div>
-      </div>
-
-      <div class="rd-block">
-        <div class="rd-label">Messaggio</div>
-        <div class="rd-value-msg">${r.messaggio ? escapeHtml(r.messaggio) : '—'}</div>
-      </div>
-
-      ${r.note_direttivo ? `
-      <div class="rd-block">
-        <div class="rd-label">Nota interna</div>
-        <div class="rd-value-note">📝 ${escapeHtml(r.note_direttivo)}</div>
-      </div>` : ''}
+      ${r.note_direttivo ? '<p class="nota">' + escapeHtml(r.note_direttivo) + '</p>' : ''}
+      ${giornoPulizia(r) ? '<p class="nota">Cancellazione automatica: ' + giornoPulizia(r) + '</p>' : ''}
     </div>
-    <div class="rd-actions">
-      ${nuova
-        ? `<button class="rd-btn-respingi" id="rd-respingi">🚫 Respingi richiesta</button>
-           <button class="rd-btn-lavorata" id="rd-lavorata">✅ Richiesta lavorata</button>`
-        : `<button class="rd-btn-lavorata" id="rd-chiudi" style="background:var(--surface);color:var(--accent);border:2px solid var(--accent);">Chiudi</button>`
-      }
-    </div>
-  `;
+    ${r.stato === 'nuova' ? `<div class="rd-actions">
+      <button class="btn-cancel btn-pericolo" id="rd-respingi">Respingi</button>
+      <button class="btn-confirm" id="rd-lavorata">Segna come lavorata</button>
+    </div>` : `<div class="rd-actions">
+      <button class="btn-cancel btn-pericolo" id="rd-elimina">Elimina</button>
+    </div>`}`;
   document.body.appendChild(box);
-  const chiudi = () => box.remove();
+  sorveglia();
+  const chiudi = () => { box.remove(); sorveglia(); };
   document.getElementById('rd-indietro').addEventListener('click', chiudi);
 
-  const copiaBtn = document.getElementById('rd-contatta');
-  copiaBtn.addEventListener('click', async function () {
-    const b = this;
-    let ok = false;
-    try {
-      await navigator.clipboard.writeText(telPulito);
-      ok = true;
-    } catch (e) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = telPulito;
-        ta.style.cssText = 'position:fixed;opacity:0;';
-        document.body.appendChild(ta);
-        ta.select();
-        ok = document.execCommand('copy');
-        ta.remove();
-      } catch (e2) { ok = false; }
-    }
-    const testoOrig = '📋 Copia numero di telefono';
-    b.textContent = ok ? '✅ Numero copiato: ' + telPulito : '❌ Copia non riuscita: ' + telPulito;
-    b.classList.add('copied');
-    setTimeout(() => {
-      b.textContent = testoOrig;
-      b.classList.remove('copied');
-    }, 2500);
-  });
-
-  const respingiBtn = document.getElementById('rd-respingi');
-  if (respingiBtn) {
-    respingiBtn.addEventListener('click', async function () {
-      if (!confirm('Confermi di RESPINGERE la richiesta di ' + r.nome + ' ' + r.cognome + '?')) return;
-      this.disabled = true;
-      await azioneRichiesta(id, 'respinta');
-      chiudi();
-    });
-  }
-
-  const lavorataBtn = document.getElementById('rd-lavorata');
-  if (lavorataBtn) {
-    lavorataBtn.addEventListener('click', async function () {
-      if (!confirm('Confermi di segnare come LAVORATA la richiesta di ' + r.nome + ' ' + r.cognome + '?')) return;
-      this.disabled = true;
-      await azioneRichiesta(id, 'lavorata');
-      chiudi();
-    });
-  }
-
-  const chiudiBtn = document.getElementById('rd-chiudi');
-  if (chiudiBtn) chiudiBtn.addEventListener('click', chiudi);
+  const al = (idBtn, fn) => { const b = document.getElementById(idBtn); if (b) b.addEventListener('click', () => fn(b)); };
+  al('rd-contatta', async () => showToast(await copiaTesto(telPulito) ? 'Numero copiato' : 'Copia non riuscita'));
+  const segna = (azione, titolo, si, pericolo, avviso = '') => async b => {
+    if (!await conferma({ titolo, testo: r.nome + ' ' + r.cognome + avviso, si, pericolo })) return;
+    b.disabled = true;
+    // Se il salvataggio non riesce la scheda resta aperta: chiudendola sembrerebbe tutto a posto
+    if (await azioneRichiesta(id, azione)) chiudi(); else b.disabled = false;
+  };
+  al('rd-respingi', segna('respinta', 'Respingere la richiesta?', 'Respingi', true));
+  al('rd-lavorata', segna('lavorata', 'Segnarla come lavorata?', 'Sì, lavorata', false));
+  al('rd-elimina', segna('elimina', 'Eliminare la richiesta?', 'Elimina', true, '\nNome, telefono e messaggio spariscono per sempre.'));
 }
 
+// Risponde true solo se la richiesta è stata salvata
 async function azioneRichiesta(id, azione, nota) {
   if (!state.loggedUser || !state.loggedUser.accessToken) {
-    showToast('❌ Devi essere loggato come admin.');
-    return;
+    showToast('Sessione scaduta. Esci e rientra con il PIN.');
+    return false;
   }
   try {
     const { ok, data } = await aggiornaRichiesta(id, azione, state.loggedUser.accessToken, nota);
     if (!ok || !data.success) throw new Error(data.error || 'Errore');
-    showToast('✅ Aggiornata');
+    showToast({ elimina: 'Richiesta eliminata', riapri: 'Modulo riaperto' }[azione] || 'Richiesta aggiornata');
     await caricaRichieste();
+    return true;
   } catch (e) {
-    showToast('❌ ' + e.message);
+    showToast(e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message);
+    return false;
   }
 }
 
@@ -273,5 +206,5 @@ function esportaCSVRichieste() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast('✅ CSV scaricato');
+  showToast('File CSV scaricato');
 }

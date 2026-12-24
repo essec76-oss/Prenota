@@ -4,96 +4,66 @@
 
 import { FIELDS } from './config.js';
 import { state } from './state.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, iniziali } from './utils.js';
 
-// ---------- SHOW / HIDE AUTH ----------
+// ---------- COLLEGATO / NON COLLEGATO ----------
 export function showAuthUI() {
-  document.getElementById('intro').style.display = '';
   document.getElementById('auth-section').style.display = 'block';
   document.getElementById('logged-in-extras').style.display = 'none';
-  document.getElementById('logged-in-extras-bottom').style.display = 'none';
+  renderAvatar();
 }
 
 export function showLoggedInUI() {
-  document.getElementById('intro').style.display = 'none';
   document.getElementById('auth-section').style.display = 'none';
   document.getElementById('logged-in-extras').style.display = 'block';
-  document.getElementById('logged-in-extras-bottom').style.display = 'block';
 }
 
-// ---------- ACCENT ----------
+// In alto a destra: «Accedi», oppure le iniziali di chi è entrato
+export function renderAvatar() {
+  const el = document.getElementById('avatar');
+  const u = state.loggedUser;
+  const nome = u ? u.nome + ' ' + u.cognome : '';
+  el.classList.toggle('iniziali', !!u);
+  el.textContent = u ? iniziali(nome) : 'Accedi';
+  if (u) el.setAttribute('aria-label', 'Profilo di ' + nome); else el.removeAttribute('aria-label');
+}
+
+// ---------- COLORE DEL CAMPO ----------
+// Lo stesso colore va alla barra di stato del telefono: la testata arriva fino al bordo dello schermo
 export function setAccent(field) {
-  const f = FIELDS[field];
-  document.documentElement.style.setProperty(
-    '--accent',
-    getComputedStyle(document.documentElement).getPropertyValue(f.color)
-  );
-  document.documentElement.style.setProperty(
-    '--accent-soft',
-    getComputedStyle(document.documentElement).getPropertyValue(f.colorSoft)
-  );
+  document.body.dataset.campo = field;
+  document.getElementById('colore-barra').content =
+    getComputedStyle(document.documentElement).getPropertyValue(field === 'padel' ? '--blu' : '--terra').trim();
 }
 
-// ---------- EXPIRY ----------
-export function renderGuestExpiry() {
-  const el = document.getElementById('guest-expiry');
-  const loggedUser = state.loggedUser;
-  if (!loggedUser || loggedUser.tipo !== 'ospite' || !loggedUser.scadenza) {
-    el.style.display = 'none';
-    return;
-  }
-  const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-  const scad = new Date(loggedUser.scadenza + 'T00:00:00');
-  const giorniResidui = Math.round((scad - oggi) / (1000 * 60 * 60 * 24));
-  const dataFmt = scad.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
-  let testo;
-  if (giorniResidui <= 0) {
-    testo = '⏳ Il tuo accesso come ospite scade oggi.';
-  } else if (giorniResidui === 1) {
-    testo = '⏳ Il tuo accesso come ospite scade domani (' + dataFmt + ').';
-  } else {
-    testo = '⏳ Il tuo accesso come ospite scade tra ' + giorniResidui + ' giorni (' + dataFmt + ').';
-  }
-  el.textContent = testo;
-  el.classList.toggle('urgent', giorniResidui <= 1);
-  el.style.display = 'block';
+// ---------- TESSERA ----------
+export function renderUserBadge() {
+  const u = state.loggedUser;
+  if (!u) return;
+  document.getElementById('user-name-display').textContent = u.nome + ' ' + u.cognome;
+  document.getElementById('user-badge').textContent = u.livello || '';
+  document.getElementById('user-sport').textContent = [u.is_tennis_member && 'Tennis', u.is_padel_member && 'Padel'].filter(Boolean).join(' e ');
+  renderAvatar();
 }
 
 export function renderTesseratoExpiry() {
   const el = document.getElementById('tesserato-expiry');
-  if (!el) return;
-  const loggedUser = state.loggedUser;
-  if (!loggedUser || loggedUser.tipo !== 'tesserato' || !loggedUser.scadenza) {
-    el.style.display = 'none';
-    return;
-  }
+  const avviso = document.getElementById('tessera-avviso');
+  const u = state.loggedUser;
+  el.textContent = '';
+  avviso.hidden = true;
+  if (!u || !u.scadenza) return;
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-  const scad = new Date(loggedUser.scadenza + 'T00:00:00');
-  const giorniResidui = Math.round((scad - oggi) / (1000 * 60 * 60 * 24));
-  const dataFmt = scad.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-  let testo, colore;
-  if (giorniResidui < 0) {
-    testo = '⚠️ Tessera scaduta il ' + dataFmt;
-    colore = '#B84B1E';
-  } else if (giorniResidui === 0) {
-    testo = '⚠️ La tessera scade OGGI (' + dataFmt + ')';
-    colore = '#B84B1E';
-  } else if (giorniResidui <= 7) {
-    testo = '⏳ La tessera scade tra ' + giorniResidui + ' giorni (' + dataFmt + ')';
-    colore = '#D68A2A';
-  } else if (giorniResidui <= 30) {
-    testo = '📅 Tessera valida fino al ' + dataFmt + ' (tra ' + giorniResidui + ' giorni)';
-    colore = '#2B6E5A';
-  } else {
-    testo = '✅ Tessera valida fino al ' + dataFmt;
-    colore = '#2B6E5A';
-  }
-  el.textContent = testo;
-  el.style.color = colore;
-  el.style.display = 'block';
+  const scad = new Date(u.scadenza + 'T00:00:00');
+  const giorni = Math.round((scad - oggi) / (1000 * 60 * 60 * 24));
+  el.textContent = 'Valida fino al ' + scad.toLocaleDateString('it-IT', { day: 'numeric', month: 'numeric', year: 'numeric' });
+  if (giorni > 30) return;
+  avviso.textContent = giorni <= 0 ? 'La tua tessera scade oggi. Per rinnovarla scrivi al direttivo dalla schermata Circolo.'
+    : 'La tua tessera scade tra ' + giorni + (giorni === 1 ? ' giorno' : ' giorni') + '. Per rinnovarla scrivi al direttivo dalla schermata Circolo.';
+  avviso.hidden = false;
 }
 
-// ---------- FIELD NOTE ----------
+// ---------- CHI PUÒ PRENOTARE ----------
 export function canBookField(field) {
   const loggedUser = state.loggedUser;
   if (!loggedUser) return false;
@@ -111,63 +81,58 @@ export function isOwnBooking(booking) {
 }
 
 export function renderFieldNote() {
-  const note = state.currentField === 'tennis'
-    ? 'Puoi prenotare slot da 1 ora e mezza. Basta anche solo il tuo nome (Allenamento), oppure aggiungi fino a 4 giocatori.'
-    : 'Puoi prenotare slot da 1 ora e mezza. Servono esattamente 4 nomi per prenotare.';
   const noteEl = document.getElementById('field-note');
-  if (state.loggedUser && !canBookField(state.currentField)) {
-    noteEl.textContent = '⚠️ Non sei abilitato per ' + (state.currentField === 'tennis' ? 'il tennis' : 'il padel') + ': puoi vedere il calendario ma non prenotare questo campo.';
-    noteEl.classList.add('warning');
-  } else {
-    noteEl.textContent = note;
-    noteEl.classList.remove('warning');
-  }
+  const bloccato = !!state.loggedUser && !canBookField(state.currentField);
+  noteEl.hidden = !bloccato;
+  if (bloccato) noteEl.textContent = 'La tua tessera non comprende il ' + FIELDS[state.currentField].label.toLowerCase() + ': puoi vedere gli orari ma non prenotare questo campo.';
 }
 
-// ---------- BADGE UTENTE ----------
-export function renderUserBadge() {
-  const loggedUser = state.loggedUser;
-  const tipoLabel = '<span class="badge-tesserato">⭐ ' +
-    (loggedUser.livello ? escapeHtml(loggedUser.livello) : 'Tesserato') + '</span>';
-  document.getElementById('user-name-display').textContent = loggedUser.nome + ' ' + loggedUser.cognome;
-  document.getElementById('user-badge').innerHTML = tipoLabel;
+// ---------- NOMI DI UNA PARTITA ----------
+// Un lato per riga, come sul tabellone: in doppio i primi due nomi giocano insieme
+export function latiPartita(names) {
+  if (names.length === 4) return [[names[0], names[1]], [names[2], names[3]]];
+  if (names.length === 2) return [[names[0]], [names[1]]];
+  return [names];
 }
 
-// ---------- CLEAN BTN ----------
-export function updateCleanBtnVisibility() {
-  const btn = document.getElementById('clean-btn');
-  if (btn) btn.style.display = (state.loggedUser && state.loggedUser.is_admin) ? 'inline-block' : 'none';
+export function tipoPartita(names, field, modalita) {
+  if (modalita === 'torneo') return 'Torneo';
+  if (modalita === 'allenamento' || names.length === 1) return 'Allenamento';
+  if (field === 'tennis' && names.length === 2) return 'Singolo';
+  if (field === 'tennis' && names.length === 4) return 'Doppio';
+  return '';
 }
 
-// ---------- UPDATE COURT IMAGE ----------
-export function updateCourtImage(field) {
-  const img = document.getElementById('court-image');
-  if (!img) return;
-  const src = field === 'tennis' ? 'campo-tennis.jpg' : 'campo-padel.jpg';
-  const alt = field === 'tennis' ? 'Schema dimensioni campo da tennis' : 'Schema dimensioni campo da padel';
-  img.style.opacity = '0';
-  setTimeout(function () {
-    img.src = src;
-    img.alt = alt;
-    img.style.opacity = '1';
-  }, 300);
+// In più di due i cognomi si accorciano («Lisa C.»): quelli interi sono nel dettaglio
+const nomeCorto = n => n.replace(/^(\S+)\s+(\S)\S*.*$/, '$1 $2.');
+
+export function htmlLati(names) {
+  const mostra = n => escapeHtml(names.length > 2 ? nomeCorto(n) : n);
+  return '<span class="lati">' + latiPartita(names).map(l => '<span class="lato">' + l.map(mostra).join(', ') + '</span>').join('') + '</span>';
 }
 
-// ---------- SWITCH FIELD ----------
+// Quattro nomi dicono già «doppio»: lo spazio serve a loro
+export function htmlTipo(names, field, modalita) {
+  const t = names.length === 4 && !modalita ? '' : tipoPartita(names, field, modalita);
+  return t ? '<span class="tipo' + (modalita === 'torneo' ? ' torneo' : '') + '">' + t + '</span>' : '';
+}
+
+// ---------- CAMBIO CAMPO ----------
 export async function switchField(field) {
+  if (field === state.currentField) return;
   state.currentField = field;
-  document.getElementById('tab-tennis').classList.toggle('active', field === 'tennis');
-  document.getElementById('tab-padel').classList.toggle('active', field === 'padel');
-  document.getElementById('tab-tennis').setAttribute('aria-selected', field === 'tennis');
-  document.getElementById('tab-padel').setAttribute('aria-selected', field === 'padel');
+  ['tennis', 'padel'].forEach(f => {
+    const tab = document.getElementById('tab-' + f);
+    tab.classList.toggle('active', f === field);
+    tab.setAttribute('aria-selected', f === field);
+  });
   setAccent(field);
   renderFieldNote();
-  updateCourtImage(field);
   state.bookingsCache = {};
 
   // Import dinamici per evitare dipendenze circolari
-  const { renderCalendar, updateBookingDots } = await import('./calendar.js');
+  const { updateBookingDots } = await import('./calendar.js');
   const { renderSlots } = await import('./slots.js');
-  renderSlots();
+  renderSlots(field === 'padel' ? 'da-destra' : 'da-sinistra');
   updateBookingDots();
 }

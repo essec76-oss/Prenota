@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "Tennis Club Nulvi",
+  "short_name": "TC Nulvi",
+  "description": "Prenota i campi da tennis e da padel del circolo.",
+  "lang": "it",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#B8481F",
+  "theme_color": "#B8481F",
+  "categories": ["sports"],
+  "icons": [
+    { "src": "icone/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone/icona-piena-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Prenota tennis", "url": "/?campo=tennis", "icons": [{ "src": "icone/scorciatoia-tennis.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Prenota padel", "url": "/?campo=padel", "icons": [{ "src": "icone/scorciatoia-padel.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Le mie partite", "url": "/?vista=partite", "icons": [{ "src": "icone/scorciatoia-partite.png", "sizes": "96x96", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "icone/schermata-1.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Gli orari del giorno" },
+    { "src": "icone/schermata-2.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Scegli chi gioca con te" },
+    { "src": "icone/schermata-3.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Le tue prossime partite" }
+  ]
+}

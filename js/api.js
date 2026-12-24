@@ -39,15 +39,30 @@ export async function appLogin(codice, pin) {
 }
 
 // ---------- BOOKINGS ----------
+// Chi gioca lo vedono solo i tesserati entrati. Gli altri sanno solo quali orari sono occupati:
+// i nomi non vengono nemmeno chiesti al database.
+const COLONNE_PUBBLICHE = 'id,field,date,time,modalita';
+const COLONNE_TESSERATI = COLONNE_PUBBLICHE + ',names,prenotato_da,tipo_prenotante,tesserato_id,ospite_id';
+
+// Restituisce le righe, oppure undefined se la sessione è finita (ci pensa auth.js a uscire e ridisegnare)
+async function leggiPrenotazioni(filtro) {
+  const token = state.loggedUser && state.loggedUser.accessToken;
+  const headers = { apikey: SUPABASE_KEY };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
+    + '?select=' + (token ? COLONNE_TESSERATI : COLONNE_PUBBLICHE) + filtro, { headers });
+  if (res.status === 401 && token) {
+    window.dispatchEvent(new Event('sessione-finita'));
+    return undefined;
+  }
+  if (!res.ok) throw new Error('fetch failed');
+  return await res.json();
+}
+
 export async function loadBookings(key, field) {
   try {
-    const url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-      + '?select=id,time,names,prenotato_da,tipo_prenotante,tesserato_id,ospite_id,modalita'
-      + '&field=eq.' + encodeURIComponent(field)
-      + '&date=eq.' + encodeURIComponent(key);
-    const res = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
-    if (!res.ok) throw new Error('fetch failed');
-    const rows = await res.json();
+    const rows = await leggiPrenotazioni('&field=eq.' + encodeURIComponent(field) + '&date=eq.' + encodeURIComponent(key));
+    if (!rows) return undefined;
     const data = {};
     rows.forEach(r => {
       data[r.time] = {
@@ -64,6 +79,18 @@ export async function loadBookings(key, field) {
     return data;
   } catch (e) {
     console.error('Errore caricamento orari:', e);
+    return null;
+  }
+}
+
+// Prenotazioni da oggi in poi, su tutti e due i campi (per «Le mie partite»)
+export async function loadPrenotazioniFuture() {
+  try {
+    const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+    const rows = await leggiPrenotazioni('&date=gte.' + oggi + '&order=date.asc,time.asc');
+    return rows && rows.map(r => ({ ...r, names: (r.names || '').split(',').map(s => s.trim()).filter(Boolean) }));
+  } catch (e) {
+    console.error('Errore caricamento partite:', e);
     return null;
   }
 }
@@ -362,6 +389,19 @@ export async function aggiornaRichiesta(id, azione, accessToken, nota) {
   let data;
   try { data = await res.json(); } catch (_) { data = {}; }
   return { ok: res.ok, data };
+}
+
+// ---------- AVVISI SUL TELEFONO ----------
+// Senza corpo chiede la chiave per iscriversi, con il corpo accende o spegne
+export async function avvisi(corpo, accessToken) {
+  const res = await fetch('/api/notifiche', {
+    method: corpo ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+    body: corpo ? JSON.stringify(corpo) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) throw new Error(data.error || 'Avvisi non disponibili in questo momento. Riprova.');
+  return data;
 }
 
 // ---------- 2FA ----------
