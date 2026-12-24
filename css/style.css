@@ -455,9 +455,12 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .rd-top{display:flex;align-items:center;gap:6px;padding:calc(var(--sopra) + 8px) 8px 8px;background:var(--carta);}
 .rd-top .tondo{color:var(--testo);}
 .rd-top-title{font-size:18px;font-weight:700;font-stretch:106%;}
-.rd-body{flex:1;overflow-y:auto;width:100%;max-width:680px;margin:0 auto;padding:22px 16px;}
+.rd-body{flex:1;overflow-y:auto;scroll-padding-bottom:16px;width:100%;max-width:680px;margin:0 auto;padding:22px 16px;}
 .rd-name{margin:12px 0 2px;font-size:30px;font-weight:800;font-stretch:112%;letter-spacing:-.015em;line-height:1.12;overflow-wrap:anywhere;}
 .rd-meta{margin-bottom:20px;color:var(--testo-2);}
+.contatti{display:flex;}
+.contatti .riga{flex:1;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding:12px 4px;}
+.contatti .riga+.riga{box-shadow:inset 1px 0 0 var(--filo);}
 .rd-messaggio{padding:16px;border-radius:18px;background:var(--carta);font-size:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:16px;}
 .rd-actions{display:flex;flex-wrap:wrap;gap:10px;padding:12px max(16px,calc(50% - 324px)) calc(16px + var(--sotto));background:var(--carta);}
 .rd-actions>*{flex:1;}
