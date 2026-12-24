@@ -400,6 +400,9 @@ body:has(.overlay) #toast-root{bottom:calc(var(--sotto) + 92px);}
 .admin-users-table td{padding:7px 8px;border-bottom:1px solid var(--filo);vertical-align:middle;}
 .admin-users-table tbody tr:hover{background:var(--fondo);}
 .u-nome,.u-livello{font-weight:650;}
+.u-nome .stato{display:inline-block;margin-left:4px;font-size:13px;vertical-align:1px;}
+.permessi{margin-bottom:14px;}
+.permessi .riga{padding-inline:2px;}
 .u-codice{color:var(--testo-2);font-size:14px;}
 .u-codice,.u-data,.u-sport,.u-pin{white-space:nowrap;}
 .u-azioni{text-align:right;white-space:nowrap;}

@@ -66,7 +66,7 @@ module.exports = async function handler(req, res) {
 
     // 3) Dati in ingresso
     // Esistono solo i tesserati (il livello si calcola da inizio e scadenza)
-    const { tipo: tipoRichiesto, nome, cognome, sport, data_inizio, scadenza } = req.body || {};
+    const { tipo: tipoRichiesto, nome, cognome, sport, data_inizio, scadenza, is_direttivo } = req.body || {};
     if (tipoRichiesto && tipoRichiesto !== 'tesserato') {
       return res.status(400).json({ error: 'Si possono creare solo tesserati.' });
     }
@@ -95,7 +95,7 @@ module.exports = async function handler(req, res) {
       data_inizio,
       scadenza
     };
-    const payload = { ...base, is_admin: false };
+    const payload = { ...base, is_admin: false, is_direttivo: is_direttivo === true };
     const tabella = 'Tesserati';
 
     // 5) Inserimento con service role

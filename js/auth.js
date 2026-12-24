@@ -235,7 +235,6 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin) {
     is_padel_member: utente.is_padel_member || false,
     is_admin: utente.is_admin || false,
     is_direttivo: utente.is_direttivo || false,
-    can_book_special: utente.can_book_special || false,
     scadenza: utente.scadenza || null,
     totp_enabled: utente.totp_enabled || false,
     pin_set: utente.pin_set === true,

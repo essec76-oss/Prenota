@@ -93,6 +93,9 @@ function periodoRinnovo() {
 }
 
 // ---------- Lista ----------
+const etichette = u => (u.attivo === false ? ' <span class="stato respinta">Non attivo</span>' : '')
+  + (u.is_direttivo ? ' <span class="stato">Direttivo</span>' : '');
+
 function renderUsersTable(container, users) {
   if (!users.length) {
     container.innerHTML = '<div class="user-list-empty">Ancora nessun tesserato.</div>';
@@ -103,7 +106,7 @@ function renderUsersTable(container, users) {
   const oggi = oggiRoma();
   const rows = users.map(u => `
     <tr>
-      <td class="u-nome">${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}</td>
+      <td class="u-nome">${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}${etichette(u)}</td>
       <td class="u-livello">${escapeHtml(u.livello || '—')}</td>
       <td class="u-codice">${escapeHtml(u.codice || '')}</td>
       <td class="u-sport">${sportLabel(u)}</td>
@@ -142,12 +145,12 @@ function renderUsersTable(container, users) {
 function apriScheda(id) {
   const u = currentUsers.find(x => String(x.id) === String(id));
   if (!u) return;
-  const dati = [sportLabel(u), u.livello && 'livello ' + u.livello, u.data_inizio && 'dal ' + fmtData(u.data_inizio)].filter(Boolean).join(', ');
+  const dati = [u.attivo === false && 'Account non attivo', u.is_direttivo && 'Direttivo', sportLabel(u), u.livello && 'livello ' + u.livello, u.data_inizio && 'dal ' + fmtData(u.data_inizio)].filter(Boolean).join(', ');
   const foglio = apriFinestra(`
     <h2>${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}</h2>
     <p class="meta">${escapeHtml(dati)}. Codice ID: ${escapeHtml(u.codice || '')}</p>
     <div class="lista-piena">
-      <button class="riga" data-fai="modifica">${ico('modifica')}<span class="riga-testo"><b>Modifica</b><small>Nome, sport, inizio e scadenza</small></span></button>
+      <button class="riga" data-fai="modifica">${ico('modifica')}<span class="riga-testo"><b>Modifica</b><small>Nome, sport, tessera e permessi</small></span></button>
       <button class="riga" data-fai="pin">${ico('pin')}<span class="riga-testo"><b>Reset PIN</b><small>${u.pin_set ? 'Ne sceglierà uno nuovo al prossimo accesso' : 'Non ha ancora scelto il PIN'}</small></span></button>
       <button class="riga" data-fai="elimina" style="color:var(--pericolo);">${ico('cestino')}<span class="riga-testo"><b>Elimina</b></span></button>
     </div>`, { annulla: openUserManagement });
@@ -159,6 +162,19 @@ function apriScheda(id) {
 // ---------- Form condiviso (creazione e modifica) ----------
 function opt(val, label, sel) {
   return `<option value="${val}" ${sel === val ? 'selected' : ''}>${label}</option>`;
+}
+
+function interruttore(id, titolo, testo, acceso, fermo) {
+  return `<label class="riga" for="${id}"><span class="riga-testo"><b>${titolo}</b><small>${testo}</small></span>
+    <input type="checkbox" role="switch" class="interruttore" id="${id}"${acceso ? ' checked' : ''}${fermo ? ' disabled' : ''}></label>`;
+}
+
+// Un permesso che il database non ha detto non si mostra, così salvando non si cambia per sbaglio
+function campiPermessi(v) {
+  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Vede le richieste e può prenotare anche i tornei', v.is_direttivo) : '')
+    + (typeof v.attivo === 'boolean' ? interruttore('f-attivo', 'Account attivo', v.is_admin ? 'Un admin non si può disattivare dall\'app'
+      : 'Se lo spegni non entra e non prenota. Le prenotazioni già fatte restano', v.attivo, v.is_admin) : '');
+  return righe && '<div class="permessi">' + righe + '</div>';
 }
 
 function campiForm(v) {
@@ -176,17 +192,21 @@ function campiForm(v) {
     <div class="name-field"><label for="f-scadenza">Scadenza${v.isEdit ? ' (lasciala vuota se non scade)' : ''}</label>
       <input id="f-scadenza" type="date" value="${escapeHtml(v.scadenza || '')}"></div>
     <div class="anteprima-livello" id="f-livello"></div>
+    ${campiPermessi(v)}
     <div class="form-error" id="f-error" role="alert"></div>`;
 }
 
 function leggiCampi(tipo) {
+  const acceso = id => { const el = document.getElementById(id); return el && !el.disabled ? el.checked : undefined; };
   return {
     tipo,
     nome: document.getElementById('f-nome').value.trim(),
     cognome: document.getElementById('f-cognome').value.trim(),
     sport: document.getElementById('f-sport').value,
     data_inizio: document.getElementById('f-inizio').value || null,
-    scadenza: document.getElementById('f-scadenza').value || null
+    scadenza: document.getElementById('f-scadenza').value || null,
+    is_direttivo: acceso('f-direttivo'),
+    attivo: acceso('f-attivo')
   };
 }
 
@@ -223,7 +243,7 @@ function renderCreateForm(tipo) {
   const container = document.getElementById('admin-users-container');
   if (!container) return;
   container.innerHTML = `
-    ${campiForm({ tipo: TIPO, data_inizio: oggiRoma(), scadenza: oggiRoma().slice(0, 4) + '-12-31' })}
+    ${campiForm({ tipo: TIPO, data_inizio: oggiRoma(), scadenza: oggiRoma().slice(0, 4) + '-12-31', is_direttivo: false })}
     <div class="modal-actions">
       <button class="btn-cancel" id="f-annulla">Annulla</button>
       <button class="btn-confirm" id="f-salva">Crea tesserato</button>
@@ -265,7 +285,8 @@ function renderEditForm(id) {
     ${campiForm({
       tipo: currentTipo, isEdit: true,
       nome: u.nome, cognome: u.cognome, sport: sportValue(u),
-      data_inizio: u.data_inizio, scadenza: u.scadenza
+      data_inizio: u.data_inizio, scadenza: u.scadenza,
+      is_direttivo: u.is_direttivo, attivo: u.attivo, is_admin: u.is_admin
     })}
     <div class="modal-actions">
       <button class="btn-cancel" id="f-annulla">Annulla</button>
@@ -284,7 +305,8 @@ async function salvaModifica(id) {
     const { ok, data } = await adminUpdateUser({
       id, tipo: TIPO,
       nome: v.nome, cognome: v.cognome, sport: v.sport,
-      data_inizio: v.data_inizio, scadenza: v.scadenza
+      data_inizio: v.data_inizio, scadenza: v.scadenza,
+      is_direttivo: v.is_direttivo, attivo: v.attivo
     }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Modifica fallita');
     showToast('Modifiche salvate');
