@@ -275,7 +275,14 @@ export async function loadAllPlayers(accessToken) {
 }
 
 // ---------- ADMIN ----------
-export async function loadAdminUsers(accessToken) {
+// direttivo: per lui l'elenco lo prepara il server, senza codici né PIN (api/create-user.js)
+export async function loadAdminUsers(accessToken, direttivo) {
+  if (direttivo) {
+    const res = await fetch('/api/create-user', { headers: { Authorization: 'Bearer ' + accessToken } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Errore caricamento utenti');
+    return data.tesserati;
+  }
   const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_admin_tesserati', {
     method: 'POST',
     headers: {

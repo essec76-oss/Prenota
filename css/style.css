@@ -394,6 +394,7 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .persona{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 20px;text-align:left;}
 .persona+.persona{box-shadow:inset 0 1px 0 var(--filo);}
 .persona:active{background:var(--premuto);}
+div.persona:active{background:none;}
 .persona .riga-testo small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .persona .pillola{flex:none;display:grid;place-items:center;}
 .persona .riga-testo .chi{color:var(--testo);font-weight:600;}
@@ -402,7 +403,7 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .stato.mia{background:var(--campo);color:#fff;}
 .stato.presa{background:var(--filo);}
 .stato.lavorata{background:var(--ok-chiaro);color:var(--ok);}
-.stato.respinta,.u-scaduta{color:var(--pericolo);}
+.stato.respinta,.u-scaduta,.riga-testo .u-scaduta{color:var(--pericolo);}
 .stato.respinta{background:var(--pericolo-chiaro);}
 .u-scaduta{font-weight:650;}
 .admin-users-table{width:100%;border-collapse:collapse;font-size:15px;}

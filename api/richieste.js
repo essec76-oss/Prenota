@@ -17,7 +17,7 @@ const { waitUntil } = require('@vercel/functions');
 const { limiteTentativi, azzeraTentativi } = require('../lib/admin-check.js');
 const { avvisa } = require('../lib/notifiche.js');
 const { db } = require('../lib/db.js');
-const { erroreDate, erroreTessera, creaTesserato, rinnovaTesserato, giaTesserato } = require('../lib/tessere.js');
+const { erroreDate, erroreTessera, creaTesserato, siRinnova, rinnovaTesserato, giaTesserato, DOPPIONE, nomeDi } = require('../lib/tessere.js');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -143,8 +143,8 @@ async function assegna(res, { id, a, da }, richiedente) {
 }
 
 // ---------- DALLA RICHIESTA ALLA TESSERA ----------
-// La crea o la rinnova anche il direttivo, per questo si parte sempre da una richiesta. Il resto è solo
-// dell'admin (api/create-user.js e api/update-user.js): permessi, modifiche, eliminazione
+// La crea o la rinnova anche il direttivo: resta scritto nella nota chi è stato. Senza richiesta si passa
+// da api/create-user.js; permessi, modifiche ed eliminazione sono solo dell'admin (api/update-user.js)
 async function tessera(res, corpo, richiedente) {
   const { id, azione, data_inizio, scadenza } = corpo;
   const [richiesta] = await db('richieste_direttivo?select=id,nome,cognome&stato=neq.respinta&id=eq.' + encodeURIComponent(id));
@@ -154,7 +154,7 @@ async function tessera(res, corpo, richiedente) {
     const errore = erroreTessera(corpo);
     if (errore) return res.status(400).json({ error: errore });
     if (await giaTesserato(corpo.nome, corpo.cognome)) {
-      return res.status(409).json({ error: 'C\'è già un tesserato con questo nome. Se è un\'altra persona, la crea l\'admin da Tesserati.' });
+      return res.status(409).json({ error: DOPPIONE });
     }
     const creato = await creaTesserato({ ...corpo, is_direttivo: false });
     // La tessera ormai c'è: anche se la richiesta non si aggiorna, il codice va mostrato
@@ -167,7 +167,7 @@ async function tessera(res, corpo, richiedente) {
 
   const errore = erroreDate(data_inizio, scadenza);
   if (errore) return res.status(400).json({ error: errore });
-  if (!gia || gia.attivo === false || !gia.scadenza || scadenza <= gia.scadenza) {
+  if (!siRinnova(gia, scadenza)) {
     return res.status(409).json({ error: 'Questa tessera non si può rinnovare: riapri la richiesta e controlla.' });
   }
   await rinnovaTesserato(gia.id, data_inizio, scadenza);
@@ -179,7 +179,6 @@ async function tessera(res, corpo, richiedente) {
 const segnaFatta = (richiesta, richiedente, fatto) =>
   cambiaNote(richiesta.id, righe => [...righe, rigaNota(richiedente, fatto)], { stato: 'lavorata', ...firma(richiedente) });
 
-const nomeDi = p => ((p.nome || '') + ' ' + (p.cognome || '')).replace(/\s+/g, ' ').trim();
 const firma = richiedente => ({ gestita_da: nomeDi(richiedente), gestita_il: new Date().toISOString() });
 
 // ---------- NOTE ----------

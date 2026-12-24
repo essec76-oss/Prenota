@@ -1,4 +1,5 @@
-// js/admin-users.js — Gestione Utenti: lista, crea, modifica, elimina, reset PIN
+// js/admin-users.js — Tesserati. L'admin: elenco, nuovo, rinnova, modifica, elimina, reset PIN.
+// Il direttivo: elenco senza codici né PIN, nuovo e rinnova (lo decide api/create-user.js)
 import { loadAdminUsers, resetUserPin, adminCreateUser, adminUpdateUser, adminDeleteUser, anteprimaLivello } from './api.js';
 import { state } from './state.js';
 import { LINK_APP } from './config.js';
@@ -12,6 +13,8 @@ const TIPO = 'tesserato';
 let currentTipo = 'tesserato'; // 'tesserato' | 'crea'
 let currentUsers = [];
 
+const admin = () => !!state.loggedUser && state.loggedUser.is_admin === true;
+
 function token() {
   return state.loggedUser && state.loggedUser.accessToken;
 }
@@ -20,13 +23,14 @@ function token() {
 export function openUserManagement(dopo) {
   apriFinestra(`
     <h2>Tesserati</h2>
-    <div class="scelta" style="margin-top:14px;">
+    ${admin() ? '' : '<p class="meta">Per correggere i dati, azzerare un PIN o ritrovare un codice serve l\'admin.</p>'}
+    <div class="scelta"${admin() ? ' style="margin-top:14px;"' : ''}>
       <button id="tab-tesserato">Elenco</button>
       <button id="tab-crea">Nuovo</button>
     </div>
     <div id="admin-users-container"></div>
   `, {
-    classe: 'pagina',
+    classe: 'pagina', larga: admin() ? 0 : 820,
     // dal modulo si torna all'elenco, dall'elenco si chiude
     annulla: () => { const indietro = document.getElementById('f-annulla'); if (indietro) indietro.click(); else closeModal(); }
   });
@@ -53,12 +57,12 @@ async function caricaEmostra() {
   try {
     const t = token();
     if (!t) throw new Error('Sessione scaduta. Esci e rientra con il PIN.');
-    const users = await loadAdminUsers(t);
+    const users = await loadAdminUsers(t, !admin());
     currentUsers = Array.isArray(users) ? users : [];
-    renderUsersTable(container, currentUsers);
+    (admin() ? renderUsersTable : renderElenco)(container, currentUsers);
   } catch (err) {
     console.error('Errore caricamento utenti:', err);
-    container.innerHTML = '<p class="form-error">' + escapeHtml(err.message) + '</p>';
+    container.innerHTML = '<p class="form-error">' + (err instanceof TypeError ? 'Connessione assente. Riprova.' : escapeHtml(err.message)) + '</p>';
   }
 }
 
@@ -142,6 +146,21 @@ function renderUsersTable(container, users) {
     b.addEventListener('click', () => apriScheda(b.dataset.id)));
 }
 
+// Quello che vede il direttivo: chi c'è, fino a quando, e «Rinnova» per chi si può rinnovare
+function renderElenco(container, users) {
+  const rinnovo = periodoRinnovo();
+  const scaduta = u => u.scadenza && u.scadenza < oggiRoma();
+  container.innerHTML = '<div class="lista-piena">' + users.map(u => `
+    <div class="persona">
+      <span class="riga-testo"><b>${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}${etichette(u)}</b>
+        <small>${sportLabel(u)}${u.livello ? ', livello ' + escapeHtml(u.livello) : ''}</small>
+        <small${scaduta(u) ? ' class="u-scaduta"' : ''}>${u.scadenza ? (scaduta(u) ? 'Scaduta il ' : 'Scade il ') + fmtData(u.scadenza) : 'Non scade'}</small></span>
+      ${u.attivo !== false && u.scadenza && u.scadenza < rinnovo.scadenza
+        ? `<button class="pillola" data-rinnova="${escapeHtml(String(u.id))}">Rinnova ${rinnovo.anno}</button>` : ''}
+    </div>`).join('') + '</div>';
+  container.querySelectorAll('[data-rinnova]').forEach(b => b.addEventListener('click', () => handleRinnovo(b.dataset.rinnova)));
+}
+
 // Sul telefono i tre puntini aprono la scheda del tesserato con tutto il resto
 function apriScheda(id) {
   const u = currentUsers.find(x => String(x.id) === String(id));
@@ -172,7 +191,7 @@ function interruttore(id, titolo, testo, acceso, fermo) {
 
 // Un permesso che il database non ha detto non si mostra, così salvando non si cambia per sbaglio
 function campiPermessi(v) {
-  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Lavora le richieste, crea le tessere e può prenotare i tornei', v.is_direttivo) : '')
+  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Lavora le richieste, crea e rinnova le tessere, può prenotare i tornei', v.is_direttivo) : '')
     + (typeof v.attivo === 'boolean' ? interruttore('f-attivo', 'Account attivo', v.is_admin ? 'Un admin non si può disattivare dall\'app'
       : 'Se lo spegni non entra e non prenota. Le prenotazioni già fatte restano', v.attivo, v.is_admin) : '');
   return righe && '<div class="permessi">' + righe + '</div>';
@@ -243,7 +262,7 @@ function mostraErrore(msg) {
 // Una tessera nuova dura fino al 31 dicembre; da novembre vale già per l'anno dopo, come i rinnovi
 function datiNuovo() {
   const { data_inizio, scadenza } = periodoRinnovo();
-  return { tipo: TIPO, data_inizio, scadenza, is_direttivo: false };
+  return { tipo: TIPO, data_inizio, scadenza };
 }
 
 const tastiNuovo = `
@@ -255,8 +274,9 @@ const tastiNuovo = `
 function renderCreateForm(tipo) {
   const container = document.getElementById('admin-users-container');
   if (!container) return;
+  // Il permesso Direttivo lo dà solo l'admin
   container.innerHTML = `
-    ${campiForm(datiNuovo())}${tastiNuovo}`;
+    ${campiForm({ ...datiNuovo(), is_direttivo: admin() ? false : undefined })}${tastiNuovo}`;
 
   collegaAnteprimaLivello();
   document.getElementById('f-annulla').addEventListener('click', () => switchTab('tesserato'));
@@ -285,7 +305,8 @@ async function salvaCreazione(crea, telefono) {
       + codice + '\nAl primo accesso scegli un PIN di 6 cifre.';
     const copia = await conferma({
       titolo: v.nome + ' ' + v.cognome + ' è tesserato',
-      testo: (livello ? 'Livello ' + livello + '. ' : '') + 'Questo è il codice per entrare: mandaglielo, al primo accesso sceglierà il PIN.',
+      testo: (livello ? 'Livello ' + livello + '. ' : '') + 'Questo è il codice per entrare: mandaglielo, al primo accesso sceglierà il PIN.'
+        + (admin() ? '' : ' Copialo adesso: dopo lo vede solo l\'admin.'),
       extra: '<span class="codice-grande" style="font-size:21px;letter-spacing:.02em;">' + escapeHtml(codice) + '</span>'
         + (wa ? '<a class="btn-confirm" id="manda-whatsapp" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(messaggio) + '">Manda su WhatsApp</a>' : ''),
       si: 'Copia il codice', no: 'Chiudi'
@@ -306,7 +327,7 @@ export function tesseraDa(richiesta, chiama) {
     apriFinestra(`
       <h2>Nuova tessera</h2>
       <p class="meta">I dati arrivano dalla richiesta: controllali prima di creare.</p>
-      ${campiForm({ ...datiNuovo(), is_direttivo: undefined, nome: String(richiesta.nome || '').trim(), cognome: String(richiesta.cognome || '').trim(), sport: richiesta.sport })}${tastiNuovo}
+      ${campiForm({ ...datiNuovo(), nome: String(richiesta.nome || '').trim(), cognome: String(richiesta.cognome || '').trim(), sport: richiesta.sport })}${tastiNuovo}
     `, { annulla: chiudi });
     collegaAnteprimaLivello();
     document.getElementById('f-annulla').addEventListener('click', chiudi);
@@ -378,7 +399,9 @@ async function handleRinnovo(id) {
   const u = currentUsers.find(x => String(x.id) === String(id));
   if (!u) return showToast('Utente non trovato');
   const salva = async date => {
-    const { ok, data } = await adminUpdateUser({ id: u.id, tipo: TIPO, nome: u.nome, cognome: u.cognome, sport: sportValue(u), ...date }, token());
+    const { ok, data } = admin()
+      ? await adminUpdateUser({ id: u.id, tipo: TIPO, nome: u.nome, cognome: u.cognome, sport: sportValue(u), ...date }, token())
+      : await adminCreateUser({ azione: 'rinnova', id: u.id, ...date }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Rinnovo fallito');
   };
   if (await rinnova({ titolo: `Rinnovare la tessera di ${u.nome} ${u.cognome}?`, prima: 'Dal ', salva })) caricaEmostra();

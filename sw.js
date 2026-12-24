@@ -15,12 +15,14 @@ self.addEventListener('push', e => {
   }));
 });
 
-// Toccando l'avviso si va alle richieste; se l'app è chiusa si apre (main.js legge l'indirizzo)
+// Toccando l'avviso si va alle richieste; se l'app è chiusa si apre (main.js legge l'indirizzo).
+// Quello su una tessera fatta dal direttivo dice già tutto: apre solo l'app
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const richieste = !e.notification.tag.startsWith('tessera');
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(([aperta]) => {
-    if (!aperta) return self.clients.openWindow('/?vista=richieste');
-    aperta.postMessage('richieste');
+    if (!aperta) return self.clients.openWindow(richieste ? '/?vista=richieste' : '/');
+    if (richieste) aperta.postMessage('richieste');
     return aperta.focus();
   }));
 });

@@ -299,7 +299,7 @@ export function setupAdminToggle() {
 
   el('voce-gestione').hidden = !vedeRichieste;
   if (!vedeRichieste && state.vista === 'gestione') vaiA('prenota');
-  ['admin-toggle-container', 'admin-users-btn', 'admin-keybox-btn', 'admin-2fa-btn', 'gruppo-pulizia'].forEach(id => { el(id).hidden = !admin; });
+  ['admin-toggle-container', 'admin-keybox-btn', 'admin-2fa-btn', 'gruppo-pulizia'].forEach(id => { el(id).hidden = !admin; });
   el('admin-toggle').checked = state.adminMode = false;
   contaRichieste(0);
   segnalaModuloChiuso(null);
@@ -313,7 +313,10 @@ export function setupAdminToggle() {
     showToast('Modalità amministratore spenta');
     renderSlots();
   };
-  el('admin-users-btn').onclick = () => conAdmin(() => import('./admin-users.js').then(m => m.openUserManagement()));
+  // Il direttivo vede l'elenco, crea e rinnova; l'admin può tutto, ma dopo la verifica
+  const tesserati = () => import('./admin-users.js').then(m => m.openUserManagement());
+  el('admin-users-btn').onclick = admin ? () => conAdmin(tesserati) : tesserati;
+  el('admin-users-btn').querySelector('small').textContent = 'Nuovi, rinnovi' + (admin ? ', scadenze e PIN' : ' e scadenze');
   el('admin-keybox-btn').onclick = () => conAdmin(() => import('./admin-keybox.js').then(m => m.openKeyboxManagement()));
   el('admin-2fa-btn').onclick = () => conAdmin(open2FAManagement);
   // Le richieste si vedono anche senza modalità admin / verifica 2FA
