@@ -4,7 +4,7 @@
 
 import { state } from './state.js';
 import { GIORNI_RICHIESTE_CHIUSE } from './config.js';
-import { dateKey, showToast, escapeHtml, ico, copiaTesto } from './utils.js';
+import { dateKey, showToast, escapeHtml, ico, copiaTesto, numeroWhatsApp } from './utils.js';
 import { apriFinestra, conferma, sorveglia } from './finestre.js';
 import { contaRichieste, segnalaModuloChiuso } from './auth.js';
 import { loadRichieste, aggiornaRichiesta } from './api.js';
@@ -40,6 +40,13 @@ const ultimaNota = r => {
   const n = noteDi(r).pop();
   return n ? '<small>Nota' + (n.chi ? ' di ' + escapeHtml(n.chi.split(' ')[0]) : '') + ': ' + escapeHtml(n.testo) + '</small>' : '';
 };
+
+// Un nome scritto tutto maiuscolo o tutto minuscolo torna con la sola iniziale grande
+const nomePulito = n => n === n.toUpperCase() || n === n.toLowerCase() ? n.toLowerCase().replace(/(^|[\s'’-])\p{L}/gu, c => c.toUpperCase()) : n;
+
+// Messaggio già scritto per WhatsApp: si può cambiare prima di inviarlo. A richiesta chiusa resta solo il saluto
+const saluto = r => 'Ciao ' + nomePulito(r.nome.trim()) + ', sono ' + nomePulito(state.loggedUser.nome.trim()) + ' del Tennis Club Nulvi.'
+  + (r.stato === 'nuova' ? ' Abbiamo ricevuto la tua richiesta: quando possiamo sentirci?' : '');
 
 const chiusaDa = r => r.stato === 'nuova' || !(r.gestita_da || '').trim() ? ''
   : (r.stato === 'respinta' ? 'Respinta da ' : 'Lavorata da ') + r.gestita_da.trim()
@@ -121,6 +128,7 @@ function apriDettaglioRichiesta(id, ferma) {
   const r = state.richiesteCache.find(x => String(x.id) === String(id));
   if (!r) return;
   const telPulito = String(r.telefono || '').replace(/[^\d+]/g, '');
+  const wa = numeroWhatsApp(r.telefono);
   const altri = direttivo.filter(p => p.id !== state.loggedUser.id && !(presa(r) && p.id === r.assegnata.id));
   const note = noteDi(r);
 
@@ -135,19 +143,20 @@ function apriDettaglioRichiesta(id, ferma) {
     <div class="rd-body">
       ${etichetta(r)}
       <h2 class="rd-name">${escapeHtml(r.nome + ' ' + r.cognome)}</h2>
-      <p class="rd-meta">${escapeHtml(SPORT[r.sport] || SPORT.both)}, ricevuta il ${escapeHtml(quando(r))}</p>
+      <p class="rd-meta">${escapeHtml(SPORT[r.sport] || SPORT.both)}, ricevuta il ${escapeHtml(quando(r))}<br>${escapeHtml(r.telefono || 'Nessun numero di telefono')}</p>
       ${r.messaggio ? '<div class="rd-messaggio">' + escapeHtml(r.messaggio) + '</div>' : ''}
       ${r.stato === 'nuova' ? `<div class="gruppo">
         <div class="riga">${ico('profilo')}<span class="riga-testo"><b>Se ne occupa</b><small>${!presa(r) ? 'Ancora nessuno' : mia(r) ? 'Tu' : escapeHtml(nomeDi(r.assegnata))}</small></span><button class="pillola" id="rd-prendi">${mia(r) ? 'Lascia' : 'La prendo io'}</button></div>
         ${altri.length ? `<label class="riga" for="rd-affida">${ico('tesserati')}<span class="riga-testo"><b>Affidala a un altro</b></span><select id="rd-affida"><option value="">Scegli</option>${altri.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(nomeDi(p))}</option>`).join('')}</select></label>` : ''}
       </div>` : ''}
-      <div class="gruppo">
-        ${telPulito ? `<a class="riga" href="tel:${escapeHtml(telPulito)}" style="color:inherit;text-decoration:none;">${ico('telefono')}<span class="riga-testo"><b>Chiama</b><small>${escapeHtml(r.telefono)}</small></span></a>
-        <button class="riga" id="rd-contatta">${ico('copia')}<span class="riga-testo"><b>Copia il numero</b></span></button>` : '<div class="riga">Nessun numero di telefono</div>'}
-      </div>
+      ${telPulito ? `<div class="gruppo contatti">
+        <a class="riga" id="rd-chiama" href="tel:${escapeHtml(telPulito)}" style="color:inherit;text-decoration:none;">${ico('telefono')}<b>Chiama</b></a>
+        ${wa ? `<a class="riga" id="rd-whatsapp" href="https://wa.me/${wa}?text=${encodeURIComponent(saluto(r))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">${ico('scrivi')}<b>WhatsApp</b></a>` : ''}
+        <button class="riga" id="rd-contatta" aria-label="Copia il numero">${ico('copia')}<b>Copia</b></button>
+      </div>` : ''}
       <div class="gruppo">
         ${note.map((n, i) => `<div class="riga"><span class="riga-testo nota-scritta">${escapeHtml(n.testo)}${n.chi ? '<small>' + escapeHtml(n.chi) + ', ' + n.quando + '</small>' : ''}</span>${n.mia ? `<button class="tondo" data-togli="${i}" aria-label="Togli la nota">${ico('x')}</button>` : ''}</div>`).join('')}
-        <div class="riga">${ico('scrivi')}<textarea id="rd-nota" rows="1" maxlength="300" placeholder="Nota per il direttivo" aria-label="Nota per il direttivo"></textarea><button class="pillola" id="rd-aggiungi">Aggiungi</button></div>
+        <div class="riga">${ico('modifica')}<textarea id="rd-nota" rows="1" maxlength="300" placeholder="Nota per il direttivo" aria-label="Nota per il direttivo"></textarea><button class="pillola" id="rd-aggiungi">Aggiungi</button></div>
       </div>
       ${chiusaDa(r) ? '<p class="nota">' + escapeHtml(chiusaDa(r)) + '</p>' : ''}
       ${giornoPulizia(r) ? '<p class="nota">Cancellazione automatica: ' + giornoPulizia(r) + '</p>' : ''}
