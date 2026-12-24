@@ -14,7 +14,7 @@ const SPORT = { tennis: 'Tennis', padel: 'Padel', both: 'Tennis e padel' };
 let direttivo = []; // a chi si può affidare una richiesta, lo dice il server insieme all'elenco
 
 // Chi se ne occupa: conta solo finché la richiesta è da lavorare
-const nomeDi = p => ((p.nome || '') + ' ' + (p.cognome || '')).trim();
+const nomeDi = p => ((p.nome || '') + ' ' + (p.cognome || '')).replace(/\s+/g, ' ').trim();
 const presa = r => r.stato === 'nuova' && !!r.assegnata;
 const mia = r => presa(r) && r.assegnata.id === state.loggedUser.id;
 
@@ -28,6 +28,17 @@ const giornoPulizia = r => {
   const g = new Date(r.gestita_il);
   g.setDate(g.getDate() + GIORNI_RICHIESTE_CHIUSE);
   return g > new Date() ? g.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : 'a breve';
+};
+
+// Le note, una per riga: le scrive così api/richieste.js. Le più vecchie sono senza nome e data.
+// mia: chi l'ha scritta può toglierla, tranne quelle che scrive il server sulla tessera
+const noteDi = r => (r.note_direttivo || '').split('\n').filter(Boolean).map(riga => {
+  const [, giorno, ora, chi, testo] = riga.match(/^(\d\d\/\d\d)\/\d{4}, (\d\d:\d\d) (.+?): (.*)$/) || [];
+  return chi ? { riga, testo, chi, quando: giorno + ' alle ' + ora, mia: chi === nomeDi(state.loggedUser) && !/^Tessera (creata|rinnovata)/.test(testo) } : { riga, testo: riga };
+});
+const ultimaNota = r => {
+  const n = noteDi(r).pop();
+  return n ? '<small>Nota' + (n.chi ? ' di ' + escapeHtml(n.chi.split(' ')[0]) : '') + ': ' + escapeHtml(n.testo) + '</small>' : '';
 };
 
 const chiusaDa = r => r.stato === 'nuova' || !(r.gestita_da || '').trim() ? ''
@@ -97,7 +108,7 @@ async function caricaRichieste() {
 
     container.innerHTML = '<div class="lista-piena">' + state.richiesteCache.map(r => `
       <button class="persona" data-apri="${escapeHtml(r.id)}">
-        <span class="riga-testo"><b>${escapeHtml(r.nome + ' ' + r.cognome)}</b><small>${escapeHtml((SPORT[r.sport] || SPORT.both) + ', ' + quando(r))}</small>${r.messaggio ? '<small>' + escapeHtml(r.messaggio) + '</small>' : ''}${presa(r) ? '<small class="chi">' + (mia(r) ? 'Te ne occupi tu' : 'Se ne occupa ' + escapeHtml(nomeDi(r.assegnata))) + '</small>' : ''}</span>
+        <span class="riga-testo"><b>${escapeHtml(r.nome + ' ' + r.cognome)}</b><small>${escapeHtml((SPORT[r.sport] || SPORT.both) + ', ' + quando(r))}</small>${r.messaggio ? '<small>' + escapeHtml(r.messaggio) + '</small>' : ''}${ultimaNota(r)}${presa(r) ? '<small class="chi">' + (mia(r) ? 'Te ne occupi tu' : 'Se ne occupa ' + escapeHtml(nomeDi(r.assegnata))) + '</small>' : ''}</span>
         ${etichetta(r)}
       </button>`).join('') + '</div>';
     container.querySelectorAll('[data-apri]').forEach(riga => riga.addEventListener('click', () => apriDettaglioRichiesta(riga.dataset.apri)));
@@ -111,6 +122,7 @@ function apriDettaglioRichiesta(id, ferma) {
   if (!r) return;
   const telPulito = String(r.telefono || '').replace(/[^\d+]/g, '');
   const altri = direttivo.filter(p => p.id !== state.loggedUser.id && !(presa(r) && p.id === r.assegnata.id));
+  const note = noteDi(r);
 
   const box = document.createElement('div');
   box.id = 'richiesta-dettaglio';
@@ -133,7 +145,10 @@ function apriDettaglioRichiesta(id, ferma) {
         ${telPulito ? `<a class="riga" href="tel:${escapeHtml(telPulito)}" style="color:inherit;text-decoration:none;">${ico('telefono')}<span class="riga-testo"><b>Chiama</b><small>${escapeHtml(r.telefono)}</small></span></a>
         <button class="riga" id="rd-contatta">${ico('copia')}<span class="riga-testo"><b>Copia il numero</b></span></button>` : '<div class="riga">Nessun numero di telefono</div>'}
       </div>
-      ${r.note_direttivo ? '<p class="nota">' + escapeHtml(r.note_direttivo) + '</p>' : ''}
+      <div class="gruppo">
+        ${note.map((n, i) => `<div class="riga"><span class="riga-testo nota-scritta">${escapeHtml(n.testo)}${n.chi ? '<small>' + escapeHtml(n.chi) + ', ' + n.quando + '</small>' : ''}</span>${n.mia ? `<button class="tondo" data-togli="${i}" aria-label="Togli la nota">${ico('x')}</button>` : ''}</div>`).join('')}
+        <div class="riga">${ico('scrivi')}<textarea id="rd-nota" rows="1" maxlength="300" placeholder="Nota per il direttivo" aria-label="Nota per il direttivo"></textarea><button class="pillola" id="rd-aggiungi">Aggiungi</button></div>
+      </div>
       ${chiusaDa(r) ? '<p class="nota">' + escapeHtml(chiusaDa(r)) + '</p>' : ''}
       ${giornoPulizia(r) ? '<p class="nota">Cancellazione automatica: ' + giornoPulizia(r) + '</p>' : ''}
     </div>
@@ -150,8 +165,19 @@ function apriDettaglioRichiesta(id, ferma) {
   const al = (idBtn, fn) => { const b = document.getElementById(idBtn); if (b) b.addEventListener('click', () => fn(b)); };
   al('rd-contatta', async () => showToast(await copiaTesto(telPulito) ? 'Numero copiato' : 'Copia non riuscita'));
 
-  // Dopo un cambio la scheda si riapre sul posto con i dati appena riletti dal server
-  const riapri = () => { if (box.isConnected) { chiudi(); apriDettaglioRichiesta(id, true); } };
+  // Dopo un cambio la scheda si riapre sul posto con i dati appena riletti dal server: resta dov'era,
+  // con la nota che si stava scrivendo
+  const campo = document.getElementById('rd-nota');
+  const riapri = () => {
+    if (!box.isConnected) return;
+    const su = box.querySelector('.rd-body').scrollTop, bozza = campo.value;
+    chiudi();
+    apriDettaglioRichiesta(id, true);
+    const nuova = document.getElementById('richiesta-dettaglio');
+    if (!nuova) return;
+    nuova.querySelector('.rd-body').scrollTop = su;
+    document.getElementById('rd-nota').value = bozza;
+  };
   const passa = async (campo, a, detto) => {
     campo.disabled = true;
     const data = await azioneRichiesta(id, 'assegna', { a, da: presa(r) ? r.assegnata.id : null }, detto);
@@ -168,12 +194,32 @@ function apriDettaglioRichiesta(id, ferma) {
     if (data && data.avvisato === false) conferma({ titolo: 'Affidata a ' + nome, testo: 'Non ha gli avvisi accesi sul telefono: diglielo tu.', si: 'Ho capito', no: '' });
   });
 
+  al('rd-aggiungi', async b => {
+    const testo = campo.value.trim();
+    if (!testo) return campo.focus();
+    b.disabled = true;
+    if (!await azioneRichiesta(id, 'nota', { testo }, 'Nota aggiunta')) { b.disabled = false; return; }
+    campo.value = '';
+    riapri();
+  });
+  // Una nota scritta e non ancora aggiunta non si perde quando si chiude la richiesta
+  const salvaBozza = async () => {
+    const testo = campo.value.trim();
+    if (testo) { await manda(id, 'nota', { testo }); campo.value = ''; }
+  };
+  box.querySelectorAll('[data-togli]').forEach(b => b.addEventListener('click', async () => {
+    const n = note[b.dataset.togli];
+    if (!await conferma({ titolo: 'Togliere la nota?', testo: n.testo, si: 'Togli', pericolo: true })) return;
+    if (await azioneRichiesta(id, 'nota', { togli: n.riga }, 'Nota tolta')) riapri();
+  }));
+
   // Chi è già tesserato si rinnova, per non farne un doppione; gli altri si creano con i dati della richiesta.
   // In tutti e due i casi il server segna la richiesta come lavorata, con una nota
   al('rd-tessera', async b => {
     b.disabled = true;
     const chiama = (azione, altro) => manda(id, azione, altro);
     try {
+      await salvaBozza();
       const { gia } = await chiama('tesserato');
       const tessere = await import('./admin-users.js');
       if (!box.isConnected) return; // intanto è tornato all'elenco
@@ -186,6 +232,7 @@ function apriDettaglioRichiesta(id, ferma) {
     if (!await conferma({ titolo, testo: r.nome + ' ' + r.cognome + avviso, si, pericolo })) return;
     b.disabled = true;
     // Se il salvataggio non riesce la scheda resta aperta: chiudendola sembrerebbe tutto a posto
+    try { if (azione !== 'elimina') await salvaBozza(); } catch (e) { showToast(problema(e)); b.disabled = false; return; }
     if (await azioneRichiesta(id, azione, null, azione === 'elimina' ? 'Richiesta eliminata' : 'Richiesta aggiornata')) chiudi(); else b.disabled = false;
   };
   al('rd-respingi', segna('respinta', 'Respingere la richiesta?', 'Respingi', true));
@@ -229,7 +276,7 @@ function stampaRichieste() {
       <strong>${i + 1}. ${escapeHtml(r.nome + ' ' + r.cognome)} — ${escapeHtml(r.telefono)}</strong>
       <div class="dett">📅 ${data} · Sport: ${sportLbl}</div>
       ${r.messaggio ? '<div class="dett">💬 ' + escapeHtml(r.messaggio) + '</div>' : ''}
-      ${r.note_direttivo ? '<div class="dett">📝 Nota: ' + escapeHtml(r.note_direttivo) + '</div>' : ''}
+      ${r.note_direttivo ? '<div class="dett">📝 ' + escapeHtml(r.note_direttivo).replace(/\n/g, '<br>📝 ') + '</div>' : ''}
       ${presa(r) ? '<div class="dett">👤 Se ne occupa ' + escapeHtml(nomeDi(r.assegnata)) + '</div>' : ''}
     </div>`;
   });
@@ -248,7 +295,7 @@ function esportaCSVRichieste() {
     r.sport || '',
     (r.messaggio || '').replace(/[\r\n]+/g, ' '),
     r.stato || '',
-    (r.note_direttivo || '').replace(/[\r\n]+/g, ' '),
+    (r.note_direttivo || '').replace(/[\r\n]+/g, ' | '),
     presa(r) ? nomeDi(r.assegnata) : '',
     r.gestita_da || '',
     r.gestita_il ? new Date(r.gestita_il).toLocaleString('it-IT') : ''

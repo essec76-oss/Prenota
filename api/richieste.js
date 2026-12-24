@@ -4,8 +4,9 @@
 // GET  -> elenco richieste e chi può occuparsene (solo admin/direttivo autenticato)
 // POST -> azione: 'crea' (PUBBLICA, con limiti contro le raffiche)
 //         solo admin/direttivo:
-//                 'lavorata' | 'respinta' | 'archiviata' | 'nota' |
+//                 'lavorata' | 'respinta' | 'archiviata' |
 //                 'elimina' | 'riapri'
+//                 'nota'      { testo } la aggiunge, { togli } toglie una riga scritta da chi chiama
 //                 'assegna'   { a, da } chi se ne occupa: a null = nessuno, da = chi risultava prima
 //                 'tesserato' dice se chi ha scritto ha già una tessera
 //                 'tessera'   { nome, cognome, sport, data_inizio, scadenza } la crea
@@ -109,6 +110,9 @@ async function listaRichieste(req, res) {
   return res.status(200).json({ success: true, richieste, direttivo, chiuso_fino });
 }
 
+// Da un'app rimasta aperta durante un aggiornamento arrivano dati incompleti
+const APP_VECCHIA = 'È uscita una versione nuova dell\'app: chiudila e riaprila.';
+
 // ---------- CHI SE NE OCCUPA ----------
 // Admin e direttivo che riescono a entrare: solo a loro si può affidare una richiesta
 async function direttivoAttivo() {
@@ -119,7 +123,7 @@ async function direttivoAttivo() {
 
 // Si scrive solo se risulta ancora com'era sul telefono di chi tocca: in due non la prendono insieme
 async function assegna(res, { id, a, da }, richiedente) {
-  if (a === undefined) return res.status(400).json({ error: 'È uscita una versione nuova dell\'app: chiudila e riaprila.' });
+  if (a === undefined) return res.status(400).json({ error: APP_VECCHIA });
   const persona = a ? (await direttivoAttivo()).find(p => p.id === Number(a)) : null;
   if (a && !persona) return res.status(400).json({ error: 'Questa persona non può occuparsi delle richieste.' });
 
@@ -143,7 +147,7 @@ async function assegna(res, { id, a, da }, richiedente) {
 // dell'admin (api/create-user.js e api/update-user.js): permessi, modifiche, eliminazione
 async function tessera(res, corpo, richiedente) {
   const { id, azione, data_inizio, scadenza } = corpo;
-  const [richiesta] = await db('richieste_direttivo?select=id,nome,cognome,note_direttivo&stato=neq.respinta&id=eq.' + encodeURIComponent(id));
+  const [richiesta] = await db('richieste_direttivo?select=id,nome,cognome&stato=neq.respinta&id=eq.' + encodeURIComponent(id));
   if (!richiesta) return res.status(409).json({ error: 'Questa richiesta è stata respinta o eliminata.' });
 
   if (azione === 'tessera') {
@@ -171,23 +175,58 @@ async function tessera(res, corpo, richiedente) {
   return res.status(200).json({ success: true });
 }
 
-// Passa tra le lavorate, con scritto che cosa si è fatto e quando
-function segnaFatta(richiesta, richiedente, fatto) {
-  const oggi = new Date().toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
-  return db('richieste_direttivo?id=eq.' + richiesta.id, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({
-      stato: 'lavorata', ...firma(richiedente),
-      note_direttivo: [richiesta.note_direttivo, fatto + ' (' + oggi + ')'].filter(Boolean).join('. ').slice(0, 1000)
-    })
+// Passa tra le lavorate, con una nota su che cosa si è fatto
+const segnaFatta = (richiesta, richiedente, fatto) =>
+  cambiaNote(richiesta.id, righe => [...righe, rigaNota(richiedente, fatto)], { stato: 'lavorata', ...firma(richiedente) });
+
+const nomeDi = p => ((p.nome || '') + ' ' + (p.cognome || '')).replace(/\s+/g, ' ').trim();
+const firma = richiedente => ({ gestita_da: nomeDi(richiedente), gestita_il: new Date().toISOString() });
+
+// ---------- NOTE ----------
+// Una per riga: «24/12/2026, 19:20 Gavino Primo: non risponde». Le legge così anche js/admin-richieste.js.
+// Si aggiungono e basta: ognuno può togliere le sue, tranne quelle scritte dal server sulla tessera
+const NOTA = /^\d\d\/\d\d\/\d{4}, \d\d:\d\d (.+?): (.*)$/;
+const rigaNota = (chi, testo) => new Date().toLocaleString('it-IT', {
+  timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+}) + ' ' + nomeDi(chi) + ': ' + testo;
+
+async function nota(res, { id, testo, togli }, richiedente) {
+  if (testo === undefined && togli === undefined) return res.status(400).json({ error: APP_VECCHIA });
+  const nuova = [...String(testo || '').replace(/\s+/g, ' ').trim()].slice(0, 300).join('');
+  if (!nuova && !togli) return res.status(400).json({ error: 'Scrivi la nota.' });
+  const [, chi, scritto] = String(togli || '').match(NOTA) || [];
+  if (togli && (chi !== nomeDi(richiedente) || /^Tessera (creata|rinnovata)/.test(scritto))) {
+    return res.status(403).json({ error: 'Puoi togliere solo le note che hai scritto tu.' });
+  }
+
+  let troppe = false;
+  const riuscita = await cambiaNote(id, righe => {
+    if (togli) return righe.filter(riga => riga !== togli);
+    troppe = righe.join('').length + nuova.length > 2000;
+    return troppe ? righe : [...righe, rigaNota(richiedente, nuova)];
   });
+  if (!riuscita) return res.status(409).json({ error: 'Questa richiesta è stata eliminata.' });
+  if (troppe) return res.status(409).json({ error: 'Su questa richiesta ci sono già troppe note.' });
+  return res.status(200).json({ success: true });
 }
 
-const firma = richiedente => ({
-  gestita_da: (richiedente.nome || '') + ' ' + (richiedente.cognome || ''),
-  gestita_il: new Date().toISOString()
-});
+// Parte sempre dalle note di adesso: se intanto ne arriva un'altra riprova, così non se ne perde nessuna.
+// cambia: riceve le righe e risponde con quelle da salvare. Risponde false se la richiesta non c'è più
+async function cambiaNote(id, cambia, altro) {
+  const dove = 'richieste_direttivo?select=id,note_direttivo&id=eq.' + encodeURIComponent(id);
+  for (let volta = 0; volta < 8; volta++) {
+    const [r] = await db(dove);
+    if (!r) return false;
+    const prima = r.note_direttivo;
+    const cambiate = await db(dove + '&note_direttivo=' + (prima === null ? 'is.null' : 'eq.' + encodeURIComponent(prima)), {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ ...altro, note_direttivo: cambia((prima || '').split('\n').filter(Boolean)).join('\n') || null })
+    });
+    if (cambiate.length) return true;
+  }
+  throw new Error('troppe modifiche insieme, riprova');
+}
 
 // ---------- AVVISO AD ADMIN E DIRETTIVO ----------
 // Niente nome né numero: sul telefono si legge anche a schermo bloccato
@@ -307,7 +346,7 @@ async function creaRichiesta(req, res) {
 
 // ---------- POST: azioni admin ----------
 async function azioneAdmin(req, res, richiedente) {
-  const { id, azione, note_direttivo } = req.body || {};
+  const { id, azione } = req.body || {};
   if (azione === 'riapri') {
     await azzeraTentativi(TUTTE, CONTATORE);
     return res.status(200).json({ success: true });
@@ -319,25 +358,13 @@ async function azioneAdmin(req, res, richiedente) {
   if (azione === 'assegna') return await assegna(res, req.body, richiedente);
   if (['tesserato', 'tessera', 'rinnova'].includes(azione)) return await tessera(res, req.body, richiedente);
 
-  const payload = firma(richiedente);
-  if (azione === 'lavorata')   payload.stato = 'lavorata';
-  if (azione === 'respinta')   payload.stato = 'respinta';
-  if (azione === 'archiviata') payload.stato = 'archiviata';
-  if (azione === 'nota' || (azione === 'lavorata' && note_direttivo)) {
-    payload.note_direttivo = note_direttivo ? String(note_direttivo).slice(0, 1000) : null;
-  }
+  if (azione === 'nota') return await nota(res, req.body, richiedente);
 
-  const upd = await fetch(SUPABASE_URL + '/rest/v1/richieste_direttivo?id=eq.' + encodeURIComponent(id), {
+  await db('richieste_direttivo?id=eq.' + encodeURIComponent(id), {
     method: 'PATCH',
-    headers: {
-      apikey: SERVICE_ROLE_KEY,
-      Authorization: 'Bearer ' + SERVICE_ROLE_KEY,
-      'Content-Type': 'application/json',
-      Prefer: 'return=minimal'
-    },
-    body: JSON.stringify(payload)
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ stato: azione, ...firma(richiedente) })
   });
-  if (!upd.ok) return res.status(500).json({ error: 'Errore aggiornamento richiesta.' });
   return res.status(200).json({ success: true });
 }
 
