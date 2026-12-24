@@ -294,6 +294,7 @@ export function setupAdminToggle() {
   el('admin-toggle').checked = state.adminMode = false;
   contaRichieste(0);
   segnalaModuloChiuso(null);
+  el('avvisi-spenti').hidden = true;
   if (!vedeRichieste) return;
 
   mostraStato2FA();

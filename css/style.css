@@ -203,6 +203,7 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(var(--barra) + var(--s
 @keyframes attesa{to{opacity:.45;}}
 .invito{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding:12px 6px 12px 12px;border-radius:18px;background:var(--carta);}
 .invito img{border-radius:11px;}
+.invito>.i{margin:0 2px 0 6px;color:var(--campo);}
 .invito-testo{flex:1;min-width:0;font-size:14px;line-height:1.3;color:var(--testo-2);}
 .invito-testo b{display:block;font-size:16px;font-weight:650;color:var(--testo);}
 .invito .tondo{width:36px;}

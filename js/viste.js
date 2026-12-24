@@ -52,7 +52,7 @@ export function setupViste() {
 
 // ---------- INSTALLAZIONE ----------
 let invito = null; // richiesta di installazione offerta da Chrome
-const installata = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const installata = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 export const iPhone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 function aggiornaInstalla() {
