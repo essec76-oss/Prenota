@@ -125,6 +125,7 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(var(--barra) + var(--s
 .tondo .i{width:20px;height:20px;}
 .tondo:active,.pillola:active{background:var(--premuto);}
 .tondo:disabled{opacity:.3;}
+.pillola:disabled{opacity:.5;}
 .btn-confirm,.btn-cancel,.clean-btn,.btn-invia{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:15px;font-size:16px;font-weight:650;transition:background-color .15s,transform .1s;}
 .btn-confirm,.btn-invia{background:var(--campo);color:#fff;}
 .btn-confirm:active,.btn-invia:active{background:var(--campo-scuro);transform:scale(.985);}
@@ -142,6 +143,8 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(var(--barra) + var(--s
 .riga+.riga{box-shadow:inset 0 1px 0 var(--filo);}
 .riga>.i:first-child,.regole .i{color:var(--campo);}
 .riga:active{background:var(--premuto);}
+div.riga{cursor:auto;}
+div.riga:active{background:none;}
 .riga-testo{flex:1;min-width:0;}
 .riga-testo b{display:block;font-weight:600;line-height:1.3;}
 .riga-testo small{display:block;font-size:14px;line-height:1.35;color:var(--testo-2);}
@@ -250,7 +253,7 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .name-field label{display:block;margin:0 2px 6px;font-size:14.5px;font-weight:550;color:var(--testo-2);}
 .name-field input,.name-field select,.name-field textarea,.cerca input,#richieste-filtro{width:100%;min-height:52px;padding:10px 16px;border:2px solid transparent;border-radius:14px;background:var(--campo-testo);font-size:17px;outline:0;transition:border-color .15s,background-color .15s;}
 .name-field textarea{min-height:92px;resize:vertical;}
-.name-field select,#richieste-filtro{appearance:none;-webkit-appearance:none;padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%235F636B'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px;background-position:right 16px center;}
+.name-field select,#richieste-filtro,#rd-affida{appearance:none;-webkit-appearance:none;padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%235F636B'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px;background-position:right 16px center;}
 .name-field input:focus,.name-field select:focus,.name-field textarea:focus,.cerca input:focus,#richieste-filtro:focus{border-color:var(--campo);background-color:var(--carta);}
 .name-field input[readonly]{color:var(--testo-2);}
 .name-field input[aria-invalid=true]{border-color:var(--pericolo);}
@@ -393,8 +396,11 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .persona:active{background:var(--premuto);}
 .persona .riga-testo small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .persona .pillola{flex:none;display:grid;place-items:center;}
+.persona .riga-testo .chi{color:var(--testo);font-weight:600;}
 .stato{flex:none;padding:3px 10px;border-radius:12px;font-size:14px;font-weight:650;background:var(--campo-testo);color:var(--testo-2);}
 .stato.nuova{background:var(--palla);color:var(--testo);}
+.stato.mia{background:var(--campo);color:#fff;}
+.stato.presa{background:var(--filo);}
 .stato.lavorata{background:var(--ok-chiaro);color:var(--ok);}
 .stato.respinta,.u-scaduta{color:var(--pericolo);}
 .stato.respinta{background:var(--pericolo-chiaro);}
@@ -456,6 +462,8 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .rd-actions{display:flex;flex-wrap:wrap;gap:10px;padding:12px max(16px,calc(50% - 324px)) calc(16px + var(--sotto));background:var(--carta);}
 .rd-actions>*{flex:1;}
 .rd-actions .btn-confirm{flex:1.8;}
+#rd-affida{max-width:46%;height:38px;padding:0 32px 0 14px;border:0;border-radius:19px;background-color:var(--campo-testo);background-size:14px;background-position:right 12px center;font-size:16px;font-weight:600;text-overflow:ellipsis;}
+#rd-affida:disabled{opacity:.5;}
 #rd-tessera{flex:1 0 100%;}
 #rd-tessera.btn-cancel,#rd-tessera~.btn-confirm:enabled{background:var(--campo-chiaro);color:var(--campo);}
 

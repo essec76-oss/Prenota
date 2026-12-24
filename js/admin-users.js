@@ -172,7 +172,7 @@ function interruttore(id, titolo, testo, acceso, fermo) {
 
 // Un permesso che il database non ha detto non si mostra, così salvando non si cambia per sbaglio
 function campiPermessi(v) {
-  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Vede le richieste e può prenotare anche i tornei', v.is_direttivo) : '')
+  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Lavora le richieste, crea le tessere e può prenotare i tornei', v.is_direttivo) : '')
     + (typeof v.attivo === 'boolean' ? interruttore('f-attivo', 'Account attivo', v.is_admin ? 'Un admin non si può disattivare dall\'app'
       : 'Se lo spegni non entra e non prenota. Le prenotazioni già fatte restano', v.attivo, v.is_admin) : '');
   return righe && '<div class="permessi">' + righe + '</div>';
@@ -260,11 +260,18 @@ function renderCreateForm(tipo) {
 
   collegaAnteprimaLivello();
   document.getElementById('f-annulla').addEventListener('click', () => switchTab('tesserato'));
-  document.getElementById('f-salva').addEventListener('click', async () => { if (await salvaCreazione()) switchTab(TIPO); });
+  document.getElementById('f-salva').addEventListener('click', async () => { if (await salvaCreazione(creaDaAdmin)) switchTab(TIPO); });
 }
 
-// Risponde true se il tesserato è stato creato. telefono: di chi arriva da una richiesta, per mandargli il codice
-async function salvaCreazione(telefono) {
+async function creaDaAdmin(v) {
+  const { ok, data } = await adminCreateUser(v, token());
+  if (!ok || !data.success) throw new Error(data.error || 'Creazione fallita');
+  return data;
+}
+
+// Risponde true se il tesserato è stato creato. crea: la chiamata al server, che risponde con codice e livello.
+// telefono: di chi arriva da una richiesta, per mandargli il codice
+async function salvaCreazione(crea, telefono) {
   const v = leggiCampi(TIPO);
   if (!v.nome || !v.cognome) return mostraErrore('Nome e cognome sono obbligatori.');
   if (!v.data_inizio || !v.scadenza) return mostraErrore('Inizio e scadenza della tessera sono obbligatori.');
@@ -272,19 +279,18 @@ async function salvaCreazione(telefono) {
   const btn = document.getElementById('f-salva');
   btn.disabled = true; // un doppio tocco creerebbe due tessere
   try {
-    const { ok, data } = await adminCreateUser(v, token());
-    if (!ok || !data.success) throw new Error(data.error || 'Creazione fallita');
+    const { codice, livello } = await crea(v);
     const wa = numeroWhatsApp(telefono);
     const messaggio = 'Ciao ' + v.nome + ', la tua tessera del Tennis Club Nulvi è pronta.\nApri ' + LINK_APP + ' ed entra con questo codice: '
-      + data.codice + '\nAl primo accesso scegli un PIN di 6 cifre.';
+      + codice + '\nAl primo accesso scegli un PIN di 6 cifre.';
     const copia = await conferma({
       titolo: v.nome + ' ' + v.cognome + ' è tesserato',
-      testo: (data.livello ? 'Livello ' + data.livello + '. ' : '') + 'Questo è il codice per entrare: mandaglielo, al primo accesso sceglierà il PIN.',
-      extra: '<span class="codice-grande" style="font-size:21px;letter-spacing:.02em;">' + escapeHtml(data.codice) + '</span>'
+      testo: (livello ? 'Livello ' + livello + '. ' : '') + 'Questo è il codice per entrare: mandaglielo, al primo accesso sceglierà il PIN.',
+      extra: '<span class="codice-grande" style="font-size:21px;letter-spacing:.02em;">' + escapeHtml(codice) + '</span>'
         + (wa ? '<a class="btn-confirm" id="manda-whatsapp" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(messaggio) + '">Manda su WhatsApp</a>' : ''),
       si: 'Copia il codice', no: 'Chiudi'
     });
-    if (copia) showToast(await copiaTesto(data.codice) ? 'Codice copiato' : 'Copia non riuscita');
+    if (copia) showToast(await copiaTesto(codice) ? 'Codice copiato' : 'Copia non riuscita');
     return true;
   } catch (err) {
     btn.disabled = false;
@@ -292,40 +298,38 @@ async function salvaCreazione(telefono) {
   }
 }
 
-// ---------- Da una richiesta di contatto ----------
-const soloLettere = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
-
-// Chi è già tesserato si rinnova, per non farne un doppione; gli altri si creano con i dati già scritti.
-// Risponde con la nota da lasciare sulla richiesta, o null se non si è fatto niente
-export async function tesseraDa(richiesta) {
-  const persone = await loadAdminUsers(token());
-  const chi = [soloLettere(richiesta.nome + ' ' + richiesta.cognome), soloLettere(richiesta.cognome + ' ' + richiesta.nome)];
-  const gia = persone.find(u => chi.includes(soloLettere(u.nome + ' ' + u.cognome)));
-  if (gia) return rinnovoDa(gia);
-
+// ---------- Da una richiesta di contatto (anche il direttivo) ----------
+// chiama: le azioni di api/richieste.js su quella richiesta. I permessi non si danno da qui, quindi non si mostrano
+export function tesseraDa(richiesta, chiama) {
   return new Promise(fine => {
+    const chiudi = () => { closeModal(); fine(); };
     apriFinestra(`
       <h2>Nuova tessera</h2>
       <p class="meta">I dati arrivano dalla richiesta: controllali prima di creare.</p>
-      ${campiForm({ ...datiNuovo(), nome: String(richiesta.nome || '').trim(), cognome: String(richiesta.cognome || '').trim(), sport: richiesta.sport })}${tastiNuovo}
-    `, { annulla: () => { closeModal(); fine(null); } });
+      ${campiForm({ ...datiNuovo(), is_direttivo: undefined, nome: String(richiesta.nome || '').trim(), cognome: String(richiesta.cognome || '').trim(), sport: richiesta.sport })}${tastiNuovo}
+    `, { annulla: chiudi });
     collegaAnteprimaLivello();
-    document.getElementById('f-annulla').addEventListener('click', () => { closeModal(); fine(null); });
+    document.getElementById('f-annulla').addEventListener('click', chiudi);
     document.getElementById('f-salva').addEventListener('click', async () => {
-      if (await salvaCreazione(richiesta.telefono)) { closeModal(); fine('Tessera creata'); }
+      if (await salvaCreazione(v => chiama('tessera', v), richiesta.telefono)) chiudi();
     });
   });
 }
 
-async function rinnovoDa(u) {
+// Chi ha scritto è già tesserato: si propone il rinnovo. Risponde con la nuova scadenza, se è stato rinnovato
+export async function rinnovoDa(u, chiama) {
   const nome = u.nome + ' ' + u.cognome;
   const info = (titolo, testo) => conferma({ titolo, testo, si: 'Ho capito', no: '' }).then(() => null);
-  if (u.attivo === false) return info(nome + ' è già tesserato, ma non attivo', 'Per farlo rientrare apri Gestione, Tesserati, Modifica e riaccendi «Account attivo».');
+  if (u.attivo === false) return info(nome + ' è già tesserato, ma non attivo', state.loggedUser.is_admin
+    ? 'Per farlo rientrare apri Gestione, Tesserati, Modifica e riaccendi «Account attivo».' : 'Per farlo rientrare serve l\'admin.');
   if (!u.scadenza || u.scadenza >= periodoRinnovo().scadenza) {
     return info(nome + ' è già tesserato', u.scadenza ? 'La tessera è valida fino al ' + fmtData(u.scadenza) + '.' : 'La sua tessera non scade.');
   }
-  const scadenza = await rinnova(u, { titolo: nome + ' è già tesserato', prima: 'La tessera ' + (u.scadenza < oggiRoma() ? 'è scaduta il ' : 'scade il ') + fmtData(u.scadenza) + '. Rinnovo: dal ' });
-  return scadenza ? 'Tessera rinnovata fino al ' + fmtData(scadenza) : null;
+  return rinnova({
+    titolo: nome + ' è già tesserato',
+    prima: 'La tessera ' + (u.scadenza < oggiRoma() ? 'è scaduta il ' : 'scade il ') + fmtData(u.scadenza) + '. Rinnovo: dal ',
+    salva: date => chiama('rinnova', date)
+  });
 }
 
 // ---------- Modifica ----------
@@ -373,25 +377,24 @@ async function salvaModifica(id) {
 async function handleRinnovo(id) {
   const u = currentUsers.find(x => String(x.id) === String(id));
   if (!u) return showToast('Utente non trovato');
-  if (await rinnova(u, { titolo: `Rinnovare la tessera di ${u.nome} ${u.cognome}?`, prima: 'Dal ' })) caricaEmostra();
+  const salva = async date => {
+    const { ok, data } = await adminUpdateUser({ id: u.id, tipo: TIPO, nome: u.nome, cognome: u.cognome, sport: sportValue(u), ...date }, token());
+    if (!ok || !data.success) throw new Error(data.error || 'Rinnovo fallito');
+  };
+  if (await rinnova({ titolo: `Rinnovare la tessera di ${u.nome} ${u.cognome}?`, prima: 'Dal ', salva })) caricaEmostra();
 }
 
-// Risponde con la nuova scadenza, se il rinnovo è riuscito
-async function rinnova(u, { titolo, prima }) {
+// Chiede conferma e salva. Risponde con la nuova scadenza, se il rinnovo è riuscito
+async function rinnova({ titolo, prima, salva }) {
   const { data_inizio, scadenza } = periodoRinnovo();
   const livello = await anteprimaLivello(data_inizio, scadenza, token());
   if (!await conferma({ titolo, testo: `${prima}${fmtData(data_inizio)} al ${fmtData(scadenza)}${livello ? `, livello ${livello}` : ''}.`, si: 'Rinnova' })) return;
   try {
-    const { ok, data } = await adminUpdateUser({
-      id: u.id, tipo: TIPO,
-      nome: u.nome, cognome: u.cognome, sport: sportValue(u),
-      data_inizio, scadenza
-    }, token());
-    if (!ok || !data.success) throw new Error(data.error || 'Rinnovo fallito');
+    await salva({ data_inizio, scadenza });
     showToast('Tessera rinnovata fino al ' + fmtData(scadenza));
     return scadenza;
   } catch (err) {
-    showToast(err.message);
+    showToast(err instanceof TypeError ? 'Connessione assente. Riprova.' : err.message);
   }
 }
 

@@ -348,7 +348,7 @@ function mostraStato2FA() {
 }
 
 // Se la modalità amministratore è spenta la accende da sola, poi apre quello che si è toccato
-export function conAdmin(apri) { if (state.adminMode) apri(); else attivaAdmin(apri); }
+function conAdmin(apri) { if (state.adminMode) apri(); else attivaAdmin(apri); }
 
 function attivaAdmin(poi) {
   const accendi = () => {

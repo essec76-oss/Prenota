@@ -1,15 +1,22 @@
 // ============================================================
 // API Route Vercel — Richieste di contatto con il direttivo
 // ============================================================
-// GET  -> elenco richieste (solo admin/direttivo autenticato)
+// GET  -> elenco richieste e chi può occuparsene (solo admin/direttivo autenticato)
 // POST -> azione: 'crea' (PUBBLICA, con limiti contro le raffiche)
+//         solo admin/direttivo:
 //                 'lavorata' | 'respinta' | 'archiviata' | 'nota' |
-//                 'elimina' | 'riapri' (admin/direttivo)
+//                 'elimina' | 'riapri'
+//                 'assegna'   { a, da } chi se ne occupa: a null = nessuno, da = chi risultava prima
+//                 'tesserato' dice se chi ha scritto ha già una tessera
+//                 'tessera'   { nome, cognome, sport, data_inizio, scadenza } la crea
+//                 'rinnova'   { data_inizio, scadenza }
 // ============================================================
 
 const { waitUntil } = require('@vercel/functions');
 const { limiteTentativi, azzeraTentativi } = require('../lib/admin-check.js');
-const { avvisaTutti } = require('../lib/notifiche.js');
+const { avvisa } = require('../lib/notifiche.js');
+const { db } = require('../lib/db.js');
+const { erroreDate, erroreTessera, creaTesserato, rinnovaTesserato, giaTesserato } = require('../lib/tessere.js');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -91,21 +98,96 @@ async function verificaDirettivoOAdmin(req) {
 // ---------- GET: elenco richieste ----------
 async function listaRichieste(req, res) {
   const stato = (req.query && req.query.stato) ? req.query.stato : null;
-  let url = SUPABASE_URL + '/rest/v1/richieste_direttivo'
-    + '?select=id,created_at,nome,cognome,telefono,sport,messaggio,privacy_ok,codice_ospite_originale,stato,note_direttivo,gestita_da,gestita_il'
-    + '&order=created_at.desc';
-  if (stato) url += '&stato=eq.' + encodeURIComponent(stato);
-
-  const r = await fetch(url, {
-    headers: {
-      apikey: SERVICE_ROLE_KEY,
-      Authorization: 'Bearer ' + SERVICE_ROLE_KEY
-    }
-  });
-  if (!r.ok) return res.status(500).json({ error: 'Errore caricamento richieste.' });
-  const data = await r.json();
-  return res.status(200).json({ success: true, richieste: data, chiuso_fino: await chiusoFino() });
+  const [richieste, direttivo, chiuso_fino] = await Promise.all([
+    db('richieste_direttivo'
+      + '?select=id,created_at,nome,cognome,telefono,sport,messaggio,privacy_ok,codice_ospite_originale,stato,note_direttivo,gestita_da,gestita_il'
+      + ',assegnata:Tesserati(id,nome,cognome)' // tramite destinatario_id
+      + '&order=created_at.desc' + (stato ? '&stato=eq.' + encodeURIComponent(stato) : '')),
+    direttivoAttivo().catch(() => []), // senza, le richieste si vedono lo stesso
+    chiusoFino()
+  ]);
+  return res.status(200).json({ success: true, richieste, direttivo, chiuso_fino });
 }
+
+// ---------- CHI SE NE OCCUPA ----------
+// Admin e direttivo che riescono a entrare: solo a loro si può affidare una richiesta
+async function direttivoAttivo() {
+  const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  const persone = await db('Tesserati?select=id,nome,cognome,scadenza&attivo=not.is.false&or=(is_direttivo.is.true,is_admin.is.true)&order=nome,cognome');
+  return persone.filter(p => !p.scadenza || p.scadenza >= oggi).map(({ id, nome, cognome }) => ({ id, nome, cognome }));
+}
+
+// Si scrive solo se risulta ancora com'era sul telefono di chi tocca: in due non la prendono insieme
+async function assegna(res, { id, a, da }, richiedente) {
+  if (a === undefined) return res.status(400).json({ error: 'È uscita una versione nuova dell\'app: chiudila e riaprila.' });
+  const persona = a ? (await direttivoAttivo()).find(p => p.id === Number(a)) : null;
+  if (a && !persona) return res.status(400).json({ error: 'Questa persona non può occuparsi delle richieste.' });
+
+  const cambiate = await db('richieste_direttivo?select=id&stato=eq.nuova&id=eq.' + encodeURIComponent(id)
+    + '&destinatario_id=' + (da ? 'eq.' + encodeURIComponent(da) : 'is.null'), {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ destinatario_id: persona && persona.id })
+  });
+  if (!cambiate.length) return res.status(409).json({ error: 'Intanto qualcun altro l\'ha cambiata: controlla chi se ne occupa.' });
+
+  // Chi se la prende da solo lo sa già
+  const avvisato = !persona || persona.id === richiedente.id ? null : (await avvisa({
+    tag: 'richiesta-' + id, titolo: 'Una richiesta per te', testo: 'Te l\'ha affidata ' + richiedente.nome + '. Tocca per aprirla.'
+  }, persona.id).catch(() => 0)) > 0;
+  return res.status(200).json({ success: true, avvisato });
+}
+
+// ---------- DALLA RICHIESTA ALLA TESSERA ----------
+// La crea o la rinnova anche il direttivo, per questo si parte sempre da una richiesta. Il resto è solo
+// dell'admin (api/create-user.js e api/update-user.js): permessi, modifiche, eliminazione
+async function tessera(res, corpo, richiedente) {
+  const { id, azione, data_inizio, scadenza } = corpo;
+  const [richiesta] = await db('richieste_direttivo?select=id,nome,cognome,note_direttivo&stato=neq.respinta&id=eq.' + encodeURIComponent(id));
+  if (!richiesta) return res.status(409).json({ error: 'Questa richiesta è stata respinta o eliminata.' });
+
+  if (azione === 'tessera') {
+    const errore = erroreTessera(corpo);
+    if (errore) return res.status(400).json({ error: errore });
+    if (await giaTesserato(corpo.nome, corpo.cognome)) {
+      return res.status(409).json({ error: 'C\'è già un tesserato con questo nome. Se è un\'altra persona, la crea l\'admin da Tesserati.' });
+    }
+    const creato = await creaTesserato({ ...corpo, is_direttivo: false });
+    // La tessera ormai c'è: anche se la richiesta non si aggiorna, il codice va mostrato
+    await segnaFatta(richiesta, richiedente, 'Tessera creata').catch(e => console.error('Richiesta non aggiornata —', e.message));
+    return res.status(201).json({ success: true, ...creato });
+  }
+
+  const gia = await giaTesserato(richiesta.nome, richiesta.cognome);
+  if (azione === 'tesserato') return res.status(200).json({ success: true, gia });
+
+  const errore = erroreDate(data_inizio, scadenza);
+  if (errore) return res.status(400).json({ error: errore });
+  if (!gia || gia.attivo === false || !gia.scadenza || scadenza <= gia.scadenza) {
+    return res.status(409).json({ error: 'Questa tessera non si può rinnovare: riapri la richiesta e controlla.' });
+  }
+  await rinnovaTesserato(gia.id, data_inizio, scadenza);
+  await segnaFatta(richiesta, richiedente, 'Tessera rinnovata fino al ' + scadenza.split('-').reverse().join('/'));
+  return res.status(200).json({ success: true });
+}
+
+// Passa tra le lavorate, con scritto che cosa si è fatto e quando
+function segnaFatta(richiesta, richiedente, fatto) {
+  const oggi = new Date().toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
+  return db('richieste_direttivo?id=eq.' + richiesta.id, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({
+      stato: 'lavorata', ...firma(richiedente),
+      note_direttivo: [richiesta.note_direttivo, fatto + ' (' + oggi + ')'].filter(Boolean).join('. ').slice(0, 1000)
+    })
+  });
+}
+
+const firma = richiedente => ({
+  gestita_da: (richiedente.nome || '') + ' ' + (richiedente.cognome || ''),
+  gestita_il: new Date().toISOString()
+});
 
 // ---------- AVVISO AD ADMIN E DIRETTIVO ----------
 // Niente nome né numero: sul telefono si legge anche a schermo bloccato
@@ -115,7 +197,7 @@ async function avvisaNuovaRichiesta() {
     fetch(SUPABASE_URL + '/rest/v1/richieste_direttivo?select=id&stato=eq.nuova', { headers: INTESTAZIONI })
   ]);
   const quante = r.ok ? (await r.json()).length : 0;
-  await avvisaTutti(chiuso
+  await avvisa(chiuso
     ? { tag: 'modulo', titolo: 'Modulo richieste chiuso', testo: 'Troppe richieste in un giorno. Se vuoi, puoi riaprirlo dal pannello.' }
     : { tag: 'richieste', titolo: 'Nuova richiesta di contatto', testo: quante > 1 ? 'Da lavorare ce ne sono ' + quante + '.' : 'Tocca per aprirla.' });
 }
@@ -230,15 +312,14 @@ async function azioneAdmin(req, res, richiedente) {
     await azzeraTentativi(TUTTE, CONTATORE);
     return res.status(200).json({ success: true });
   }
-  if (!id || !['lavorata', 'respinta', 'archiviata', 'nota', 'elimina'].includes(azione)) {
+  if (!id || !['lavorata', 'respinta', 'archiviata', 'nota', 'elimina', 'assegna', 'tesserato', 'tessera', 'rinnova'].includes(azione)) {
     return res.status(400).json({ error: 'Parametri non validi.' });
   }
   if (azione === 'elimina') return await eliminaRichiesta(res, id);
+  if (azione === 'assegna') return await assegna(res, req.body, richiedente);
+  if (['tesserato', 'tessera', 'rinnova'].includes(azione)) return await tessera(res, req.body, richiedente);
 
-  const payload = {
-    gestita_da: (richiedente.nome || '') + ' ' + (richiedente.cognome || ''),
-    gestita_il: new Date().toISOString()
-  };
+  const payload = firma(richiedente);
   if (azione === 'lavorata')   payload.stato = 'lavorata';
   if (azione === 'respinta')   payload.stato = 'respinta';
   if (azione === 'archiviata') payload.stato = 'archiviata';

@@ -377,14 +377,15 @@ export async function inviaRichiesta(payload) {
   return { ok: res.ok, data };
 }
 
-export async function aggiornaRichiesta(id, azione, accessToken, nota) {
+// altro: quello che serve all'azione, per esempio { a, da } per 'assegna' (l'elenco è in api/richieste.js)
+export async function aggiornaRichiesta(id, azione, accessToken, altro) {
   const res = await fetch('/api/richieste', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: 'Bearer ' + accessToken
     },
-    body: JSON.stringify({ id, azione, note_direttivo: nota || null })
+    body: JSON.stringify({ ...altro, id, azione })
   });
   let data;
   try { data = await res.json(); } catch (_) { data = {}; }
