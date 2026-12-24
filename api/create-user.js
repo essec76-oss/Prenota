@@ -1,7 +1,7 @@
 // ============================================================
 // API Route Vercel — Tesserati: creazione, elenco e rinnovo
 // ============================================================
-// POST -> { nome, cognome, sport, data_inizio, scadenza } crea la tessera
+// POST -> { nome, cognome, telefono, sport, data_inizio, scadenza } crea la tessera
 //         { azione: 'rinnova', id, data_inizio, scadenza } la rinnova
 // GET  -> elenco senza codici né PIN
 // L'admin crea chi vuole, anche nel direttivo. Il direttivo crea solo tesserati

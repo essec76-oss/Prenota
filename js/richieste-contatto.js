@@ -8,7 +8,7 @@ import { inviaRichiesta } from './api.js';
 
 // Controlla quante cifre ha il telefono e lo mette in un formato unico: «+39 333 1234567».
 // Italia: cellulare 10 cifre, fisso da 9 a 11. Estero: con + o 00 davanti.
-// Le stesse regole sono in api/richieste.js, che ha l'ultima parola.
+// Le stesse regole sono in lib/telefono.js, che ha l'ultima parola.
 export function leggiTelefono(testo) {
   const n = String(testo || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
   if (/^\+(?!39)/.test(n)) {

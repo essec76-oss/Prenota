@@ -3,8 +3,10 @@
 import { loadAdminUsers, resetUserPin, adminCreateUser, adminUpdateUser, adminDeleteUser, anteprimaLivello } from './api.js';
 import { state } from './state.js';
 import { LINK_APP } from './config.js';
-import { showToast, escapeHtml, ico, copiaTesto, numeroWhatsApp } from './utils.js';
+import { showToast, escapeHtml, ico, copiaTesto } from './utils.js';
 import { apriFinestra, closeModal, conferma } from './finestre.js';
+import { leggiTelefono } from './richieste-contatto.js';
+import { saluto, chatWhatsApp, tastiContatto, collegaCopia } from './contatti.js';
 
 // Esistono solo i tesserati: il livello (Light…Gold) si calcola da inizio e scadenza
 const TABELLA = 'Tesserati';
@@ -98,6 +100,12 @@ function periodoRinnovo() {
 }
 
 // ---------- Lista ----------
+// Sul PC il numero sta sotto al nome; sul telefono è nella scheda dei tre puntini, con Chiama e WhatsApp
+function numeroSotto(u) {
+  const chat = chatWhatsApp(u.telefono, saluto(u.nome || ''));
+  return !u.telefono ? '' : chat ? `<a class="u-telefono" href="${chat}" target="_blank" rel="noopener" title="Scrivi su WhatsApp">${escapeHtml(u.telefono)}</a>` : `<span class="u-telefono">${escapeHtml(u.telefono)}</span>`;
+}
+
 const etichette = u => (u.attivo === false ? ' <span class="stato respinta">Non attivo</span>' : '')
   + (u.is_direttivo ? ' <span class="stato">Direttivo</span>' : '');
 
@@ -111,7 +119,7 @@ function renderUsersTable(container, users) {
   const oggi = oggiRoma();
   const rows = users.map(u => `
     <tr>
-      <td class="u-nome">${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}${etichette(u)}</td>
+      <td class="u-nome">${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}${etichette(u)}${numeroSotto(u)}</td>
       <td class="u-livello">${escapeHtml(u.livello || '—')}</td>
       <td class="u-codice">${escapeHtml(u.codice || '')}</td>
       <td class="u-sport">${sportLabel(u)}</td>
@@ -157,23 +165,27 @@ function renderElenco(container, users) {
         <small${scaduta(u) ? ' class="u-scaduta"' : ''}>${u.scadenza ? (scaduta(u) ? 'Scaduta il ' : 'Scade il ') + fmtData(u.scadenza) : 'Non scade'}</small></span>
       ${u.attivo !== false && u.scadenza && u.scadenza < rinnovo.scadenza
         ? `<button class="pillola" data-rinnova="${escapeHtml(String(u.id))}">Rinnova ${rinnovo.anno}</button>` : ''}
+      <button class="btn-altro" data-id="${escapeHtml(String(u.id))}" aria-label="Telefono e dettagli di ${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}">${ico('altro')}</button>
     </div>`).join('') + '</div>';
   container.querySelectorAll('[data-rinnova]').forEach(b => b.addEventListener('click', () => handleRinnovo(b.dataset.rinnova)));
+  container.querySelectorAll('.btn-altro').forEach(b => b.addEventListener('click', () => apriScheda(b.dataset.id)));
 }
 
-// Sul telefono i tre puntini aprono la scheda del tesserato con tutto il resto
+// I tre puntini aprono la scheda del tesserato: come contattarlo e, per l'admin, tutto il resto
 function apriScheda(id) {
   const u = currentUsers.find(x => String(x.id) === String(id));
   if (!u) return;
   const dati = [u.attivo === false && 'Account non attivo', u.is_direttivo && 'Direttivo', sportLabel(u), u.livello && 'livello ' + u.livello, u.data_inizio && 'dal ' + fmtData(u.data_inizio)].filter(Boolean).join(', ');
   const foglio = apriFinestra(`
     <h2>${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}</h2>
-    <p class="meta">${escapeHtml(dati)}. Codice ID: ${escapeHtml(u.codice || '')}</p>
-    <div class="lista-piena">
-      <button class="riga" data-fai="modifica">${ico('modifica')}<span class="riga-testo"><b>Modifica</b><small>Nome, sport, tessera e permessi</small></span></button>
+    <p class="meta">${escapeHtml(dati)}.${admin() ? ' Codice ID: ' + escapeHtml(u.codice || '') : ''}<br>${escapeHtml(u.telefono || 'Senza telefono: ' + (admin() ? 'aggiungilo con «Modifica».' : 'lo aggiunge l\'admin.'))}</p>
+    ${tastiContatto(u.telefono, saluto(u.nome || ''))}
+    ${admin() ? `<div class="lista-piena">
+      <button class="riga" data-fai="modifica">${ico('modifica')}<span class="riga-testo"><b>Modifica</b><small>Nome, telefono, sport, tessera e permessi</small></span></button>
       <button class="riga" data-fai="pin">${ico('pin')}<span class="riga-testo"><b>Reset PIN</b><small>${u.pin_set ? 'Ne sceglierà uno nuovo al prossimo accesso' : 'Non ha ancora scelto il PIN'}</small></span></button>
       <button class="riga" data-fai="elimina" style="color:var(--pericolo);">${ico('cestino')}<span class="riga-testo"><b>Elimina</b></span></button>
-    </div>`, { annulla: openUserManagement });
+    </div>` : ''}`, { annulla: openUserManagement });
+  collegaCopia(foglio);
   const poiElenco = azione => async () => { if (await azione(id)) openUserManagement(); };
   const fai = { modifica: () => openUserManagement(() => renderEditForm(id)), pin: poiElenco(handleResetPin), elimina: poiElenco(handleDelete) };
   foglio.querySelectorAll('[data-fai]').forEach(b => b.addEventListener('click', fai[b.dataset.fai]));
@@ -203,6 +215,8 @@ function campiForm(v) {
       <input id="f-nome" type="text" value="${escapeHtml(v.nome || '')}"></div>
     <div class="name-field"><label for="f-cognome">Cognome</label>
       <input id="f-cognome" type="text" value="${escapeHtml(v.cognome || '')}"></div>
+    <div class="name-field"><label for="f-telefono">Telefono${v.isEdit ? ' (facoltativo)' : ''}</label>
+      <input id="f-telefono" type="tel" autocomplete="off" value="${escapeHtml(v.telefono || '')}"></div>
     <div class="name-field"><label for="f-sport">Sport</label>
       <select id="f-sport">
         ${opt('both', 'Tennis e padel', v.sport)}${opt('tennis', 'Tennis', v.sport)}${opt('padel', 'Padel', v.sport)}
@@ -222,6 +236,7 @@ function leggiCampi(tipo) {
     tipo,
     nome: document.getElementById('f-nome').value.trim(),
     cognome: document.getElementById('f-cognome').value.trim(),
+    telefono: document.getElementById('f-telefono').value.trim(),
     sport: document.getElementById('f-sport').value,
     data_inizio: document.getElementById('f-inizio').value || null,
     scadenza: document.getElementById('f-scadenza').value || null,
@@ -289,26 +304,27 @@ async function creaDaAdmin(v) {
   return data;
 }
 
-// Risponde true se il tesserato è stato creato. crea: la chiamata al server, che risponde con codice e livello.
-// telefono: di chi arriva da una richiesta, per mandargli il codice
-async function salvaCreazione(crea, telefono) {
+// Risponde true se il tesserato è stato creato. crea: la chiamata al server, che risponde con codice e livello
+async function salvaCreazione(crea) {
   const v = leggiCampi(TIPO);
-  if (!v.nome || !v.cognome) return mostraErrore('Nome e cognome sono obbligatori.');
+  if (!v.nome || !v.cognome || !v.telefono) return mostraErrore('Nome, cognome e telefono sono obbligatori.');
+  const { errore } = leggiTelefono(v.telefono);
+  if (errore) return mostraErrore(errore);
   if (!v.data_inizio || !v.scadenza) return mostraErrore('Inizio e scadenza della tessera sono obbligatori.');
   if (v.scadenza < v.data_inizio) return mostraErrore('La scadenza non può essere prima dell\'inizio.');
   const btn = document.getElementById('f-salva');
   btn.disabled = true; // un doppio tocco creerebbe due tessere
   try {
     const { codice, livello } = await crea(v);
-    const wa = numeroWhatsApp(telefono);
     const messaggio = 'Ciao ' + v.nome + ', la tua tessera del Tennis Club Nulvi è pronta.\nApri ' + LINK_APP + ' ed entra con questo codice: '
       + codice + '\nAl primo accesso scegli un PIN di 6 cifre.';
+    const chat = chatWhatsApp(v.telefono, messaggio);
     const copia = await conferma({
       titolo: v.nome + ' ' + v.cognome + ' è tesserato',
       testo: (livello ? 'Livello ' + livello + '. ' : '') + 'Questo è il codice per entrare: mandaglielo, al primo accesso sceglierà il PIN.'
         + (admin() ? '' : ' Copialo adesso: dopo lo vede solo l\'admin.'),
       extra: '<span class="codice-grande" style="font-size:21px;letter-spacing:.02em;">' + escapeHtml(codice) + '</span>'
-        + (wa ? '<a class="btn-confirm" id="manda-whatsapp" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(messaggio) + '">Manda su WhatsApp</a>' : ''),
+        + (chat ? '<a class="btn-confirm" id="manda-whatsapp" target="_blank" rel="noopener" href="' + chat + '">Manda su WhatsApp</a>' : ''),
       si: 'Copia il codice', no: 'Chiudi'
     });
     if (copia) showToast(await copiaTesto(codice) ? 'Codice copiato' : 'Copia non riuscita');
@@ -327,12 +343,12 @@ export function tesseraDa(richiesta, chiama) {
     apriFinestra(`
       <h2>Nuova tessera</h2>
       <p class="meta">I dati arrivano dalla richiesta: controllali prima di creare.</p>
-      ${campiForm({ ...datiNuovo(), nome: String(richiesta.nome || '').trim(), cognome: String(richiesta.cognome || '').trim(), sport: richiesta.sport })}${tastiNuovo}
+      ${campiForm({ ...datiNuovo(), nome: String(richiesta.nome || '').trim(), cognome: String(richiesta.cognome || '').trim(), telefono: richiesta.telefono, sport: richiesta.sport })}${tastiNuovo}
     `, { annulla: chiudi });
     collegaAnteprimaLivello();
     document.getElementById('f-annulla').addEventListener('click', chiudi);
     document.getElementById('f-salva').addEventListener('click', async () => {
-      if (await salvaCreazione(v => chiama('tessera', v), richiesta.telefono)) chiudi();
+      if (await salvaCreazione(v => chiama('tessera', v))) chiudi();
     });
   });
 }
@@ -362,7 +378,7 @@ function renderEditForm(id) {
     <h3>Modifica ${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}</h3>
     ${campiForm({
       tipo: currentTipo, isEdit: true,
-      nome: u.nome, cognome: u.cognome, sport: sportValue(u),
+      nome: u.nome, cognome: u.cognome, telefono: u.telefono, sport: sportValue(u),
       data_inizio: u.data_inizio, scadenza: u.scadenza,
       is_direttivo: u.is_direttivo, attivo: u.attivo, is_admin: u.is_admin
     })}
@@ -378,11 +394,13 @@ function renderEditForm(id) {
 async function salvaModifica(id) {
   const v = leggiCampi(TIPO);
   if (!v.nome || !v.cognome) return mostraErrore('Nome e cognome sono obbligatori.');
+  const { errore } = v.telefono ? leggiTelefono(v.telefono) : {};
+  if (errore) return mostraErrore(errore);
   if (v.data_inizio && v.scadenza && v.scadenza < v.data_inizio) return mostraErrore('La scadenza non può essere prima dell\'inizio.');
   try {
     const { ok, data } = await adminUpdateUser({
       id, tipo: TIPO,
-      nome: v.nome, cognome: v.cognome, sport: v.sport,
+      nome: v.nome, cognome: v.cognome, telefono: v.telefono, sport: v.sport,
       data_inizio: v.data_inizio, scadenza: v.scadenza,
       is_direttivo: v.is_direttivo, attivo: v.attivo
     }, token());
