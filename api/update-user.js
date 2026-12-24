@@ -4,6 +4,8 @@
 // azione: 'update' (default) oppure 'delete'.
 // In modifica si possono cambiare anche inizio e scadenza della
 // tessera: il livello (Light…Gold) si ricalcola da queste date.
+// Permessi (is_direttivo, attivo): cambiano solo se arrivano, così
+// «Rinnova» non li tocca. is_admin si cambia solo da Supabase.
 // ============================================================
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
@@ -42,7 +44,7 @@ module.exports = async function handler(req, res) {
 
     // 3) Dati in ingresso
     // Esistono solo i tesserati
-    const { azione, id, tipo, nome, cognome, sport, data_inizio, scadenza } = req.body || {};
+    const { azione, id, tipo, nome, cognome, sport, data_inizio, scadenza, is_direttivo, attivo } = req.body || {};
     if (!id) {
       return res.status(400).json({ error: 'Dati mancanti: id obbligatorio.' });
     }
@@ -99,8 +101,22 @@ module.exports = async function handler(req, res) {
       data_inizio: data_inizio || null,
       scadenza: scadenza || null
     };
+    for (const [permesso, valore] of Object.entries({ is_direttivo, attivo })) {
+      if (valore === undefined) continue;
+      if (typeof valore !== 'boolean') return res.status(400).json({ error: 'Permesso non valido.' });
+      updatePayload[permesso] = valore;
+    }
+    // Un admin non si disattiva dall'app: resterebbe chiuso fuori
+    if (attivo === false) {
+      const chi = await fetch(SUPABASE_URL + '/rest/v1/' + tabella + filtro + '&select=is_admin', { headers });
+      if (!chi.ok) return res.status(500).json({ error: 'Non riesco a controllare il tesserato. Riprova.' });
+      if ((await chi.json()).some(t => t.is_admin === true)) {
+        return res.status(409).json({ error: 'Un admin non si può disattivare dall\'app.' });
+      }
+    }
 
-    const updRes = await fetch(SUPABASE_URL + '/rest/v1/' + tabella + filtro, {
+    // select=id: la riga intera contiene anche PIN cifrato e chiavi della verifica in due passaggi
+    const updRes = await fetch(SUPABASE_URL + '/rest/v1/' + tabella + filtro + '&select=id', {
       method: 'PATCH', headers, body: JSON.stringify(updatePayload)
     });
     if (!updRes.ok) {
@@ -111,7 +127,7 @@ module.exports = async function handler(req, res) {
     if (!aggiornato.length) {
       return res.status(404).json({ error: 'Utente non trovato.' });
     }
-    return res.status(200).json({ success: true, utente: aggiornato[0] });
+    return res.status(200).json({ success: true });
 
   } catch (e) {
     return res.status(500).json({ error: 'Errore imprevisto: ' + e.message });

@@ -67,7 +67,7 @@ async function verificaDirettivoOAdmin(req) {
   const authUser = await userRes.json();
 
   const checkRes = await fetch(
-    SUPABASE_URL + '/rest/v1/Tesserati?select=id,nome,cognome,is_admin,is_direttivo&auth_id=eq.' + encodeURIComponent(authUser.id),
+    SUPABASE_URL + '/rest/v1/Tesserati?select=id,nome,cognome,is_admin,is_direttivo,attivo&auth_id=eq.' + encodeURIComponent(authUser.id),
     {
       headers: {
         apikey: SERVICE_ROLE_KEY,
@@ -81,7 +81,8 @@ async function verificaDirettivoOAdmin(req) {
     return { ok: false, status: 403, error: 'Non hai i permessi.' };
   }
   // Richieste: admin e direttivo accedono col solo flag (senza verifica 2FA)
-  if (checkData[0].is_admin !== true && checkData[0].is_direttivo !== true) {
+  // Chi è stato disattivato esce subito, anche se la sua sessione è ancora aperta
+  if (checkData[0].attivo === false || (checkData[0].is_admin !== true && checkData[0].is_direttivo !== true)) {
     return { ok: false, status: 403, error: 'Non hai i permessi.' };
   }
   return { ok: true, richiedente: checkData[0] };

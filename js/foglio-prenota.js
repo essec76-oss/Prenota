@@ -43,7 +43,8 @@ function apriFoglio(slot, timeId) {
   let modalita = '';
   let soci = null;
 
-  const speciali = state.loggedUser.can_book_special
+  // Regola: il tesserato normale prenota solo partite, il direttivo anche tornei e allenamenti (il server la ricontrolla)
+  const speciali = state.loggedUser.is_direttivo
     ? `<div class="scelta" id="mode-selector">
         <button type="button" class="active" data-mode="">Partita</button>
         <button type="button" data-mode="torneo">Torneo</button>
@@ -101,7 +102,9 @@ function apriFoglio(slot, timeId) {
     if ($('#formato')) $('#formato').hidden = solo;
     disegnaElenco();
 
-    const mancano = solo ? 0 : FIELDS[campo].minNames - nomi().length;
+    // In una partita i posti vanno riempiti tutti: 2 nel singolo, 4 nel doppio e nel padel
+    const servono = solo ? 1 : modalita ? FIELDS[campo].minNames : inCampo().length;
+    const mancano = servono - nomi().length;
     const btn = $('#btn-confirm');
     btn.disabled = mancano > 0;
     btn.textContent = mancano > 0 ? (mancano === 1 ? 'Scegli ancora un giocatore' : 'Scegli ' + (mancano === 3 ? '' : 'altri ') + mancano + ' giocatori')
