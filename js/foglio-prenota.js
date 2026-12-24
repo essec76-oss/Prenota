@@ -19,6 +19,7 @@ const POSTI = {
   doppio: { 0: [21, 27], 1: [21, 73], 2: [79, 27], 3: [79, 73] }
 };
 const VUOTO = { 1: 'Con te', 2: 'Contro', 3: 'Contro' };
+const MODI = { '': 'Partita', torneo: 'Torneo', allenamento: 'Allenamento' };
 
 // Chi non è entrato mette prima il PIN, poi si riparte da qui
 export function prenota(slot, timeId) {
@@ -43,13 +44,12 @@ function apriFoglio(slot, timeId) {
   let modalita = '';
   let soci = null;
 
-  // Regola: il tesserato normale prenota solo partite, il direttivo anche tornei e allenamenti (il server la ricontrolla)
-  const speciali = state.loggedUser.is_direttivo
-    ? `<div class="scelta" id="mode-selector">
-        <button type="button" class="active" data-mode="">Partita</button>
-        <button type="button" data-mode="torneo">Torneo</button>
-        <button type="button" data-mode="allenamento">Allenamento</button>
-      </div>` : '';
+  // Regola (il server la ricontrolla): in allenamento si va da soli, nel tennis tutti e nel padel solo il direttivo.
+  // I tornei li prenota solo il direttivo
+  const direttivo = state.loggedUser.is_direttivo;
+  const modi = Object.keys(MODI).filter(m => !m || direttivo || (m === 'allenamento' && campo === 'tennis'));
+  const speciali = modi.length > 1 ? '<div class="scelta" id="mode-selector">' + modi.map(m =>
+    `<button type="button"${m ? '' : ' class="active"'} data-mode="${m}">${MODI[m]}</button>`).join('') + '</div>' : '';
 
   const foglio = apriFinestra(`
     <h2>Prenota ${FIELDS[campo].label.toLowerCase()}</h2>

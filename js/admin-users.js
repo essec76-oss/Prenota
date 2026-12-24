@@ -171,7 +171,7 @@ function interruttore(id, titolo, testo, acceso, fermo) {
 
 // Un permesso che il database non ha detto non si mostra, così salvando non si cambia per sbaglio
 function campiPermessi(v) {
-  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Vede le richieste e può prenotare anche tornei e allenamenti', v.is_direttivo) : '')
+  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Vede le richieste e può prenotare anche i tornei', v.is_direttivo) : '')
     + (typeof v.attivo === 'boolean' ? interruttore('f-attivo', 'Account attivo', v.is_admin ? 'Un admin non si può disattivare dall\'app'
       : 'Se lo spegni non entra e non prenota. Le prenotazioni già fatte restano', v.attivo, v.is_admin) : '');
   return righe && '<div class="permessi">' + righe + '</div>';
