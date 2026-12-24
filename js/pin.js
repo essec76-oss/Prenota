@@ -67,7 +67,7 @@ export async function impostaPin(codice, pin) {
 
 // Mostra la schermata "scegli PIN" in modale.
 // `obbligatorio = true` → non si può chiudere senza scegliere.
-// `onComplete` viene chiamato quando l'utente ha scelto il PIN.
+// `onComplete` viene chiamato con true e il PIN quando l'utente l'ha scelto.
 export function mostraSceltaPin(obbligatorio, onComplete) {
   const nome = state.loggedUser ? state.loggedUser.nome : '';
   const campo = (id, etichetta) => `
@@ -144,6 +144,6 @@ export function mostraSceltaPin(obbligatorio, onComplete) {
 
     closeModal();
     showToast('PIN salvato');
-    if (typeof onComplete === 'function') onComplete(true);
+    if (typeof onComplete === 'function') onComplete(true, pin1);
   });
 }

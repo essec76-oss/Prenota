@@ -214,7 +214,8 @@ export async function handleLogin() {
   }
 }
 
-export async function completeLogin(utente, tipo, pin, sessionFromAppLogin) {
+// poi: cosa stava facendo prima di entrare
+export async function completeLogin(utente, tipo, pin, sessionFromAppLogin, poi = dopoAccesso) {
   let accessToken = null;
 
   if (sessionFromAppLogin && sessionFromAppLogin.access_token) {
@@ -248,8 +249,14 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin) {
   document.getElementById('login-btn').disabled = false;
   ricordaAccesso(state.loggedUser);
 
-  const poi = dopoAccesso;
   closeModal();
+
+  // Primo accesso: prima si sceglie il PIN. Salvandolo il server chiude la sessione: si rientra da soli con quello
+  if (!state.loggedUser.pin_set) {
+    mostraSceltaPin(true, (ok, nuovo) => { if (ok) rientra(utente.codice, nuovo, poi); });
+    return;
+  }
+
   showLoggedInUI();
   renderUserBadge();
   caricaLivello();
@@ -258,12 +265,15 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin) {
   renderFieldNote();
   renderSlots();
 
-  // Primo accesso: prima si sceglie il PIN, poi si riprende da dove si era
-  if (!state.loggedUser.pin_set) {
-    mostraSceltaPin(true, ok => { if (ok && poi) poi(); });
-    return;
-  }
   if (poi) poi(); else showToast('Ciao ' + state.loggedUser.nome);
+}
+
+async function rientra(codice, pin, poi) {
+  showToast('PIN salvato, ti faccio entrare…');
+  const r = await appLogin(codice, pin).then(res => res.json()).catch(() => ({}));
+  if (r.utente && r.session) return completeLogin(r.utente, r.tipo, pin, r.session, poi);
+  handleLogout();
+  showToast('PIN salvato. Adesso entra con quello.');
 }
 
 // ---------- LOGOUT ----------
