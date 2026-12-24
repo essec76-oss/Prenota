@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { GIORNI_RICHIESTE_CHIUSE } from './config.js';
 import { dateKey, showToast, escapeHtml, ico, copiaTesto } from './utils.js';
 import { apriFinestra, conferma, sorveglia } from './finestre.js';
-import { contaRichieste, segnalaModuloChiuso, conAdmin } from './auth.js';
+import { contaRichieste, segnalaModuloChiuso } from './auth.js';
 import { loadRichieste, aggiornaRichiesta } from './api.js';
 
 const STATI = { nuova: 'Nuova', lavorata: 'Lavorata', respinta: 'Respinta' };
@@ -129,7 +129,8 @@ function apriDettaglioRichiesta(id) {
 
   const al = (idBtn, fn) => { const b = document.getElementById(idBtn); if (b) b.addEventListener('click', () => fn(b)); };
   al('rd-contatta', async () => showToast(await copiaTesto(telPulito) ? 'Numero copiato' : 'Copia non riuscita'));
-  al('rd-tessera', () => { chiudi(); conAdmin(() => tesseraDallaRichiesta(r)); });
+  // conAdmin si prende al momento: chi ha l'app aperta da prima di un aggiornamento apre comunque l'elenco
+  al('rd-tessera', () => { chiudi(); import('./auth.js').then(m => m.conAdmin(() => tesseraDallaRichiesta(r))); });
   const segna = (azione, titolo, si, pericolo, avviso = '') => async b => {
     if (!await conferma({ titolo, testo: r.nome + ' ' + r.cognome + avviso, si, pericolo })) return;
     b.disabled = true;
