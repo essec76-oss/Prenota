@@ -242,7 +242,9 @@ async function azioneAdmin(req, res, richiedente) {
   if (azione === 'lavorata')   payload.stato = 'lavorata';
   if (azione === 'respinta')   payload.stato = 'respinta';
   if (azione === 'archiviata') payload.stato = 'archiviata';
-  if (azione === 'nota')       payload.note_direttivo = note_direttivo || null;
+  if (azione === 'nota' || (azione === 'lavorata' && note_direttivo)) {
+    payload.note_direttivo = note_direttivo ? String(note_direttivo).slice(0, 1000) : null;
+  }
 
   const upd = await fetch(SUPABASE_URL + '/rest/v1/richieste_direttivo?id=eq.' + encodeURIComponent(id), {
     method: 'PATCH',

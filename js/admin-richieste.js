@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { GIORNI_RICHIESTE_CHIUSE } from './config.js';
 import { dateKey, showToast, escapeHtml, ico, copiaTesto } from './utils.js';
 import { apriFinestra, conferma, sorveglia } from './finestre.js';
-import { contaRichieste, segnalaModuloChiuso } from './auth.js';
+import { contaRichieste, segnalaModuloChiuso, conAdmin } from './auth.js';
 import { loadRichieste, aggiornaRichiesta } from './api.js';
 
 const STATI = { nuova: 'Nuova', lavorata: 'Lavorata', respinta: 'Respinta' };
@@ -114,6 +114,9 @@ function apriDettaglioRichiesta(id) {
         ${telPulito ? `<a class="riga" href="tel:${escapeHtml(telPulito)}" style="color:inherit;text-decoration:none;">${ico('telefono')}<span class="riga-testo"><b>Chiama</b><small>${escapeHtml(r.telefono)}</small></span></a>
         <button class="riga" id="rd-contatta">${ico('copia')}<span class="riga-testo"><b>Copia il numero</b></span></button>` : '<div class="riga">Nessun numero di telefono</div>'}
       </div>
+      ${state.loggedUser.is_admin && r.stato !== 'respinta' ? `<div class="gruppo">
+        <button class="riga" id="rd-tessera">${ico('nuovo')}<span class="riga-testo"><b>Crea la tessera</b><small>Con i dati già compilati. Se è già tesserato propone il rinnovo</small></span></button>
+      </div>` : ''}
       ${r.note_direttivo ? '<p class="nota">' + escapeHtml(r.note_direttivo) + '</p>' : ''}
       ${giornoPulizia(r) ? '<p class="nota">Cancellazione automatica: ' + giornoPulizia(r) + '</p>' : ''}
     </div>
@@ -130,6 +133,7 @@ function apriDettaglioRichiesta(id) {
 
   const al = (idBtn, fn) => { const b = document.getElementById(idBtn); if (b) b.addEventListener('click', () => fn(b)); };
   al('rd-contatta', async () => showToast(await copiaTesto(telPulito) ? 'Numero copiato' : 'Copia non riuscita'));
+  al('rd-tessera', () => { chiudi(); conAdmin(() => tesseraDallaRichiesta(r)); });
   const segna = (azione, titolo, si, pericolo, avviso = '') => async b => {
     if (!await conferma({ titolo, testo: r.nome + ' ' + r.cognome + avviso, si, pericolo })) return;
     b.disabled = true;
@@ -139,6 +143,18 @@ function apriDettaglioRichiesta(id) {
   al('rd-respingi', segna('respinta', 'Respingere la richiesta?', 'Respingi', true));
   al('rd-lavorata', segna('lavorata', 'Segnarla come lavorata?', 'Sì, lavorata', false));
   al('rd-elimina', segna('elimina', 'Eliminare la richiesta?', 'Elimina', true, '\nNome, telefono e messaggio spariscono per sempre.'));
+}
+
+// Creata o rinnovata la tessera, la richiesta passa tra le lavorate con una nota
+async function tesseraDallaRichiesta(r) {
+  let fatto = null;
+  try {
+    fatto = await (await import('./admin-users.js')).tesseraDa(r);
+  } catch (e) {
+    showToast(e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message);
+  }
+  await openRichiestePanel();
+  if (fatto) azioneRichiesta(r.id, 'lavorata', [r.note_direttivo, fatto + ' (' + new Date().toLocaleDateString('it-IT') + ')'].filter(Boolean).join('. '));
 }
 
 // Risponde true solo se la richiesta è stata salvata
