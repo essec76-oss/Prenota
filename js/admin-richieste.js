@@ -11,7 +11,15 @@ import { loadRichieste, aggiornaRichiesta } from './api.js';
 
 const STATI = { nuova: 'Nuova', lavorata: 'Lavorata', respinta: 'Respinta' };
 const SPORT = { tennis: 'Tennis', padel: 'Padel', both: 'Tennis e padel' };
-const etichetta = r => '<span class="stato ' + (STATI[r.stato] ? r.stato : 'lavorata') + '">' + (STATI[r.stato] || STATI.lavorata) + '</span>';
+let direttivo = []; // a chi si può affidare una richiesta, lo dice il server insieme all'elenco
+
+// Chi se ne occupa: conta solo finché la richiesta è da lavorare
+const nomeDi = p => ((p.nome || '') + ' ' + (p.cognome || '')).trim();
+const presa = r => r.stato === 'nuova' && !!r.assegnata;
+const mia = r => presa(r) && r.assegnata.id === state.loggedUser.id;
+
+const etichetta = r => presa(r) ? '<span class="stato ' + (mia(r) ? 'mia">Tua' : 'presa">Presa') + '</span>'
+  : '<span class="stato ' + (STATI[r.stato] ? r.stato : 'lavorata') + '">' + (STATI[r.stato] || STATI.lavorata) + '</span>';
 const quando = r => r.created_at ? new Date(r.created_at).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
 
 // Giorno in cui una richiesta chiusa sparirà da sola
@@ -22,10 +30,14 @@ const giornoPulizia = r => {
   return g > new Date() ? g.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : 'a breve';
 };
 
+const chiusaDa = r => r.stato === 'nuova' || !(r.gestita_da || '').trim() ? ''
+  : (r.stato === 'respinta' ? 'Respinta da ' : 'Lavorata da ') + r.gestita_da.trim()
+    + (r.gestita_il ? ', ' + new Date(r.gestita_il).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : '');
+
 export async function openRichiestePanel() {
   apriFinestra(`
     <h2>Richieste di contatto</h2>
-    <p class="meta">Apri una richiesta, chiama la persona e poi segnala come lavorata. Quelle chiuse si cancellano da sole dopo ${GIORNI_RICHIESTE_CHIUSE} giorni.</p>
+    <p class="meta">Apri una richiesta e tocca «La prendo io», così gli altri lo sanno. Quando hai finito segnala come lavorata: dopo ${GIORNI_RICHIESTE_CHIUSE} giorni si cancella da sola.</p>
     <div id="richieste-avviso"></div>
     <div class="barra-strumenti">
       <select id="richieste-filtro" aria-label="Quali richieste mostrare">
@@ -61,7 +73,7 @@ function mostraModuloChiuso(fino) {
   const quandoRiapre = d.toLocaleDateString('it-IT', { weekday: 'long' }) + ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   avviso.innerHTML = '<div class="nota attenzione" style="align-items:center"><span style="flex:1">Modulo chiuso: troppe richieste in un giorno. Riapre da solo ' + quandoRiapre + '.</span><button class="clean-btn" id="richieste-riapri">Riapri</button></div>';
   document.getElementById('richieste-riapri').addEventListener('click', async () => {
-    if (await conferma({ titolo: 'Riaprire il modulo?', testo: 'Chiunque potrà di nuovo inviare richieste.', si: 'Riapri' })) azioneRichiesta(null, 'riapri');
+    if (await conferma({ titolo: 'Riaprire il modulo?', testo: 'Chiunque potrà di nuovo inviare richieste.', si: 'Riapri' })) azioneRichiesta(null, 'riapri', null, 'Modulo riaperto');
   });
 }
 
@@ -77,6 +89,7 @@ async function caricaRichieste() {
     const { ok, data } = await loadRichieste(filtro, state.loggedUser.accessToken);
     if (!ok || !data.success) throw new Error(data.error || 'Non riesco a caricare le richieste. Riprova.');
     state.richiesteCache = data.richieste || [];
+    direttivo = data.direttivo || [];
     if (filtro === 'nuova') contaRichieste(state.richiesteCache.length);
     mostraModuloChiuso(data.chiuso_fino);
 
@@ -84,22 +97,24 @@ async function caricaRichieste() {
 
     container.innerHTML = '<div class="lista-piena">' + state.richiesteCache.map(r => `
       <button class="persona" data-apri="${escapeHtml(r.id)}">
-        <span class="riga-testo"><b>${escapeHtml(r.nome + ' ' + r.cognome)}</b><small>${escapeHtml((SPORT[r.sport] || SPORT.both) + ', ' + quando(r))}</small>${r.messaggio ? '<small>' + escapeHtml(r.messaggio) + '</small>' : ''}</span>
+        <span class="riga-testo"><b>${escapeHtml(r.nome + ' ' + r.cognome)}</b><small>${escapeHtml((SPORT[r.sport] || SPORT.both) + ', ' + quando(r))}</small>${r.messaggio ? '<small>' + escapeHtml(r.messaggio) + '</small>' : ''}${presa(r) ? '<small class="chi">' + (mia(r) ? 'Te ne occupi tu' : 'Se ne occupa ' + escapeHtml(nomeDi(r.assegnata))) + '</small>' : ''}</span>
         ${etichetta(r)}
       </button>`).join('') + '</div>';
     container.querySelectorAll('[data-apri]').forEach(riga => riga.addEventListener('click', () => apriDettaglioRichiesta(riga.dataset.apri)));
   } catch (e) {
-    messaggio(e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message);
+    messaggio(problema(e));
   }
 }
 
-function apriDettaglioRichiesta(id) {
+function apriDettaglioRichiesta(id, ferma) {
   const r = state.richiesteCache.find(x => String(x.id) === String(id));
   if (!r) return;
   const telPulito = String(r.telefono || '').replace(/[^\d+]/g, '');
+  const altri = direttivo.filter(p => p.id !== state.loggedUser.id && !(presa(r) && p.id === r.assegnata.id));
 
   const box = document.createElement('div');
   box.id = 'richiesta-dettaglio';
+  if (ferma) box.style.animation = 'none'; // riaperta sul posto dopo un cambio
   box.innerHTML = `
     <div class="rd-top">
       <button class="tondo" id="rd-indietro" aria-label="Indietro">${ico('sinistra')}</button>
@@ -110,15 +125,20 @@ function apriDettaglioRichiesta(id) {
       <h2 class="rd-name">${escapeHtml(r.nome + ' ' + r.cognome)}</h2>
       <p class="rd-meta">${escapeHtml(SPORT[r.sport] || SPORT.both)}, ricevuta il ${escapeHtml(quando(r))}</p>
       ${r.messaggio ? '<div class="rd-messaggio">' + escapeHtml(r.messaggio) + '</div>' : ''}
+      ${r.stato === 'nuova' ? `<div class="gruppo">
+        <div class="riga">${ico('profilo')}<span class="riga-testo"><b>Se ne occupa</b><small>${!presa(r) ? 'Ancora nessuno' : mia(r) ? 'Tu' : escapeHtml(nomeDi(r.assegnata))}</small></span><button class="pillola" id="rd-prendi">${mia(r) ? 'Lascia' : 'La prendo io'}</button></div>
+        ${altri.length ? `<label class="riga" for="rd-affida">${ico('tesserati')}<span class="riga-testo"><b>Affidala a un altro</b></span><select id="rd-affida"><option value="">Scegli</option>${altri.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(nomeDi(p))}</option>`).join('')}</select></label>` : ''}
+      </div>` : ''}
       <div class="gruppo">
         ${telPulito ? `<a class="riga" href="tel:${escapeHtml(telPulito)}" style="color:inherit;text-decoration:none;">${ico('telefono')}<span class="riga-testo"><b>Chiama</b><small>${escapeHtml(r.telefono)}</small></span></a>
         <button class="riga" id="rd-contatta">${ico('copia')}<span class="riga-testo"><b>Copia il numero</b></span></button>` : '<div class="riga">Nessun numero di telefono</div>'}
       </div>
       ${r.note_direttivo ? '<p class="nota">' + escapeHtml(r.note_direttivo) + '</p>' : ''}
+      ${chiusaDa(r) ? '<p class="nota">' + escapeHtml(chiusaDa(r)) + '</p>' : ''}
       ${giornoPulizia(r) ? '<p class="nota">Cancellazione automatica: ' + giornoPulizia(r) + '</p>' : ''}
     </div>
     <div class="rd-actions">
-      ${state.loggedUser.is_admin && r.stato !== 'respinta' ? `<button class="${r.stato === 'nuova' ? 'btn-confirm' : 'btn-cancel'}" id="rd-tessera">Crea la tessera</button>` : ''}
+      ${r.stato !== 'respinta' ? `<button class="${r.stato === 'nuova' ? 'btn-confirm' : 'btn-cancel'}" id="rd-tessera">Crea la tessera</button>` : ''}
       ${r.stato === 'nuova' ? `<button class="btn-cancel btn-pericolo" id="rd-respingi">Respingi</button>
       <button class="btn-confirm" id="rd-lavorata">Segna come lavorata</button>` : '<button class="btn-cancel btn-pericolo" id="rd-elimina">Elimina</button>'}
     </div>`;
@@ -129,46 +149,70 @@ function apriDettaglioRichiesta(id) {
 
   const al = (idBtn, fn) => { const b = document.getElementById(idBtn); if (b) b.addEventListener('click', () => fn(b)); };
   al('rd-contatta', async () => showToast(await copiaTesto(telPulito) ? 'Numero copiato' : 'Copia non riuscita'));
-  // conAdmin si prende al momento: chi ha l'app aperta da prima di un aggiornamento apre comunque l'elenco
-  al('rd-tessera', () => { chiudi(); import('./auth.js').then(m => m.conAdmin(() => tesseraDallaRichiesta(r))); });
+
+  // Dopo un cambio la scheda si riapre sul posto con i dati appena riletti dal server
+  const riapri = () => { if (box.isConnected) { chiudi(); apriDettaglioRichiesta(id, true); } };
+  const passa = async (campo, a, detto) => {
+    campo.disabled = true;
+    const data = await azioneRichiesta(id, 'assegna', { a, da: presa(r) ? r.assegnata.id : null }, detto);
+    if (!data) await caricaRichieste(); // forse intanto l'ha presa un altro
+    riapri();
+    return data;
+  };
+  al('rd-prendi', b => mia(r) ? passa(b, null, 'La richiesta è di nuovo libera') : passa(b, state.loggedUser.id, 'Te ne occupi tu'));
+  const affida = document.getElementById('rd-affida');
+  if (affida) affida.addEventListener('change', async () => {
+    if (!affida.value) return;
+    const nome = nomeDi(altri.find(p => String(p.id) === affida.value));
+    const data = await passa(affida, Number(affida.value), 'Affidata a ' + nome);
+    if (data && data.avvisato === false) conferma({ titolo: 'Affidata a ' + nome, testo: 'Non ha gli avvisi accesi sul telefono: diglielo tu.', si: 'Ho capito', no: '' });
+  });
+
+  // Chi è già tesserato si rinnova, per non farne un doppione; gli altri si creano con i dati della richiesta.
+  // In tutti e due i casi il server segna la richiesta come lavorata, con una nota
+  al('rd-tessera', async b => {
+    b.disabled = true;
+    const chiama = (azione, altro) => manda(id, azione, altro);
+    try {
+      const { gia } = await chiama('tesserato');
+      const tessere = await import('./admin-users.js');
+      if (!box.isConnected) return; // intanto è tornato all'elenco
+      if (!gia) { chiudi(); await tessere.tesseraDa(r, chiama); return openRichiestePanel(); }
+      if (await tessere.rinnovoDa(gia, chiama)) { await caricaRichieste(); riapri(); }
+    } catch (e) { showToast(problema(e)); }
+    b.disabled = false;
+  });
   const segna = (azione, titolo, si, pericolo, avviso = '') => async b => {
     if (!await conferma({ titolo, testo: r.nome + ' ' + r.cognome + avviso, si, pericolo })) return;
     b.disabled = true;
     // Se il salvataggio non riesce la scheda resta aperta: chiudendola sembrerebbe tutto a posto
-    if (await azioneRichiesta(id, azione)) chiudi(); else b.disabled = false;
+    if (await azioneRichiesta(id, azione, null, azione === 'elimina' ? 'Richiesta eliminata' : 'Richiesta aggiornata')) chiudi(); else b.disabled = false;
   };
   al('rd-respingi', segna('respinta', 'Respingere la richiesta?', 'Respingi', true));
   al('rd-lavorata', segna('lavorata', 'Segnarla come lavorata?', 'Sì, lavorata', false));
   al('rd-elimina', segna('elimina', 'Eliminare la richiesta?', 'Elimina', true, '\nNome, telefono e messaggio spariscono per sempre.'));
 }
 
-// Creata o rinnovata la tessera, la richiesta passa tra le lavorate con una nota
-async function tesseraDallaRichiesta(r) {
-  let fatto = null;
-  try {
-    fatto = await (await import('./admin-users.js')).tesseraDa(r);
-  } catch (e) {
-    showToast(e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message);
-  }
-  await openRichiestePanel();
-  if (fatto) azioneRichiesta(r.id, 'lavorata', [r.note_direttivo, fatto + ' (' + new Date().toLocaleDateString('it-IT') + ')'].filter(Boolean).join('. '));
+const problema = e => e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message;
+
+// Risponde con quello che dice il server; se non riesce lancia un errore da mostrare così com'è
+async function manda(id, azione, altro) {
+  if (!state.loggedUser || !state.loggedUser.accessToken) throw new Error('Sessione scaduta. Esci e rientra con il PIN.');
+  const { ok, data } = await aggiornaRichiesta(id, azione, state.loggedUser.accessToken, altro);
+  if (!ok || !data.success) throw new Error(data.error || 'Non ci sono riuscito. Riprova.');
+  return data;
 }
 
-// Risponde true solo se la richiesta è stata salvata
-async function azioneRichiesta(id, azione, nota) {
-  if (!state.loggedUser || !state.loggedUser.accessToken) {
-    showToast('Sessione scaduta. Esci e rientra con il PIN.');
-    return false;
-  }
+// Manda, dice com'è andata e ricarica l'elenco. Risponde null se non è stato salvato
+async function azioneRichiesta(id, azione, altro, detto) {
   try {
-    const { ok, data } = await aggiornaRichiesta(id, azione, state.loggedUser.accessToken, nota);
-    if (!ok || !data.success) throw new Error(data.error || 'Errore');
-    showToast({ elimina: 'Richiesta eliminata', riapri: 'Modulo riaperto' }[azione] || 'Richiesta aggiornata');
+    const data = await manda(id, azione, altro);
+    showToast(detto);
     await caricaRichieste();
-    return true;
+    return data;
   } catch (e) {
-    showToast(e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message);
-    return false;
+    showToast(problema(e));
+    return null;
   }
 }
 
@@ -186,6 +230,7 @@ function stampaRichieste() {
       <div class="dett">📅 ${data} · Sport: ${sportLbl}</div>
       ${r.messaggio ? '<div class="dett">💬 ' + escapeHtml(r.messaggio) + '</div>' : ''}
       ${r.note_direttivo ? '<div class="dett">📝 Nota: ' + escapeHtml(r.note_direttivo) + '</div>' : ''}
+      ${presa(r) ? '<div class="dett">👤 Se ne occupa ' + escapeHtml(nomeDi(r.assegnata)) + '</div>' : ''}
     </div>`;
   });
   area.innerHTML = html;
@@ -196,7 +241,7 @@ function stampaRichieste() {
 
 function esportaCSVRichieste() {
   if (!state.richiesteCache.length) { showToast('Nessuna richiesta da esportare.'); return; }
-  const header = ['Data', 'Nome', 'Cognome', 'Telefono', 'Sport', 'Messaggio', 'Stato', 'Nota', 'Gestita da', 'Gestita il'];
+  const header = ['Data', 'Nome', 'Cognome', 'Telefono', 'Sport', 'Messaggio', 'Stato', 'Nota', 'Se ne occupa', 'Gestita da', 'Gestita il'];
   const rows = state.richiesteCache.map(r => [
     r.created_at ? new Date(r.created_at).toLocaleString('it-IT') : '',
     r.nome, r.cognome, r.telefono,
@@ -204,6 +249,7 @@ function esportaCSVRichieste() {
     (r.messaggio || '').replace(/[\r\n]+/g, ' '),
     r.stato || '',
     (r.note_direttivo || '').replace(/[\r\n]+/g, ' '),
+    presa(r) ? nomeDi(r.assegnata) : '',
     r.gestita_da || '',
     r.gestita_il ? new Date(r.gestita_il).toLocaleString('it-IT') : ''
   ]);

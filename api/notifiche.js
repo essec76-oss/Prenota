@@ -8,7 +8,8 @@
 // ============================================================
 
 const { utenteDaRichiesta, tesseratoDaAuthId } = require('../lib/admin-check.js');
-const { db, chiavi, inviaA, togliDispositivo } = require('../lib/notifiche.js');
+const { db } = require('../lib/db.js');
+const { chiavi, inviaA, togliDispositivo } = require('../lib/notifiche.js');
 
 // Il server scrive a questo indirizzo: si accettano solo i servizi di notifica dei browser
 const SERVIZI = /^https:\/\/([\w-]+\.)*(google\.com|googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
