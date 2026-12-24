@@ -114,18 +114,14 @@ function apriDettaglioRichiesta(id) {
         ${telPulito ? `<a class="riga" href="tel:${escapeHtml(telPulito)}" style="color:inherit;text-decoration:none;">${ico('telefono')}<span class="riga-testo"><b>Chiama</b><small>${escapeHtml(r.telefono)}</small></span></a>
         <button class="riga" id="rd-contatta">${ico('copia')}<span class="riga-testo"><b>Copia il numero</b></span></button>` : '<div class="riga">Nessun numero di telefono</div>'}
       </div>
-      ${state.loggedUser.is_admin && r.stato !== 'respinta' ? `<div class="gruppo">
-        <button class="riga" id="rd-tessera">${ico('nuovo')}<span class="riga-testo"><b>Crea la tessera</b><small>Con i dati già compilati. Se è già tesserato propone il rinnovo</small></span></button>
-      </div>` : ''}
       ${r.note_direttivo ? '<p class="nota">' + escapeHtml(r.note_direttivo) + '</p>' : ''}
       ${giornoPulizia(r) ? '<p class="nota">Cancellazione automatica: ' + giornoPulizia(r) + '</p>' : ''}
     </div>
-    ${r.stato === 'nuova' ? `<div class="rd-actions">
-      <button class="btn-cancel btn-pericolo" id="rd-respingi">Respingi</button>
-      <button class="btn-confirm" id="rd-lavorata">Segna come lavorata</button>
-    </div>` : `<div class="rd-actions">
-      <button class="btn-cancel btn-pericolo" id="rd-elimina">Elimina</button>
-    </div>`}`;
+    <div class="rd-actions">
+      ${state.loggedUser.is_admin && r.stato !== 'respinta' ? `<button class="${r.stato === 'nuova' ? 'btn-confirm' : 'btn-cancel'}" id="rd-tessera">Crea la tessera</button>` : ''}
+      ${r.stato === 'nuova' ? `<button class="btn-cancel btn-pericolo" id="rd-respingi">Respingi</button>
+      <button class="btn-confirm" id="rd-lavorata">Segna come lavorata</button>` : '<button class="btn-cancel btn-pericolo" id="rd-elimina">Elimina</button>'}
+    </div>`;
   document.body.appendChild(box);
   sorveglia();
   const chiudi = () => { box.remove(); sorveglia(); };
