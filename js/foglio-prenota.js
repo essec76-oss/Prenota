@@ -50,6 +50,12 @@ function apriFoglio(slot, timeId) {
   const modi = Object.keys(MODI).filter(m => !m || direttivo || (m === 'allenamento' && campo === 'tennis'));
   const speciali = modi.length > 1 ? '<div class="scelta" id="mode-selector">' + modi.map(m =>
     `<button type="button"${m ? '' : ' class="active"'} data-mode="${m}">${MODI[m]}</button>`).join('') + '</div>' : '';
+  // Anche gli ospiti (chi non è tesserato, pure senza nome) li mette in campo solo il direttivo
+  const ospite = direttivo ? `<form class="giocatore ospite" id="ospite">
+      <span class="faccia">${ico('nuovo')}</span>
+      <input id="nome-ospite" placeholder="Ospite (nome facoltativo)" aria-label="Nome dell'ospite, facoltativo" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+      <button class="tondo" aria-label="Aggiungi l'ospite">${ico('piu')}</button>
+    </form>` : '';
 
   const foglio = apriFinestra(`
     <h2>Prenota ${FIELDS[campo].label.toLowerCase()}</h2>
@@ -67,7 +73,7 @@ function apriFoglio(slot, timeId) {
     </div>
     <div class="foglio-elenco">
     <div class="cerca" id="cerca" hidden>${ico('cerca')}<input id="cerca-giocatore" type="search" placeholder="Cerca un tesserato" aria-label="Cerca un tesserato" autocomplete="off" enterkeyhint="done"></div>
-    <div class="giocatori" id="giocatori"><div class="user-list-empty">Carico i giocatori…</div></div>
+    <div class="giocatori" id="giocatori">${ospite}<div id="soci"><div class="user-list-empty">Carico i giocatori…</div></div></div>
     </div>
     <div class="form-error" id="form-error" role="alert"></div>
     <div class="modal-actions"><button class="btn-confirm" id="btn-confirm"></button></div>
@@ -100,6 +106,7 @@ function apriFoglio(slot, timeId) {
     $('#giocatori').hidden = solo;
     $('#cerca').hidden = solo || !soci || soci.length < 8;
     if ($('#formato')) $('#formato').hidden = solo;
+    foglio.querySelectorAll('#ospite input,#ospite button').forEach(e => { e.disabled = attivo === undefined; });
     disegnaElenco();
 
     // In una partita i posti vanno riempiti tutti: 2 nel singolo, 4 nel doppio e nel padel
@@ -116,11 +123,11 @@ function apriFoglio(slot, timeId) {
     const cerca = norm($('#cerca-giocatore').value);
     const pieno = daRiempire() === undefined;
     const visti = soci.filter(n => !cerca || norm(n).includes(cerca));
-    $('#giocatori').innerHTML = visti.map(n => {
+    $('#soci').innerHTML = visti.map(n => {
       const gioca = inCampo().some(i => posti[i] === n);
       return '<button type="button" class="giocatore' + (gioca ? ' scelto' : '') + '" data-nome="' + escapeHtml(n) + '" aria-pressed="' + gioca + '"' + (pieno && !gioca ? ' disabled' : '') + '>'
         + '<span class="faccia">' + escapeHtml(iniziali(n)) + '</span><span>' + escapeHtml(n) + '</span>' + ico(gioca ? 'ok' : 'piu') + '</button>';
-    }).join('') || '<div class="user-list-empty">Nessun tesserato con questo nome.</div>';
+    }).join('') || '<div class="user-list-empty">Nessun tesserato con questo nome.' + (direttivo ? ' Se è un ospite, scrivilo qui sopra.' : '') + '</div>';
   }
 
   // Tocco su un posto: vuoto lo sceglie, occupato lo libera
@@ -132,7 +139,7 @@ function apriFoglio(slot, timeId) {
   }));
 
   // Tocco su un nome: entra nel posto libero, o esce se era già in campo
-  $('#giocatori').addEventListener('click', e => {
+  $('#soci').addEventListener('click', e => {
     const b = e.target.closest('.giocatore');
     if (!b) return;
     const era = inCampo().find(i => posti[i] === b.dataset.nome);
@@ -144,6 +151,20 @@ function apriFoglio(slot, timeId) {
     disegna(era !== undefined ? undefined : dove);
   });
   $('#cerca-giocatore').addEventListener('input', disegnaElenco);
+
+  // Un ospite entra nel posto libero come «Luca (ospite)», o solo «Ospite». Niente virgole: separano i giocatori
+  if ($('#ospite')) $('#ospite').addEventListener('submit', e => {
+    e.preventDefault();
+    const dove = daRiempire();
+    if (dove === undefined) return;
+    const casella = $('#nome-ospite');
+    const nome = casella.value.replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, ' ').replace(/\s+/g, ' ').trim();
+    posti[dove] = nome && norm(nome) !== 'ospite' ? nome + ' (ospite)' : 'Ospite';
+    scelto = null;
+    casella.value = $('#cerca-giocatore').value = $('#form-error').textContent = '';
+    casella.blur();
+    disegna(dove);
+  });
 
   if ($('#formato')) $('#formato').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -164,6 +185,12 @@ function apriFoglio(slot, timeId) {
   $('#btn-confirm').addEventListener('click', async () => {
     const errorEl = $('#form-error');
     const btn = $('#btn-confirm');
+    // In un torneo si conferma anche con posti liberi: un nome scritto e non aggiunto non deve andare perso
+    const casella = $('#nome-ospite');
+    if (casella && modalita !== 'allenamento' && !casella.disabled && casella.value.trim()) {
+      errorEl.textContent = 'Per aggiungere «' + casella.value.trim() + '» tocca il + accanto al nome.';
+      return;
+    }
     errorEl.textContent = '';
     btn.disabled = true;
     btn.textContent = 'Salvo…';

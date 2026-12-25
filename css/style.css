@@ -251,10 +251,10 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 /* ---------- CAMPI DA COMPILARE ---------- */
 .name-field{margin-bottom:14px;}
 .name-field label{display:block;margin:0 2px 6px;font-size:14.5px;font-weight:550;color:var(--testo-2);}
-.name-field input,.name-field select,.name-field textarea,.cerca input,#richieste-filtro{width:100%;min-height:52px;padding:10px 16px;border:2px solid transparent;border-radius:14px;background:var(--campo-testo);font-size:17px;outline:0;transition:border-color .15s,background-color .15s;}
+.name-field input,.name-field select,.name-field textarea,.cerca input,.ospite input,#richieste-filtro{width:100%;min-height:52px;padding:10px 16px;border:2px solid transparent;border-radius:14px;background:var(--campo-testo);font-size:17px;outline:0;transition:border-color .15s,background-color .15s;}
 .name-field textarea{min-height:92px;resize:vertical;}
 .name-field select,#richieste-filtro,#rd-affida{appearance:none;-webkit-appearance:none;padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%235F636B'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px;background-position:right 16px center;}
-.name-field input:focus,.name-field select:focus,.name-field textarea:focus,.cerca input:focus,#richieste-filtro:focus{border-color:var(--campo);background-color:var(--carta);}
+.name-field input:focus,.name-field select:focus,.name-field textarea:focus,.cerca input:focus,.ospite input:focus,#richieste-filtro:focus{border-color:var(--campo);background-color:var(--carta);}
 .name-field input[readonly]{color:var(--testo-2);}
 .name-field input[aria-invalid=true]{border-color:var(--pericolo);}
 .prefisso{position:relative;}
@@ -262,7 +262,7 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .prefisso input{padding-left:58px;}
 .prefisso.estero span{display:none;}
 .prefisso.estero input{padding-left:16px;}
-.name-field input::placeholder,.name-field textarea::placeholder,.cerca input::placeholder{color:#6B6F77;}
+.name-field input::placeholder,.name-field textarea::placeholder,.cerca input::placeholder,.ospite input::placeholder{color:#6B6F77;}
 .cerca input::-webkit-search-cancel-button{display:none;}
 .form-error{font-size:15px;font-weight:600;color:var(--pericolo);line-height:1.4;scroll-margin-bottom:96px;}
 .form-error:not(:empty){margin:4px 2px 10px;}
@@ -306,6 +306,14 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .giocatore .i{width:22px;height:22px;color:#A5A9B1;}
 .giocatore.scelto .faccia{background:var(--campo);color:#fff;}
 .giocatore.scelto .i{color:var(--campo);}
+/* ospite: una riga come le altre, con il nome da scrivere e il «+» da toccare */
+.ospite.ospite{gap:12px;background:none;}
+.ospite input{min-width:0;min-height:44px;padding:6px 12px;font-size:16.5px;font-weight:450;}
+.ospite .tondo{margin-right:-11px;}
+.ospite .faccia .i{color:var(--testo-2);}
+.ospite .tondo .i{color:var(--campo);}
+.ospite:has(:disabled){opacity:.42;}
+.ospite .tondo:disabled{opacity:1;}
 
 /* ---------- CONFERMA: la pallina rimbalza sulla riga ---------- */
 .fatto{position:relative;height:132px;margin:-26px -20px 20px;border-radius:28px 28px 0 0;background:var(--campo);overflow:hidden;}
