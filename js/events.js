@@ -3,13 +3,12 @@
 // ============================================================
 
 import { state } from './state.js';
-import { LINK_APP, CLEANUP_DAYS } from './config.js';
+import { LINK_APP } from './config.js';
 import { condividi, copiaTesto, dateKey, segnaCasella, showToast } from './utils.js';
 import { apriFinestra, conferma, richiediChiusura } from './finestre.js';
 import { handleLogin, handleLogout, alRientro, apriAccesso, cambiaCodice, sessioneFinita } from './auth.js';
 import { switchField } from './ui.js';
-import { goPrevMonth, goNextMonth, setupCalendarSwipe, updateBookingDots, spostaGiorno, scegliGiorno, apriMese } from './calendar.js';
-import { renderSlots } from './slots.js';
+import { goPrevMonth, goNextMonth, setupCalendarSwipe, spostaGiorno, scegliGiorno, apriMese } from './calendar.js';
 import { mostraFormRichiestaContatto } from './richieste-contatto.js';
 import { setupViste, setupInstalla, vaiA } from './viste.js';
 
@@ -86,16 +85,4 @@ export function setupEventListeners() {
   const misure = campo => import('./misure.js').then(m => m.apriMisure(campo));
   al('misure-tennis', () => misure('tennis'));
   al('misure-padel', () => misure('padel'));
-
-  // ---------- PULIZIA DELLE PRENOTAZIONI VECCHIE (admin) ----------
-  al('clean-btn', async function () {
-    if (!await conferma({ titolo: 'Cancellare le prenotazioni vecchie?', testo: 'Spariscono quelle passate da più di ' + CLEANUP_DAYS + ' giorni. Quelle future restano.', si: 'Cancella', pericolo: true })) return;
-    const { deleteOldBookings } = await import('./api.js');
-    const limite = new Date();
-    limite.setDate(limite.getDate() - CLEANUP_DAYS);
-    const ok = await deleteOldBookings(dateKey(limite), state.loggedUser.accessToken);
-    showToast(ok ? 'Prenotazioni vecchie cancellate' : 'Non riesco a cancellarle. Riprova.');
-    updateBookingDots();
-    renderSlots();
-  });
 }

@@ -299,7 +299,7 @@ export function setupAdminToggle() {
 
   el('voce-gestione').hidden = !vedeRichieste;
   if (!vedeRichieste && state.vista === 'gestione') vaiA('prenota');
-  ['admin-toggle-container', 'admin-keybox-btn', 'admin-2fa-btn', 'gruppo-pulizia'].forEach(id => { el(id).hidden = !admin; });
+  ['admin-toggle-container', 'admin-keybox-btn', 'admin-2fa-btn'].forEach(id => { el(id).hidden = !admin; });
   el('admin-toggle').checked = state.adminMode = false;
   contaRichieste(0);
   segnalaModuloChiuso(null);

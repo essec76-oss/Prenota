@@ -11,11 +11,16 @@
 // 2. Richieste di contatto chiuse da più di 30 giorni: si cancellano,
 //    perché contengono nome, telefono e messaggio. Quelle ancora da
 //    lavorare non si toccano.
+// 3. Prenotazioni passate da più di 7 giorni: si cancellano, così non
+//    restano i nomi di chi ha giocato. Nell'app non si vedono già più.
 // ============================================================
+
+const { db } = require('../lib/db.js');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_hEooIlJGPblzlaUbdO_ssA_wKEz6I-B';
 const GIORNI_RICHIESTE_CHIUSE = 30; // scritto anche in js/config.js, per i testi dell'app
+const GIORNI_PRENOTAZIONI_PASSATE = 7;
 
 async function cancellaRichiesteChiuse() {
   const chiave = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -25,6 +30,12 @@ async function cancellaRichiesteChiuse() {
     { method: 'DELETE', headers: { apikey: chiave, Authorization: 'Bearer ' + chiave, Prefer: 'return=minimal' } }
   );
   if (!r.ok) throw new Error('richieste chiuse: risposta ' + r.status);
+}
+
+// oggi: '2026-12-30', scritto come le date delle prenotazioni
+async function cancellaPrenotazioniPassate(oggi) {
+  const limite = new Date(Date.parse(oggi) - GIORNI_PRENOTAZIONI_PASSATE * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  await db('Tennis?date=lt.' + limite, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
 }
 
 module.exports = async function handler(req, res) {
@@ -42,7 +53,10 @@ module.exports = async function handler(req, res) {
       if (!r.ok) throw new Error(campo + ': risposta ' + r.status);
     }
     // Le anteprime usano lo stesso database: lì non si cancella nulla
-    if (process.env.VERCEL_ENV !== 'preview') await cancellaRichiesteChiuse();
+    if (process.env.VERCEL_ENV !== 'preview') {
+      await cancellaRichiesteChiuse();
+      await cancellaPrenotazioniPassate(oggi);
+    }
     return res.status(200).json({ ok: true });
   } catch (e) {
     console.error('Lavoro automatico fallito —', e.message);
