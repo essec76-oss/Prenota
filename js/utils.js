@@ -60,7 +60,7 @@ export function ico(nome, classe = '') {
 }
 
 export function iniziali(nome) {
-  const p = String(nome || '').trim().split(/\s+/);
+  const p = String(nome || '').replace(' (ospite)', '').trim().split(/\s+/);
   return ((p[0] || '').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase();
 }
 
