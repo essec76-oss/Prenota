@@ -73,6 +73,9 @@ export function canBookField(field) {
   return false;
 }
 
+// La tessera deve valere anche il giorno in cui si gioca, non solo oggi (date scritte AAAA-MM-GG)
+export const tesseraVale = giorno => !state.loggedUser.scadenza || giorno <= state.loggedUser.scadenza;
+
 export function isOwnBooking(booking) {
   const loggedUser = state.loggedUser;
   if (!loggedUser) return false;
@@ -81,11 +84,15 @@ export function isOwnBooking(booking) {
   return false;
 }
 
+// Perché non si può prenotare il campo o il giorno che si sta guardando
 export function renderFieldNote() {
   const noteEl = document.getElementById('field-note');
-  const bloccato = !!state.loggedUser && !canBookField(state.currentField);
-  noteEl.hidden = !bloccato;
-  if (bloccato) noteEl.textContent = 'La tua tessera non comprende il ' + FIELDS[state.currentField].label.toLowerCase() + ': puoi vedere gli orari ma non prenotare questo campo.';
+  const u = state.loggedUser;
+  noteEl.textContent = !u ? ''
+    : !canBookField(state.currentField) ? 'La tua tessera non comprende il ' + FIELDS[state.currentField].label.toLowerCase() + ': puoi vedere gli orari ma non prenotare questo campo.'
+    : !tesseraVale(state.selectedDate) ? 'La tua tessera scade il ' + new Date(u.scadenza + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ': per prenotare questo giorno devi prima rinnovarla.'
+    : '';
+  noteEl.hidden = !noteEl.textContent;
 }
 
 // ---------- NOMI DI UNA PARTITA ----------
@@ -132,7 +139,6 @@ export async function switchField(field) {
     tab.setAttribute('aria-selected', f === field);
   });
   setAccent(field);
-  renderFieldNote();
   state.bookingsCache = {};
 
   // Import dinamici per evitare dipendenze circolari

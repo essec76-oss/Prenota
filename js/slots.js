@@ -6,7 +6,7 @@ import { FIELDS } from './config.js';
 import { state } from './state.js';
 import { dateKey, fmtTime, giornoEsteso, ico } from './utils.js';
 import { loadBookings, loadKeyboxForBooking } from './api.js';
-import { canBookField, isOwnBooking, htmlLati, htmlTipo } from './ui.js';
+import { canBookField, tesseraVale, isOwnBooking, renderFieldNote, htmlLati, htmlTipo } from './ui.js';
 import { renderDayNav } from './calendar.js';
 
 export function buildSlots(field) {
@@ -81,6 +81,7 @@ export async function renderSlots(verso = '') {
   const campo = state.currentField;
 
   renderDayNav();
+  renderFieldNote();
   title.textContent = giornoEsteso(giorno);
   // Mentre carica lascia l'elenco precedente, sbiadito e non toccabile: la pagina non salta
   if (list.children.length) list.classList.add('carica');
@@ -97,7 +98,7 @@ export async function renderSlots(verso = '') {
   }
 
   const slots = conOrariVecchi(buildSlots(campo), bookings);
-  const puoPrenotare = !state.loggedUser || canBookField(campo);
+  const puoPrenotare = !state.loggedUser || (canBookField(campo) && tesseraVale(giorno));
   list.innerHTML = '';
   list.classList.remove('carica', 'da-destra', 'da-sinistra');
   if (verso) { list.getBoundingClientRect(); list.classList.add(verso); }

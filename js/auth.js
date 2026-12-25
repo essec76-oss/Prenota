@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { dateKey, showToast, escapeHtml, setLoginPinVisible } from './utils.js';
 import { apriFinestra, closeModal, suChiusura } from './finestre.js';
 import { appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus, loadMioLivello, loadRichieste } from './api.js';
-import { showLoggedInUI, showAuthUI, renderTesseratoExpiry, renderFieldNote, renderUserBadge } from './ui.js';
+import { showLoggedInUI, showAuthUI, renderTesseratoExpiry, renderUserBadge } from './ui.js';
 import { updateBookingDots } from './calendar.js';
 import { renderSlots } from './slots.js';
 import { mostraSceltaPin } from './pin.js';
@@ -265,7 +265,6 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin, poi 
   caricaLivello();
   setupAdminToggle();
   renderTesseratoExpiry();
-  renderFieldNote();
   renderSlots();
   mostraCancellate();
 
@@ -290,7 +289,6 @@ export function handleLogout() {
   document.getElementById('login-error').textContent = '';
   setupAdminToggle();
   renderTesseratoExpiry();
-  renderFieldNote();
   renderSlots();
   document.getElementById('partite-elenco').innerHTML = '';
   document.querySelectorAll('.cancellate').forEach(d => d.remove());

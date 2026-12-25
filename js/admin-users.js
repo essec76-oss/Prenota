@@ -407,6 +407,7 @@ async function salvaModifica(id) {
     }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Modifica fallita');
     showToast('Modifiche salvate');
+    seMia(id, v.scadenza);
     caricaEmostra();
   } catch (err) {
     mostraErrore(err.message);
@@ -425,12 +426,15 @@ async function handleRinnovo(id) {
   };
   const scadenza = await rinnova({ titolo: `Rinnovare la tessera di ${u.nome} ${u.cognome}?`, prima: 'Dal ', salva });
   if (!scadenza) return;
-  // La propria tessera: l'avviso di scadenza sparisce subito, senza dover rientrare
-  if (state.loggedUser && String(state.loggedUser.id) === String(u.id)) {
-    state.loggedUser.scadenza = scadenza;
-    renderTesseratoExpiry();
-  }
+  seMia(u.id, scadenza);
   caricaEmostra();
+}
+
+// La propria tessera: l'avviso di scadenza e i giorni che si possono prenotare cambiano senza dover rientrare
+function seMia(id, scadenza) {
+  if (!state.loggedUser || String(state.loggedUser.id) !== String(id)) return;
+  state.loggedUser.scadenza = scadenza;
+  renderTesseratoExpiry();
 }
 
 // Chiede conferma e salva. Risponde con la nuova scadenza, se il rinnovo è riuscito
