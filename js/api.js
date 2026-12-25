@@ -331,37 +331,6 @@ export async function anteprimaLivello(inizio, scadenza, accessToken) {
   }
 }
 
-export async function generateUniqueCode(tipo, accessToken, tentativi = 0) {
-  if (tentativi >= 20) throw new Error('Impossibile generare un codice univoco dopo 20 tentativi');
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let codice;
-  if (tipo === 'tesserato') {
-    let suffix = '';
-    for (let i = 0; i < 11; i++) suffix += chars.charAt(Math.floor(Math.random() * chars.length));
-    codice = 't' + suffix;
-  } else {
-    let suffix = '';
-    for (let i = 0; i < 7; i++) suffix += chars.charAt(Math.floor(Math.random() * chars.length));
-    codice = 'o' + suffix;
-  }
-  const checkRes = await fetch(SUPABASE_URL + '/rest/v1/rpc/codice_libero', {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer ' + (accessToken || SUPABASE_KEY)
-    },
-    body: JSON.stringify({ p_codice: codice })
-  });
-  if (!checkRes.ok) throw new Error('Errore verifica codice');
-  const isFree = await checkRes.json();
-  if (isFree !== true) {
-    console.log('🔄 Codice già esistente, ritento...');
-    return generateUniqueCode(tipo, accessToken, tentativi + 1);
-  }
-  return codice;
-}
-
 // ---------- RICHIESTE ----------
 export async function loadRichieste(filtroStato, accessToken) {
   const url = '/api/richieste' + (filtroStato ? '?stato=' + encodeURIComponent(filtroStato) : '');
@@ -496,90 +465,6 @@ export async function updateKeybox(codiceTennis, codicePadel, accessToken) {
   let data;
   try { data = await res.json(); } catch (_) { data = {}; }
   return { ok: res.ok, data };
-}
-
-// ---------- USER UPDATE (admin) ----------
-export async function updateUser(tableName, id, payload, accessToken) {
-  const res = await fetch(SUPABASE_URL + '/rest/v1/' + tableName + '?id=eq.' + encodeURIComponent(id), {
-    method: 'PATCH',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json',
-      Prefer: 'return=minimal',
-      Authorization: 'Bearer ' + accessToken
-    },
-    body: JSON.stringify(payload)
-  });
-  return res.ok;
-}
-
-export async function createUser(tableName, payload, accessToken) {
-  const res = await fetch(SUPABASE_URL + '/rest/v1/' + tableName, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-      Authorization: 'Bearer ' + accessToken
-    },
-    body: JSON.stringify(payload)
-  });
-  let data;
-  try { data = await res.json(); } catch (_) { data = {}; }
-  return { ok: res.ok, status: res.status, data };
-}
-
-export async function deleteUserRecord(tableName, id, accessToken) {
-  const res = await fetch(SUPABASE_URL + '/rest/v1/' + tableName + '?id=eq.' + encodeURIComponent(id), {
-    method: 'DELETE',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json',
-      Prefer: 'return=minimal',
-      Authorization: 'Bearer ' + accessToken
-    }
-  });
-  return res.ok;
-}
-
-export async function deleteUserBookings(id, tableName, accessToken) {
-  const fkColumn = tableName === 'Tesserati' ? 'tesserato_id' : 'ospite_id';
-  const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-    + '?' + fkColumn + '=eq.' + encodeURIComponent(id), {
-    method: 'DELETE',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json',
-      Prefer: 'return=minimal',
-      Authorization: 'Bearer ' + accessToken
-    }
-  });
-  return res.ok;
-}
-
-export async function checkFutureBookings(id, tableName) {
-  const fkColumn = tableName === 'Tesserati' ? 'tesserato_id' : 'ospite_id';
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-    + '?select=date,time,field'
-    + '&' + fkColumn + '=eq.' + encodeURIComponent(id)
-    + '&date=gte.' + encodeURIComponent(todayKey)
-    + '&order=date.asc,time.asc', {
-    headers: { apikey: SUPABASE_KEY }
-  });
-  if (!res.ok) return [];
-  return await res.json();
-}
-
-export async function loadPrenotazioniAdmin(tipo) {
-  const url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-    + '?select=id,date,time,field,names,prenotato_da,modalita'
-    + '&tipo_prenotante=eq.' + encodeURIComponent(tipo)
-    + '&date=gte.' + new Date().toISOString().slice(0, 10)
-    + '&order=date.asc,time.asc';
-  const res = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
-  if (!res.ok) throw new Error('Errore caricamento prenotazioni');
-  return await res.json();
 }
 
 // ---------- GESTIONE UTENTI (admin, tramite server) ----------

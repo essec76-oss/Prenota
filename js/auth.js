@@ -2,7 +2,6 @@
 // auth.js — Login, logout, ensureAuthUser, 2FA, admin toggle
 // ============================================================
 
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { state } from './state.js';
 import { dateKey, showToast, escapeHtml, setLoginPinVisible } from './utils.js';
 import { apriFinestra, closeModal, suChiusura } from './finestre.js';
