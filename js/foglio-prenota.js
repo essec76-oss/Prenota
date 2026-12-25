@@ -207,7 +207,7 @@ function apriFoglio(slot, timeId) {
       return;
     }
     if (navigator.vibrate) navigator.vibrate([12, 70, 12]);
-    mostraConfermata(quando, data.code, campo);
+    mostraConfermata(quando, campo);
     renderSlots();
     updateBookingDots();
   });
@@ -228,13 +228,12 @@ function apriFoglio(slot, timeId) {
   });
 }
 
-function mostraConfermata(quando, codice, campo) {
+function mostraConfermata(quando, campo) {
   apriFinestra(`
     <div class="fatto" aria-hidden="true"><svg><use href="#pallina"/></svg></div>
     <h2>Prenotazione confermata</h2>
-    <p class="meta">${escapeHtml(quando)}. La ritrovi in Partite, con il codice Key Box.</p>
-    <div class="codice-riga"><span><b>Codice di cancellazione</b><small>Dallo a chi deve cancellarla al posto tuo</small></span><span class="numero booking-code">${escapeHtml(codice)}</span></div>
-    <div class="modal-actions"><button class="btn-confirm" id="btn-code-ok">Fatto</button></div>
+    <p class="meta">${escapeHtml(quando)}. La ritrovi in Partite, con il codice Key Box. Da lì puoi anche cancellarla.</p>
+    <div class="modal-actions"><button class="btn-confirm" id="btn-fatto">Fatto</button></div>
   `, { classe: 'del-' + campo });
-  document.getElementById('btn-code-ok').addEventListener('click', closeModal);
+  document.getElementById('btn-fatto').addEventListener('click', closeModal);
 }

@@ -4,12 +4,12 @@
 
 import { FIELDS } from './config.js';
 import { state } from './state.js';
-import { escapeHtml, giornoVicino, ico, iniziali, showToast } from './utils.js';
+import { escapeHtml, giornoVicino, ico, iniziali } from './utils.js';
 import { apriFinestra } from './finestre.js';
-import { loadPrenotazioniFuture, loadKeyboxForBooking, fetchOwnCode } from './api.js';
+import { loadPrenotazioniFuture, loadKeyboxForBooking } from './api.js';
 import { isOwnBooking, latiPartita, tipoPartita, htmlLati, htmlTipo } from './ui.js';
 import { fineOrario, isSlotPassed } from './slots.js';
-import { cancellaMia, cancellaDaAdmin, openCancelModal } from './cancel.js';
+import { cancellaMia, cancellaDaAdmin } from './cancel.js';
 import { vaiA } from './viste.js';
 
 const ore = t => Number(t.slice(0, 2)) + Number(t.slice(3)) / 60;
@@ -122,18 +122,16 @@ export function apriPartita(p) {
   const tipo = tipoPartita(p.names, p.field, p.modalita);
   const persona = n => '<div class="giocatore"><span class="faccia">' + escapeHtml(iniziali(n)) + '</span><span>' + escapeHtml(n) + '</span></div>';
 
-  const azioni = iniziata || !state.loggedUser ? '' : [
-    mia && '<button class="btn-cancel btn-pericolo" id="partita-cancella">Cancella prenotazione</button>',
-    !mia && admin && '<button class="btn-cancel btn-pericolo" id="partita-admin">Cancella come amministratore</button>',
-    !mia && !admin && '<button class="btn-cancel" id="partita-codice">Cancella con il codice</button>'
-  ].filter(Boolean).join('');
+  // La cancella chi gioca, non solo chi ha prenotato, oppure l'admin
+  const azioni = iniziata ? ''
+    : giocoIo(p) ? '<button class="btn-cancel btn-pericolo" id="partita-cancella">Cancella prenotazione</button>'
+    : admin ? '<button class="btn-cancel btn-pericolo" id="partita-admin">Cancella come amministratore</button>' : '';
 
   const foglio = apriFinestra(`
     <h2>${giornoVicino(p.date)}, ${escapeHtml(p.time)}</h2>
     <p class="meta">${FIELDS[p.field].label}${tipo ? ', ' + tipo.toLowerCase() : ''}, fino alle ${fineOrario(p.field, p.time)}.${mia ? '' : ' Prenotata da ' + escapeHtml(p.prenotato_da) + '.'}</p>
     <div class="squadre">${latiPartita(p.names).map(l => l.map(persona).join('')).join('<div class="contro">contro</div>')}</div>
     ${mia || admin ? rigaChiave('····') : ''}
-    ${mia && !iniziata ? '<div class="codice-riga"><span><b>Codice di cancellazione</b><small>Dallo a chi deve cancellarla al posto tuo</small></span><button class="pillola" id="partita-mostra">Mostra</button></div>' : ''}
     ${azioni ? '<div class="modal-actions">' + azioni + '</div>' : ''}
   `, { classe: 'del-' + p.field });
 
@@ -141,19 +139,7 @@ export function apriPartita(p) {
   if (chiave) loadKeyboxForBooking(p.id, state.loggedUser.accessToken).then(c => {
     if (c) chiave.querySelector('.numero').textContent = c; else chiave.remove();
   });
-  const al = (id, fn) => { const b = foglio.querySelector('#' + id); if (b) b.addEventListener('click', () => fn(b)); };
+  const al = (id, fn) => { const b = foglio.querySelector('#' + id); if (b) b.addEventListener('click', fn); };
   al('partita-cancella', () => cancellaMia(p));
   al('partita-admin', () => cancellaDaAdmin(p));
-  al('partita-codice', () => openCancelModal(p));
-  al('partita-mostra', async b => {
-    b.disabled = true;
-    try {
-      const { ok, data } = await fetchOwnCode(p.id, state.loggedUser.codice, state.loggedUser.accessToken);
-      if (!ok || !data.success) throw new Error(data.error || 'Non riesco a leggere il codice');
-      b.outerHTML = '<span class="numero booking-code">' + escapeHtml(data.code) + '</span>';
-    } catch (e) {
-      b.disabled = false;
-      showToast(e instanceof TypeError ? 'Connessione assente. Riprova.' : e.message);
-    }
-  });
 }

@@ -136,19 +136,21 @@ export async function createBooking(payload, accessToken) {
   return { ok: res.ok, status: res.status, data };
 }
 
-export async function deleteBooking(bookingId, code) {
-  const res = await fetch(SUPABASE_URL + '/functions/v1/delete-booking', {
+// Cancella una prenotazione in cui si gioca: il server riconosce chi chiede dalla sessione.
+// Restituisce false se non c'era già più, oppure undefined se la sessione è finita (ci pensa auth.js)
+export async function deleteBooking(bookingId, accessToken) {
+  const res = await fetch('/api/cancella-prenotazione', {
     method: 'POST',
-    headers: {
-      'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_KEY,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ bookingId, code })
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+    body: JSON.stringify({ id: bookingId })
   });
-  let data;
-  try { data = await res.json(); } catch (_) { data = {}; }
-  return { ok: res.ok, status: res.status, data };
+  if (res.status === 401) {
+    window.dispatchEvent(new Event('sessione-finita'));
+    return undefined;
+  }
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Non riesco a cancellare la prenotazione. Riprova.');
+  return true;
 }
 
 export async function adminDeleteBooking(bookingId, accessToken) {
@@ -162,21 +164,6 @@ export async function adminDeleteBooking(bookingId, accessToken) {
     }
   });
   return res.ok;
-}
-
-export async function fetchOwnCode(bookingId, codice, accessToken) {
-  const res = await fetch(SUPABASE_URL + '/functions/v1/hyper-function', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + accessToken
-    },
-    body: JSON.stringify({ bookingId, codice })
-  });
-  let data;
-  try { data = await res.json(); } catch (_) { data = {}; }
-  return { ok: res.ok, data };
 }
 
 // ---------- KEYBOX ----------
