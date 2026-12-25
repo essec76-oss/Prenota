@@ -204,6 +204,8 @@ function apriFoglio(slot, timeId) {
     if (!ok || !data.success) {
       disegna();
       errorEl.textContent = (status === 401 && !data.error) ? 'Sessione scaduta. Esci e rientra con il PIN.' : (data.error || 'Non sono riuscito a salvare la prenotazione. Riprova.');
+      // Orario preso da un altro: chiudendo si trovano gli orari aggiornati
+      if (status === 409) { renderSlots(); updateBookingDots(); }
       return;
     }
     if (navigator.vibrate) navigator.vibrate([12, 70, 12]);
