@@ -95,7 +95,11 @@ export function alRientro() {
   updateBookingDots();
   renderSlots();
   if (state.vista === 'partite') import('./partite.js').then(m => m.renderPartite());
+  if (state.loggedUser) mostraCancellate();
 }
+
+// Le partite che gli altri hanno cancellato, a tutta pagina: appena si entra e ogni volta che si torna sull'app
+const mostraCancellate = () => import('./cancellate.js').then(m => m.mostraCancellate());
 
 // ---------- LOGIN ----------
 export async function handleLogin() {
@@ -263,6 +267,7 @@ export async function completeLogin(utente, tipo, pin, sessionFromAppLogin, poi 
   renderTesseratoExpiry();
   renderFieldNote();
   renderSlots();
+  mostraCancellate();
 
   if (poi) poi(); else showToast('Ciao ' + state.loggedUser.nome);
 }
@@ -288,6 +293,7 @@ export function handleLogout() {
   renderFieldNote();
   renderSlots();
   document.getElementById('partite-elenco').innerHTML = '';
+  document.querySelectorAll('.cancellate').forEach(d => d.remove());
   if (state.vista === 'partite') import('./partite.js').then(m => m.renderPartite());
 }
 

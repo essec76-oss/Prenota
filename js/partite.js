@@ -7,9 +7,9 @@ import { state } from './state.js';
 import { escapeHtml, giornoVicino, ico, iniziali } from './utils.js';
 import { apriFinestra } from './finestre.js';
 import { loadPrenotazioniFuture, loadKeyboxForBooking } from './api.js';
-import { isOwnBooking, latiPartita, tipoPartita, htmlLati, htmlTipo } from './ui.js';
+import { isOwnBooking, latiPartita, tipoPartita, htmlLati, htmlTipo, lineeBiglietto } from './ui.js';
 import { fineOrario, isSlotPassed } from './slots.js';
-import { cancellaMia, cancellaDaAdmin } from './cancel.js';
+import { cancella } from './cancel.js';
 import { vaiA } from './viste.js';
 
 const ore = t => Number(t.slice(0, 2)) + Number(t.slice(3)) / 60;
@@ -78,7 +78,7 @@ function disegna() {
   partite.forEach((p, i) => {
     const b = document.createElement('button');
     b.className = 'biglietto del-' + p.field + (i ? ' piccolo' : '');
-    b.innerHTML = '<svg class="linee" aria-hidden="true" viewBox="0 0 390 262" preserveAspectRatio="xMaxYMid slice"><g transform="translate(118 -120) rotate(24) scale(26)"><use href="#campo-' + p.field + '"/></g></svg>'
+    b.innerHTML = lineeBiglietto(p.field)
       + '<div class="quando">' + giornoVicino(p.date) + ', ' + FIELDS[p.field].label.toLowerCase() + '</div>'
       + '<div class="ora">' + escapeHtml(p.time) + ' <small>fino alle ' + fineOrario(p.field, p.time) + '</small></div>'
       + '<div class="fondo">' + htmlLati(p.names) + htmlTipo(p.names, p.field, p.modalita) + '</div>';
@@ -140,6 +140,6 @@ export function apriPartita(p) {
     if (c) chiave.querySelector('.numero').textContent = c; else chiave.remove();
   });
   const al = (id, fn) => { const b = foglio.querySelector('#' + id); if (b) b.addEventListener('click', fn); };
-  al('partita-cancella', () => cancellaMia(p));
-  al('partita-admin', () => cancellaDaAdmin(p));
+  al('partita-cancella', () => cancella(p));
+  al('partita-admin', () => cancella(p, true));
 }

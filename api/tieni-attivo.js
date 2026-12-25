@@ -13,6 +13,7 @@
 //    lavorare non si toccano.
 // 3. Prenotazioni passate da più di 7 giorni: si cancellano, così non
 //    restano i nomi di chi ha giocato. Nell'app non si vedono già più.
+//    Lo stesso per gli avvisi di cancellazione che nessuno ha letto.
 // ============================================================
 
 const { db } = require('../lib/db.js');
@@ -35,7 +36,9 @@ async function cancellaRichiesteChiuse() {
 // oggi: '2026-12-30', scritto come le date delle prenotazioni
 async function cancellaPrenotazioniPassate(oggi) {
   const limite = new Date(Date.parse(oggi) - GIORNI_PRENOTAZIONI_PASSATE * 24 * 3600 * 1000).toISOString().slice(0, 10);
-  await db('Tennis?date=lt.' + limite, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  for (const tabella of ['Tennis', 'avvisi_cancellazione']) {
+    await db(tabella + '?date=lt.' + limite, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  }
 }
 
 module.exports = async function handler(req, res) {
