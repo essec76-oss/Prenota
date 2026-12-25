@@ -1,5 +1,5 @@
 // ============================================================
-// calendar.js — Striscia dei giorni (telefono), mese intero, pallini delle prenotazioni
+// calendar.js — Striscia dei giorni (telefono), mese intero, quante prenotazioni ha ogni giorno
 // ============================================================
 
 import { DOW, MONTHS } from './config.js';
@@ -70,7 +70,7 @@ export function renderCalendar() {
 
   renderMonthNav();
   renderStriscia();
-  mostraPallini();
+  mostraConteggi();
 }
 
 // ---------- STRISCIA DEI GIORNI: da oggi alla fine del mese prossimo ----------
@@ -153,28 +153,32 @@ export function spostaGiorno(delta) {
   if (giorno) scegliGiorno(dateKey(giorno));
 }
 
-// Pallini sotto i giorni: uno per prenotazione (al massimo tre), giallo se c'è un torneo
+// Quante prenotazioni ha il giorno: un numero nell'angolo, come gli avvisi delle app. Giallo se c'è un torneo.
+// Come nell'elenco degli orari, quelle già finite non contano
 let conteggi = new Map();
 
 export async function updateBookingDots() {
   const campo = state.currentField;
-  const mesi = await Promise.all([state.baseMonth, state.maxMonth].map(m => loadMonthDates(campo, m.getFullYear(), m.getMonth(), pad)));
+  const { fineOrario } = await import('./slots.js');
+  const oggi = dateKey(state.today), adesso = new Date().toTimeString().slice(0, 5);
+  const finita = p => p.date < oggi || (p.date === oggi && fineOrario(campo, p.time) <= adesso);
+  const mesi = await Promise.all([state.baseMonth, state.maxMonth].map(m => loadMonthDates(campo, m.getFullYear(), m.getMonth(), pad, finita)));
   if (campo !== state.currentField) return;
   conteggi = new Map(mesi.flatMap(m => [...m]));
-  mostraPallini();
+  mostraConteggi();
 }
 
-function mostraPallini() {
+function mostraConteggi() {
   document.querySelectorAll('.cal-day[data-date],.giorno').forEach(cella => {
     const info = conteggi.get(cella.dataset.date) || { count: 0, torneo: false };
-    const n = Math.min(info.count, 3);
-    let punti = cella.querySelector('.punti');
-    if (!punti) {
-      punti = document.createElement('span');
-      punti.className = 'punti';
-      cella.appendChild(punti);
+    let quante = cella.querySelector('.quante');
+    if (!quante) {
+      quante = document.createElement('span');
+      cella.appendChild(quante);
     }
-    punti.innerHTML = Array.from({ length: n }, (_, i) => '<i' + (i === 0 && info.torneo ? ' class="torneo"' : '') + '></i>').join('');
+    quante.className = 'quante' + (info.torneo ? ' torneo' : '');
+    quante.textContent = info.count;
+    quante.hidden = !info.count;
     cella.setAttribute('aria-label', cella.dataset.nome + (info.count ? ', ' + info.count + (info.count === 1 ? ' prenotazione' : ' prenotazioni') : ''));
   });
 }

@@ -95,19 +95,19 @@ export async function loadPrenotazioniFuture() {
   }
 }
 
-export async function loadMonthDates(field, year, month, padFn) {
+export async function loadMonthDates(field, year, month, padFn, finita) {
   const start = year + '-' + padFn(month + 1) + '-01';
   const nextMonth = new Date(year, month + 1, 1);
   const end = nextMonth.getFullYear() + '-' + padFn(nextMonth.getMonth() + 1) + '-01';
   try {
     const url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-      + '?select=date,modalita&field=eq.' + encodeURIComponent(field)
+      + '?select=date,time,modalita&field=eq.' + encodeURIComponent(field)
       + '&date=gte.' + start + '&date=lt.' + end;
     const res = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
     if (!res.ok) return new Map();
     const rows = await res.json();
     const countMap = new Map();
-    rows.forEach(r => {
+    rows.filter(r => !finita(r)).forEach(r => {
       const entry = countMap.get(r.date) || { count: 0, torneo: false, allenamento: false };
       entry.count += 1;
       if (r.modalita === 'torneo') entry.torneo = true;
