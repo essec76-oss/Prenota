@@ -4,6 +4,7 @@ import { loadAdminUsers, resetUserPin, adminCreateUser, adminUpdateUser, adminDe
 import { state } from './state.js';
 import { LINK_APP } from './config.js';
 import { showToast, escapeHtml, ico, copiaTesto } from './utils.js';
+import { renderTesseratoExpiry } from './ui.js';
 import { apriFinestra, closeModal, conferma } from './finestre.js';
 import { leggiTelefono } from './richieste-contatto.js';
 import { saluto, chatWhatsApp, tastiContatto, collegaCopia } from './contatti.js';
@@ -422,7 +423,14 @@ async function handleRinnovo(id) {
       : await adminCreateUser({ azione: 'rinnova', id: u.id, ...date }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Rinnovo fallito');
   };
-  if (await rinnova({ titolo: `Rinnovare la tessera di ${u.nome} ${u.cognome}?`, prima: 'Dal ', salva })) caricaEmostra();
+  const scadenza = await rinnova({ titolo: `Rinnovare la tessera di ${u.nome} ${u.cognome}?`, prima: 'Dal ', salva });
+  if (!scadenza) return;
+  // La propria tessera: l'avviso di scadenza sparisce subito, senza dover rientrare
+  if (state.loggedUser && String(state.loggedUser.id) === String(u.id)) {
+    state.loggedUser.scadenza = scadenza;
+    renderTesseratoExpiry();
+  }
+  caricaEmostra();
 }
 
 // Chiede conferma e salva. Risponde con la nuova scadenza, se il rinnovo è riuscito

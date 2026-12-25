@@ -46,21 +46,22 @@ export function renderUserBadge() {
   renderAvatar();
 }
 
+// Negli ultimi 30 giorni l'avviso sta in Prenota, la prima schermata, e nel Profilo sotto la tessera
 export function renderTesseratoExpiry() {
   const el = document.getElementById('tesserato-expiry');
-  const avviso = document.getElementById('tessera-avviso');
+  const avvisi = document.querySelectorAll('.tessera-avviso');
   const u = state.loggedUser;
   el.textContent = '';
-  avviso.hidden = true;
+  avvisi.forEach(a => { a.hidden = true; });
   if (!u || !u.scadenza) return;
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const scad = new Date(u.scadenza + 'T00:00:00');
   const giorni = Math.round((scad - oggi) / (1000 * 60 * 60 * 24));
   el.textContent = 'Valida fino al ' + scad.toLocaleDateString('it-IT', { day: 'numeric', month: 'numeric', year: 'numeric' });
   if (giorni > 30) return;
-  avviso.textContent = giorni <= 0 ? 'La tua tessera scade oggi. Per rinnovarla scrivi al direttivo dalla schermata Circolo.'
-    : 'La tua tessera scade tra ' + giorni + (giorni === 1 ? ' giorno' : ' giorni') + '. Per rinnovarla scrivi al direttivo dalla schermata Circolo.';
-  avviso.hidden = false;
+  const testo = 'La tua tessera scade ' + (giorni <= 0 ? 'oggi' : 'tra ' + giorni + (giorni === 1 ? ' giorno' : ' giorni')) + '. '
+    + (u.is_admin || u.is_direttivo ? 'Puoi rinnovarla da Gestione, in Tesserati.' : 'Per rinnovarla scrivi al direttivo dalla schermata Circolo.');
+  avvisi.forEach(a => { a.textContent = testo; a.hidden = false; });
 }
 
 // ---------- CHI PUÒ PRENOTARE ----------
