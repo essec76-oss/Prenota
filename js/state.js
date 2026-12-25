@@ -21,6 +21,7 @@ export const state = {
   viewMonth: new Date(baseMonth),
   selectedDate: null,
   vista: 'prenota',
+  partite: 'mie', // in Partite: 'mie' o 'tutte'
   bookingsCache: {},
 
   adminMode: false,

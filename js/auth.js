@@ -279,6 +279,7 @@ async function rientra(codice, pin, poi) {
 export function handleLogout() {
   state.loggedUser = null;
   state.adminMode = false;
+  state.partite = 'mie';
   showAuthUI();
   prefillLastCodice();
   document.getElementById('login-error').textContent = '';

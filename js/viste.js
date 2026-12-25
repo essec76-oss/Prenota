@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { ico, showToast } from './utils.js';
 import { apriFinestra } from './finestre.js';
 
-const TITOLI = { prenota: '', partite: 'Le mie partite', circolo: 'Circolo', profilo: 'Profilo', gestione: 'Gestione' };
+const TITOLI = { prenota: '', partite: 'Partite', circolo: 'Circolo', profilo: 'Profilo', gestione: 'Gestione' };
 const scorrimento = {};
 const suTelefono = window.matchMedia('(pointer:coarse)');
 let ritorno = null;
