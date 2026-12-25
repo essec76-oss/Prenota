@@ -136,35 +136,38 @@ export async function createBooking(payload, accessToken) {
   return { ok: res.ok, status: res.status, data };
 }
 
-// Cancella una prenotazione in cui si gioca: il server riconosce chi chiede dalla sessione.
-// Restituisce false se non c'era già più, oppure undefined se la sessione è finita (ci pensa auth.js)
+// Il server riconosce chi chiede dalla sessione. keepalive: arriva anche se si chiude subito l'app
+const cancellazioni = (accessToken, corpo) => fetch('/api/cancella-prenotazione', {
+  method: corpo ? 'POST' : 'GET',
+  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+  body: corpo && JSON.stringify(corpo),
+  keepalive: true
+});
+
+// Cancella una prenotazione: può farlo chi gioca, o l'admin. Restituisce { avvisati } (gli altri giocatori),
+// false se non c'era già più, oppure undefined se la sessione è finita (ci pensa auth.js)
 export async function deleteBooking(bookingId, accessToken) {
-  const res = await fetch('/api/cancella-prenotazione', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
-    body: JSON.stringify({ id: bookingId })
-  });
+  const res = await cancellazioni(accessToken, { id: bookingId });
   if (res.status === 401) {
     window.dispatchEvent(new Event('sessione-finita'));
     return undefined;
   }
   if (res.status === 404) return false;
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Non riesco a cancellare la prenotazione. Riprova.');
-  return true;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Non riesco a cancellare la prenotazione. Riprova.');
+  return data;
 }
 
-export async function adminDeleteBooking(bookingId, accessToken) {
-  const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-    + '?id=eq.' + encodeURIComponent(bookingId), {
-    method: 'DELETE',
-    headers: {
-      apikey: SUPABASE_KEY,
-      Prefer: 'return=minimal',
-      Authorization: 'Bearer ' + (accessToken || SUPABASE_KEY)
-    }
-  });
-  return res.ok;
+// Prenotazioni in cui gioco, cancellate da un altro: il server le tiene finché non le ho lette
+export async function loadCancellate(accessToken) {
+  try {
+    const res = await cancellazioni(accessToken);
+    return res.ok ? (await res.json()).cancellate : [];
+  } catch (e) {
+    return [];
+  }
 }
+export const segnaCancellateLette = (letti, accessToken) => cancellazioni(accessToken, { letti }).catch(() => {});
 
 // ---------- KEYBOX ----------
 export async function loadKeyboxCodes(accessToken) {

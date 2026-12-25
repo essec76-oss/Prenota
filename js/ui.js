@@ -108,8 +108,8 @@ export function tipoPartita(names, field, modalita) {
 // Lo spazio è di quelli che non vanno a capo: l'iniziale resta accanto al nome anche sui telefoni stretti
 const nomeCorto = n => n.replace(/^(\S+)\s+([^\s(])\S*.*?( \(ospite\))?$/, '$1\u00A0$2.$3');
 
-export function htmlLati(names) {
-  const mostra = n => escapeHtml(names.length > 2 ? nomeCorto(n) : n);
+export function htmlLati(names, interi) {
+  const mostra = n => escapeHtml(names.length > 2 && !interi ? nomeCorto(n) : n);
   return '<span class="lati">' + latiPartita(names).map(l => '<span class="lato">' + l.map(mostra).join(', ') + '</span>').join('') + '</span>';
 }
 
@@ -118,6 +118,9 @@ export function htmlTipo(names, field, modalita) {
   const t = names.length === 4 && !modalita ? '' : tipoPartita(names, field, modalita);
   return t ? '<span class="tipo' + (modalita === 'torneo' ? ' torneo' : '') + '">' + t + '</span>' : '';
 }
+
+// Le righe del campo dietro a un biglietto
+export const lineeBiglietto = field => '<svg class="linee" aria-hidden="true" viewBox="0 0 390 262" preserveAspectRatio="xMaxYMid slice"><g transform="translate(118 -120) rotate(24) scale(26)"><use href="#campo-' + field + '"/></g></svg>';
 
 // ---------- CAMBIO CAMPO ----------
 export async function switchField(field) {

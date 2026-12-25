@@ -6,7 +6,7 @@ import { FIELDS } from './config.js';
 import { state } from './state.js';
 import { showToast, giornoVicino } from './utils.js';
 import { closeModal, conferma } from './finestre.js';
-import { deleteBooking, adminDeleteBooking } from './api.js';
+import { deleteBooking } from './api.js';
 import { updateBookingDots } from './calendar.js';
 import { renderSlots } from './slots.js';
 
@@ -20,21 +20,20 @@ function cancellata(testo) {
   if (state.vista === 'partite') import('./partite.js').then(m => m.renderPartite());
 }
 
-// La può cancellare chiunque giochi: chi lo fa deve sapere che vale per tutti
-export async function cancellaMia(p) {
-  const effetto = p.names.length > 1 ? '. Salta per tutti i giocatori, non solo per te, e l\'orario torna libero.' : '. L\'orario torna libero per gli altri.';
-  if (!await conferma({ titolo: 'Cancellare la prenotazione?', testo: quando(p) + effetto, si: 'Cancella', no: 'Tienila', pericolo: true })) return;
+// La può cancellare chiunque giochi, o l'admin: chi lo fa deve sapere che vale per tutti,
+// e che gli altri lo leggono solo quando aprono l'app (cancellate.js)
+export async function cancella(p, daAdmin) {
+  const effetto = daAdmin ? 'Prenotata da ' + p.prenotato_da + '. Chi gioca lo legge quando apre l\'app.'
+    : p.names.length > 1 ? 'Salta per tutti i giocatori, non solo per te. ' + (p.names.slice(1).every(n => /^ospite$|\(ospite\)$/i.test(n))
+      ? 'Gli ospiti non hanno l\'app: avvisali tu.' : 'Gli altri lo leggono quando aprono l\'app: se manca poco, avvisali anche tu.')
+    : 'L\'orario torna libero per gli altri.';
+  if (!await conferma({ titolo: 'Cancellare la prenotazione?', testo: quando(p) + '. ' + effetto, si: 'Cancella', no: 'Tienila', pericolo: true })) return;
   try {
     const fatto = await deleteBooking(p.id, state.loggedUser.accessToken);
     if (fatto === undefined) return;
-    cancellata(fatto ? 'Prenotazione cancellata' : 'Questa prenotazione non c\'è più: era già stata cancellata.');
+    cancellata(!fatto ? 'Questa prenotazione non c\'è più: era già stata cancellata.'
+      : fatto.avvisati ? 'Prenotazione cancellata' : 'Cancellata, ma l\'avviso non è partito: dillo tu agli altri giocatori.');
   } catch (e) {
     showToast(e instanceof TypeError ? 'Connessione assente: la prenotazione c\'è ancora. Riprova.' : e.message);
   }
-}
-
-export async function cancellaDaAdmin(p) {
-  if (!await conferma({ titolo: 'Cancellare questa prenotazione?', testo: quando(p) + '. Prenotata da ' + p.prenotato_da + '.', si: 'Cancella', no: 'Tienila', pericolo: true })) return;
-  const ok = await adminDeleteBooking(p.id, state.loggedUser && state.loggedUser.accessToken).catch(() => false);
-  if (ok) cancellata('Prenotazione cancellata'); else showToast('Non riesco a cancellare la prenotazione. Riprova.');
 }

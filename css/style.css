@@ -33,7 +33,7 @@ ul{list-style:none;}
 img{display:block;-webkit-touch-callout:none;}
 :focus-visible{outline:3px solid var(--campo);outline-offset:2px;}
 .i{width:24px;height:24px;flex:none;fill:currentColor;display:block;}
-@media screen{body:has(.overlay),body:has(#richiesta-dettaglio){overflow:hidden;}}
+@media screen{body:has(.overlay),body:has(#richiesta-dettaglio),body:has(.cancellate){overflow:hidden;}}
 
 /* ---------- TESTATA: il campo visto dall'alto ---------- */
 .testata{position:sticky;top:-108px;z-index:5;overflow:hidden;padding:calc(var(--sopra) + 8px) 0 12px;border-radius:0 0 24px 24px;background:var(--campo);color:#fff;transition:background-color .35s;}
@@ -348,7 +348,7 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .biglietto .quando{font-size:17px;font-weight:600;}
 .biglietto .quando::first-letter{text-transform:uppercase;}
 .biglietto .ora{margin:2px 0 14px;font-size:44px;font-weight:800;font-stretch:120%;letter-spacing:-.015em;line-height:1.05;font-variant-numeric:tabular-nums;}
-.biglietto .ora small{font-size:17px;font-weight:550;font-stretch:100%;letter-spacing:0;}
+.biglietto .ora small{font-size:17px;font-weight:550;font-stretch:100%;letter-spacing:0;white-space:nowrap;}
 .biglietto .lati{padding:0;}
 .biglietto .lato{font-size:17px;}
 .biglietto .fondo{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;}
@@ -358,6 +358,22 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .biglietto.piccolo{padding:14px 16px;border-radius:18px;}
 .biglietto.piccolo .ora{font-size:26px;font-stretch:112%;margin-bottom:8px;}
 .biglietto.piccolo .ora small{font-size:15px;}
+
+/* ---------- PRENOTAZIONI CANCELLATE DA UN ALTRO: a tutta pagina, sopra a ogni altra cosa ---------- */
+.cancellate{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:var(--fondo);color:var(--testo);overflow-y:auto;overscroll-behavior:contain;animation:compare .2s ease-out;}
+.cancellate-testa{flex:none;padding:calc(var(--sopra) + 44px) 24px 88px;background:#26282D;color:#fff;text-align:center;}
+.cancellate-testa .i{width:64px;height:64px;margin:0 auto 16px;padding:17px;border-radius:50%;background:var(--pericolo);}
+.cancellate-testa h2{font-size:26px;font-weight:750;font-stretch:109%;letter-spacing:-.012em;line-height:1.2;}
+.cancellate-corpo{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:520px;margin:-56px auto 0;padding:0 16px;}
+.cancellate .biglietto{margin-bottom:8px;}
+.cancellate .ora s{text-decoration:line-through 3px rgba(20,21,24,.65);}
+.cancellate .lato+.lato::before{content:'contro ';font-weight:450;}
+.cancellate dl{margin:0 0 24px;padding:4px 18px;}
+.cancellate dl>div{padding:11px 0;}
+.cancellate dl>div+div{box-shadow:inset 0 1px 0 var(--filo);}
+.cancellate dt{font-size:14px;color:var(--testo-2);}
+.cancellate dd{margin:0;font-weight:600;overflow-wrap:anywhere;}
+.cancellate .modal-actions{position:sticky;bottom:0;margin:auto -16px 0;padding:12px 16px calc(20px + var(--sotto));background:linear-gradient(transparent,var(--fondo) 12px);}
 
 /* ---------- TESSERA E ACCESSO ---------- */
 .accesso,.modal .login-box{margin-bottom:16px;}
@@ -526,6 +542,8 @@ a.u-telefono:hover{color:var(--campo);text-decoration:underline;}
   .giocatore,.persona{padding-inline:26px;}
   .squadre .giocatore{padding-inline:0;}
   .fatto{margin:-26px -26px 20px;border-radius:26px 26px 0 0;}
+  html:has(.cancellate){scrollbar-gutter:auto;}
+  .cancellate-corpo{flex:none;}
   /* il campo a sinistra, i giocatori a destra: si vede tutto senza scorrere */
   .foglio-prenota{display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr) 340px;column-gap:28px;max-width:900px;height:min(620px,calc(100dvh - 40px));}
   .foglio-prenota>:is(h2,.meta){grid-column:1/-1;}
