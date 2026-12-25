@@ -284,6 +284,7 @@ export function handleLogout() {
   prefillLastCodice();
   document.getElementById('login-error').textContent = '';
   setupAdminToggle();
+  renderTesseratoExpiry();
   renderFieldNote();
   renderSlots();
   document.getElementById('partite-elenco').innerHTML = '';
