@@ -10,7 +10,6 @@ export const CLEANUP_DAYS = 7;
 export const GIORNI_RICHIESTE_CHIUSE = 30;
 // Link da condividere (lo stesso del codice QR in qrcode.svg)
 export const LINK_APP = 'https://prenota-kappa.vercel.app/';
-export const PAST_SLOT_MARGIN_MINUTES = 10;
 
 export const FIELDS = {
   tennis: {
