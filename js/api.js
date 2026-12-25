@@ -237,40 +237,20 @@ export async function loadKeyboxForBooking(bookingId, accessToken) {
 }
 
 // ---------- GIOCATORI ----------
+// Tesserati attivi con la tessera valida: chi è scaduto torna in elenco appena rinnova.
 // L'elenco è riservato a chi ha fatto il login: serve il token della sessione.
 export async function loadAllPlayers(accessToken) {
   try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_giocatori_attivi', {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_giocatori_validi', {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
       body: '{}'
     });
     if (!res.ok) throw new Error('fetch failed');
-    const rows = await res.json();
-    const oggi = new Date().toISOString().slice(0, 10);
-
-    const tesserati = rows
-      .filter(r => r.tipo === 'tesserato')
-      .map(r => ({
-        nome: r.nome,
-        cognome: r.cognome,
-        is_tennis_member: !!r.is_tennis_member,
-        is_padel_member: !!r.is_padel_member
-      }));
-
-    const ospiti = rows
-      .filter(r => r.tipo === 'ospite' && (!r.scadenza || r.scadenza >= oggi))
-      .map(r => ({
-        nome: r.nome,
-        cognome: r.cognome,
-        is_tennis_member: !!r.is_tennis_member,
-        is_padel_member: !!r.is_padel_member
-      }));
-
-    return { tesserati, ospiti };
+    return { tesserati: await res.json() };
   } catch (e) {
     console.error('Errore caricamento giocatori:', e);
-    return { tesserati: [], ospiti: [], errore: true };
+    return { tesserati: [], errore: true };
   }
 }
 
