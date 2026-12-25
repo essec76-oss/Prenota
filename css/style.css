@@ -394,15 +394,18 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .persona{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 20px;text-align:left;}
 .persona+.persona{box-shadow:inset 0 1px 0 var(--filo);}
 .persona:active{background:var(--premuto);}
+div.persona:active{background:none;}
+div.persona .riga-testo small{white-space:normal;}
 .persona .riga-testo small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .persona .pillola{flex:none;display:grid;place-items:center;}
+.persona .btn-altro{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-12px;color:var(--testo-2);}
 .persona .riga-testo .chi{color:var(--testo);font-weight:600;}
 .stato{flex:none;padding:3px 10px;border-radius:12px;font-size:14px;font-weight:650;background:var(--campo-testo);color:var(--testo-2);}
 .stato.nuova{background:var(--palla);color:var(--testo);}
 .stato.mia{background:var(--campo);color:#fff;}
 .stato.presa{background:var(--filo);}
 .stato.lavorata{background:var(--ok-chiaro);color:var(--ok);}
-.stato.respinta,.u-scaduta{color:var(--pericolo);}
+.stato.respinta,.u-scaduta,.riga-testo .u-scaduta{color:var(--pericolo);}
 .stato.respinta{background:var(--pericolo-chiaro);}
 .u-scaduta{font-weight:650;}
 .admin-users-table{width:100%;border-collapse:collapse;font-size:15px;}
@@ -413,7 +416,9 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .u-nome .stato{display:inline-block;margin-left:4px;font-size:13px;vertical-align:1px;}
 .permessi{margin-bottom:14px;}
 .permessi .riga{padding-inline:2px;}
-.u-codice{color:var(--testo-2);font-size:14px;}
+.u-codice,.u-telefono{color:var(--testo-2);font-size:14px;}
+.u-telefono{display:block;font-weight:450;text-decoration:none;}
+a.u-telefono:hover{color:var(--campo);text-decoration:underline;}
 .u-codice,.u-data,.u-sport,.u-pin{white-space:nowrap;}
 .u-azioni{text-align:right;white-space:nowrap;}
 .u-azioni button{min-height:36px;margin-left:4px;padding:0 12px;border-radius:11px;background:var(--campo-testo);font-size:14px;font-weight:600;}
@@ -423,13 +428,13 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .u-azioni .i{width:18px;height:18px;display:inline-block;vertical-align:-4px;}
 .u-azioni .btn-altro{display:none;}
 /* un tesserato per riga: nome, scadenza, «Rinnova» e i tre puntini con il resto */
-@media (max-width:1060px){
+@media (max-width:1150px){
   .admin-users-table,.admin-users-table tbody{display:block;}
   .admin-users-table{width:auto;margin:0 -20px;}
   .admin-users-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:68px;padding:10px 8px 10px 20px;border-bottom:1px solid var(--filo);}
   .admin-users-table tbody tr:hover{background:none;}
   .admin-users-table td{display:block;padding:0;border:0;}
-  .admin-users-table :is(thead,.u-codice,.u-sport,.u-livello,.u-inizio,.u-pin,.btn-edit-user,.btn-reset-pin,.btn-delete-user){display:none;}
+  .admin-users-table :is(thead,.u-telefono,.u-codice,.u-sport,.u-livello,.u-inizio,.u-pin,.btn-edit-user,.btn-reset-pin,.btn-delete-user){display:none;}
   .u-nome{grid-area:1/1;font-size:16.5px;}
   .u-data{grid-area:2/1;font-size:14px;color:var(--testo-2);}
   .u-data.u-scaduta{color:var(--pericolo);}
@@ -459,6 +464,7 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .rd-name{margin:12px 0 2px;font-size:30px;font-weight:800;font-stretch:112%;letter-spacing:-.015em;line-height:1.12;overflow-wrap:anywhere;}
 .rd-meta{margin-bottom:20px;color:var(--testo-2);}
 .contatti{display:flex;}
+.modal .contatti{background:var(--campo-testo);}
 .contatti .riga{flex:1;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding:12px 4px;}
 .contatti .riga+.riga{box-shadow:inset 1px 0 0 var(--filo);}
 .rd-messaggio{padding:16px;border-radius:18px;background:var(--carta);font-size:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:16px;}

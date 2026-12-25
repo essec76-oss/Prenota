@@ -4,13 +4,15 @@
 // azione: 'update' (default) oppure 'delete'.
 // In modifica si possono cambiare anche inizio e scadenza della
 // tessera: il livello (Light…Gold) si ricalcola da queste date.
-// Permessi (is_direttivo, attivo): cambiano solo se arrivano, così
-// «Rinnova» non li tocca. is_admin si cambia solo da Supabase.
+// Telefono e permessi (is_direttivo, attivo) cambiano solo se arrivano,
+// così «Rinnova» non li tocca; il telefono vuoto si toglie.
+// is_admin si cambia solo da Supabase.
 // ============================================================
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { isAdminVerificato, sessionIdDaToken } = require('../lib/admin-check.js');
+const { leggiTelefono } = require('../lib/telefono.js');
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 module.exports = async function handler(req, res) {
@@ -44,7 +46,7 @@ module.exports = async function handler(req, res) {
 
     // 3) Dati in ingresso
     // Esistono solo i tesserati
-    const { azione, id, tipo, nome, cognome, sport, data_inizio, scadenza, is_direttivo, attivo } = req.body || {};
+    const { azione, id, tipo, nome, cognome, telefono, sport, data_inizio, scadenza, is_direttivo, attivo } = req.body || {};
     if (!id) {
       return res.status(400).json({ error: 'Dati mancanti: id obbligatorio.' });
     }
@@ -101,6 +103,11 @@ module.exports = async function handler(req, res) {
       data_inizio: data_inizio || null,
       scadenza: scadenza || null
     };
+    if (telefono !== undefined) {
+      const { numero = null, errore } = telefono ? leggiTelefono(telefono) : {};
+      if (errore) return res.status(400).json({ error: errore });
+      updatePayload.telefono = numero;
+    }
     for (const [permesso, valore] of Object.entries({ is_direttivo, attivo })) {
       if (valore === undefined) continue;
       if (typeof valore !== 'boolean') return res.status(400).json({ error: 'Permesso non valido.' });

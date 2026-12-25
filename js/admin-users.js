@@ -1,9 +1,12 @@
-// js/admin-users.js — Gestione Utenti: lista, crea, modifica, elimina, reset PIN
+// js/admin-users.js — Tesserati. L'admin: elenco, nuovo, rinnova, modifica, elimina, reset PIN.
+// Il direttivo: elenco senza codici né PIN, nuovo e rinnova (lo decide api/create-user.js)
 import { loadAdminUsers, resetUserPin, adminCreateUser, adminUpdateUser, adminDeleteUser, anteprimaLivello } from './api.js';
 import { state } from './state.js';
 import { LINK_APP } from './config.js';
-import { showToast, escapeHtml, ico, copiaTesto, numeroWhatsApp } from './utils.js';
+import { showToast, escapeHtml, ico, copiaTesto } from './utils.js';
 import { apriFinestra, closeModal, conferma } from './finestre.js';
+import { leggiTelefono } from './richieste-contatto.js';
+import { saluto, chatWhatsApp, tastiContatto, collegaCopia } from './contatti.js';
 
 // Esistono solo i tesserati: il livello (Light…Gold) si calcola da inizio e scadenza
 const TABELLA = 'Tesserati';
@@ -11,6 +14,8 @@ const TIPO = 'tesserato';
 
 let currentTipo = 'tesserato'; // 'tesserato' | 'crea'
 let currentUsers = [];
+
+const admin = () => !!state.loggedUser && state.loggedUser.is_admin === true;
 
 function token() {
   return state.loggedUser && state.loggedUser.accessToken;
@@ -20,13 +25,14 @@ function token() {
 export function openUserManagement(dopo) {
   apriFinestra(`
     <h2>Tesserati</h2>
-    <div class="scelta" style="margin-top:14px;">
+    ${admin() ? '' : '<p class="meta">Per correggere i dati, azzerare un PIN o ritrovare un codice serve l\'admin.</p>'}
+    <div class="scelta"${admin() ? ' style="margin-top:14px;"' : ''}>
       <button id="tab-tesserato">Elenco</button>
       <button id="tab-crea">Nuovo</button>
     </div>
     <div id="admin-users-container"></div>
   `, {
-    classe: 'pagina',
+    classe: 'pagina', larga: admin() ? 0 : 820,
     // dal modulo si torna all'elenco, dall'elenco si chiude
     annulla: () => { const indietro = document.getElementById('f-annulla'); if (indietro) indietro.click(); else closeModal(); }
   });
@@ -53,12 +59,12 @@ async function caricaEmostra() {
   try {
     const t = token();
     if (!t) throw new Error('Sessione scaduta. Esci e rientra con il PIN.');
-    const users = await loadAdminUsers(t);
+    const users = await loadAdminUsers(t, !admin());
     currentUsers = Array.isArray(users) ? users : [];
-    renderUsersTable(container, currentUsers);
+    (admin() ? renderUsersTable : renderElenco)(container, currentUsers);
   } catch (err) {
     console.error('Errore caricamento utenti:', err);
-    container.innerHTML = '<p class="form-error">' + escapeHtml(err.message) + '</p>';
+    container.innerHTML = '<p class="form-error">' + (err instanceof TypeError ? 'Connessione assente. Riprova.' : escapeHtml(err.message)) + '</p>';
   }
 }
 
@@ -94,6 +100,12 @@ function periodoRinnovo() {
 }
 
 // ---------- Lista ----------
+// Sul PC il numero sta sotto al nome; sul telefono è nella scheda dei tre puntini, con Chiama e WhatsApp
+function numeroSotto(u) {
+  const chat = chatWhatsApp(u.telefono, saluto(u.nome || ''));
+  return !u.telefono ? '' : chat ? `<a class="u-telefono" href="${chat}" target="_blank" rel="noopener" title="Scrivi su WhatsApp">${escapeHtml(u.telefono)}</a>` : `<span class="u-telefono">${escapeHtml(u.telefono)}</span>`;
+}
+
 const etichette = u => (u.attivo === false ? ' <span class="stato respinta">Non attivo</span>' : '')
   + (u.is_direttivo ? ' <span class="stato">Direttivo</span>' : '');
 
@@ -107,7 +119,7 @@ function renderUsersTable(container, users) {
   const oggi = oggiRoma();
   const rows = users.map(u => `
     <tr>
-      <td class="u-nome">${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}${etichette(u)}</td>
+      <td class="u-nome">${escapeHtml(u.nome || '')} ${escapeHtml(u.cognome || '')}${etichette(u)}${numeroSotto(u)}</td>
       <td class="u-livello">${escapeHtml(u.livello || '—')}</td>
       <td class="u-codice">${escapeHtml(u.codice || '')}</td>
       <td class="u-sport">${sportLabel(u)}</td>
@@ -142,19 +154,38 @@ function renderUsersTable(container, users) {
     b.addEventListener('click', () => apriScheda(b.dataset.id)));
 }
 
-// Sul telefono i tre puntini aprono la scheda del tesserato con tutto il resto
+// Quello che vede il direttivo: chi c'è, fino a quando, e «Rinnova» per chi si può rinnovare
+function renderElenco(container, users) {
+  const rinnovo = periodoRinnovo();
+  const scaduta = u => u.scadenza && u.scadenza < oggiRoma();
+  container.innerHTML = '<div class="lista-piena">' + users.map(u => `
+    <div class="persona">
+      <span class="riga-testo"><b>${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}${etichette(u)}</b>
+        <small>${sportLabel(u)}${u.livello ? ', livello ' + escapeHtml(u.livello) : ''}</small>
+        <small${scaduta(u) ? ' class="u-scaduta"' : ''}>${u.scadenza ? (scaduta(u) ? 'Scaduta il ' : 'Scade il ') + fmtData(u.scadenza) : 'Non scade'}</small></span>
+      ${u.attivo !== false && u.scadenza && u.scadenza < rinnovo.scadenza
+        ? `<button class="pillola" data-rinnova="${escapeHtml(String(u.id))}">Rinnova ${rinnovo.anno}</button>` : ''}
+      <button class="btn-altro" data-id="${escapeHtml(String(u.id))}" aria-label="Telefono e dettagli di ${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}">${ico('altro')}</button>
+    </div>`).join('') + '</div>';
+  container.querySelectorAll('[data-rinnova]').forEach(b => b.addEventListener('click', () => handleRinnovo(b.dataset.rinnova)));
+  container.querySelectorAll('.btn-altro').forEach(b => b.addEventListener('click', () => apriScheda(b.dataset.id)));
+}
+
+// I tre puntini aprono la scheda del tesserato: come contattarlo e, per l'admin, tutto il resto
 function apriScheda(id) {
   const u = currentUsers.find(x => String(x.id) === String(id));
   if (!u) return;
   const dati = [u.attivo === false && 'Account non attivo', u.is_direttivo && 'Direttivo', sportLabel(u), u.livello && 'livello ' + u.livello, u.data_inizio && 'dal ' + fmtData(u.data_inizio)].filter(Boolean).join(', ');
   const foglio = apriFinestra(`
     <h2>${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}</h2>
-    <p class="meta">${escapeHtml(dati)}. Codice ID: ${escapeHtml(u.codice || '')}</p>
-    <div class="lista-piena">
-      <button class="riga" data-fai="modifica">${ico('modifica')}<span class="riga-testo"><b>Modifica</b><small>Nome, sport, tessera e permessi</small></span></button>
+    <p class="meta">${escapeHtml(dati)}.${admin() ? ' Codice ID: ' + escapeHtml(u.codice || '') : ''}<br>${escapeHtml(u.telefono || 'Senza telefono: ' + (admin() ? 'aggiungilo con «Modifica».' : 'lo aggiunge l\'admin.'))}</p>
+    ${tastiContatto(u.telefono, saluto(u.nome || ''))}
+    ${admin() ? `<div class="lista-piena">
+      <button class="riga" data-fai="modifica">${ico('modifica')}<span class="riga-testo"><b>Modifica</b><small>Nome, telefono, sport, tessera e permessi</small></span></button>
       <button class="riga" data-fai="pin">${ico('pin')}<span class="riga-testo"><b>Reset PIN</b><small>${u.pin_set ? 'Ne sceglierà uno nuovo al prossimo accesso' : 'Non ha ancora scelto il PIN'}</small></span></button>
       <button class="riga" data-fai="elimina" style="color:var(--pericolo);">${ico('cestino')}<span class="riga-testo"><b>Elimina</b></span></button>
-    </div>`, { annulla: openUserManagement });
+    </div>` : ''}`, { annulla: openUserManagement });
+  collegaCopia(foglio);
   const poiElenco = azione => async () => { if (await azione(id)) openUserManagement(); };
   const fai = { modifica: () => openUserManagement(() => renderEditForm(id)), pin: poiElenco(handleResetPin), elimina: poiElenco(handleDelete) };
   foglio.querySelectorAll('[data-fai]').forEach(b => b.addEventListener('click', fai[b.dataset.fai]));
@@ -172,7 +203,7 @@ function interruttore(id, titolo, testo, acceso, fermo) {
 
 // Un permesso che il database non ha detto non si mostra, così salvando non si cambia per sbaglio
 function campiPermessi(v) {
-  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Lavora le richieste, crea le tessere e può prenotare i tornei', v.is_direttivo) : '')
+  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Lavora le richieste, crea e rinnova le tessere, può prenotare i tornei', v.is_direttivo) : '')
     + (typeof v.attivo === 'boolean' ? interruttore('f-attivo', 'Account attivo', v.is_admin ? 'Un admin non si può disattivare dall\'app'
       : 'Se lo spegni non entra e non prenota. Le prenotazioni già fatte restano', v.attivo, v.is_admin) : '');
   return righe && '<div class="permessi">' + righe + '</div>';
@@ -184,6 +215,8 @@ function campiForm(v) {
       <input id="f-nome" type="text" value="${escapeHtml(v.nome || '')}"></div>
     <div class="name-field"><label for="f-cognome">Cognome</label>
       <input id="f-cognome" type="text" value="${escapeHtml(v.cognome || '')}"></div>
+    <div class="name-field"><label for="f-telefono">Telefono${v.isEdit ? ' (facoltativo)' : ''}</label>
+      <input id="f-telefono" type="tel" autocomplete="off" value="${escapeHtml(v.telefono || '')}"></div>
     <div class="name-field"><label for="f-sport">Sport</label>
       <select id="f-sport">
         ${opt('both', 'Tennis e padel', v.sport)}${opt('tennis', 'Tennis', v.sport)}${opt('padel', 'Padel', v.sport)}
@@ -203,6 +236,7 @@ function leggiCampi(tipo) {
     tipo,
     nome: document.getElementById('f-nome').value.trim(),
     cognome: document.getElementById('f-cognome').value.trim(),
+    telefono: document.getElementById('f-telefono').value.trim(),
     sport: document.getElementById('f-sport').value,
     data_inizio: document.getElementById('f-inizio').value || null,
     scadenza: document.getElementById('f-scadenza').value || null,
@@ -243,7 +277,7 @@ function mostraErrore(msg) {
 // Una tessera nuova dura fino al 31 dicembre; da novembre vale già per l'anno dopo, come i rinnovi
 function datiNuovo() {
   const { data_inizio, scadenza } = periodoRinnovo();
-  return { tipo: TIPO, data_inizio, scadenza, is_direttivo: false };
+  return { tipo: TIPO, data_inizio, scadenza };
 }
 
 const tastiNuovo = `
@@ -255,8 +289,9 @@ const tastiNuovo = `
 function renderCreateForm(tipo) {
   const container = document.getElementById('admin-users-container');
   if (!container) return;
+  // Il permesso Direttivo lo dà solo l'admin
   container.innerHTML = `
-    ${campiForm(datiNuovo())}${tastiNuovo}`;
+    ${campiForm({ ...datiNuovo(), is_direttivo: admin() ? false : undefined })}${tastiNuovo}`;
 
   collegaAnteprimaLivello();
   document.getElementById('f-annulla').addEventListener('click', () => switchTab('tesserato'));
@@ -269,25 +304,27 @@ async function creaDaAdmin(v) {
   return data;
 }
 
-// Risponde true se il tesserato è stato creato. crea: la chiamata al server, che risponde con codice e livello.
-// telefono: di chi arriva da una richiesta, per mandargli il codice
-async function salvaCreazione(crea, telefono) {
+// Risponde true se il tesserato è stato creato. crea: la chiamata al server, che risponde con codice e livello
+async function salvaCreazione(crea) {
   const v = leggiCampi(TIPO);
-  if (!v.nome || !v.cognome) return mostraErrore('Nome e cognome sono obbligatori.');
+  if (!v.nome || !v.cognome || !v.telefono) return mostraErrore('Nome, cognome e telefono sono obbligatori.');
+  const { errore } = leggiTelefono(v.telefono);
+  if (errore) return mostraErrore(errore);
   if (!v.data_inizio || !v.scadenza) return mostraErrore('Inizio e scadenza della tessera sono obbligatori.');
   if (v.scadenza < v.data_inizio) return mostraErrore('La scadenza non può essere prima dell\'inizio.');
   const btn = document.getElementById('f-salva');
   btn.disabled = true; // un doppio tocco creerebbe due tessere
   try {
     const { codice, livello } = await crea(v);
-    const wa = numeroWhatsApp(telefono);
     const messaggio = 'Ciao ' + v.nome + ', la tua tessera del Tennis Club Nulvi è pronta.\nApri ' + LINK_APP + ' ed entra con questo codice: '
       + codice + '\nAl primo accesso scegli un PIN di 6 cifre.';
+    const chat = chatWhatsApp(v.telefono, messaggio);
     const copia = await conferma({
       titolo: v.nome + ' ' + v.cognome + ' è tesserato',
-      testo: (livello ? 'Livello ' + livello + '. ' : '') + 'Questo è il codice per entrare: mandaglielo, al primo accesso sceglierà il PIN.',
+      testo: (livello ? 'Livello ' + livello + '. ' : '') + 'Questo è il codice per entrare: mandaglielo, al primo accesso sceglierà il PIN.'
+        + (admin() ? '' : ' Copialo adesso: dopo lo vede solo l\'admin.'),
       extra: '<span class="codice-grande" style="font-size:21px;letter-spacing:.02em;">' + escapeHtml(codice) + '</span>'
-        + (wa ? '<a class="btn-confirm" id="manda-whatsapp" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(messaggio) + '">Manda su WhatsApp</a>' : ''),
+        + (chat ? '<a class="btn-confirm" id="manda-whatsapp" target="_blank" rel="noopener" href="' + chat + '">Manda su WhatsApp</a>' : ''),
       si: 'Copia il codice', no: 'Chiudi'
     });
     if (copia) showToast(await copiaTesto(codice) ? 'Codice copiato' : 'Copia non riuscita');
@@ -306,12 +343,12 @@ export function tesseraDa(richiesta, chiama) {
     apriFinestra(`
       <h2>Nuova tessera</h2>
       <p class="meta">I dati arrivano dalla richiesta: controllali prima di creare.</p>
-      ${campiForm({ ...datiNuovo(), is_direttivo: undefined, nome: String(richiesta.nome || '').trim(), cognome: String(richiesta.cognome || '').trim(), sport: richiesta.sport })}${tastiNuovo}
+      ${campiForm({ ...datiNuovo(), nome: String(richiesta.nome || '').trim(), cognome: String(richiesta.cognome || '').trim(), telefono: richiesta.telefono, sport: richiesta.sport })}${tastiNuovo}
     `, { annulla: chiudi });
     collegaAnteprimaLivello();
     document.getElementById('f-annulla').addEventListener('click', chiudi);
     document.getElementById('f-salva').addEventListener('click', async () => {
-      if (await salvaCreazione(v => chiama('tessera', v), richiesta.telefono)) chiudi();
+      if (await salvaCreazione(v => chiama('tessera', v))) chiudi();
     });
   });
 }
@@ -341,7 +378,7 @@ function renderEditForm(id) {
     <h3>Modifica ${escapeHtml((u.nome || '') + ' ' + (u.cognome || ''))}</h3>
     ${campiForm({
       tipo: currentTipo, isEdit: true,
-      nome: u.nome, cognome: u.cognome, sport: sportValue(u),
+      nome: u.nome, cognome: u.cognome, telefono: u.telefono, sport: sportValue(u),
       data_inizio: u.data_inizio, scadenza: u.scadenza,
       is_direttivo: u.is_direttivo, attivo: u.attivo, is_admin: u.is_admin
     })}
@@ -357,11 +394,13 @@ function renderEditForm(id) {
 async function salvaModifica(id) {
   const v = leggiCampi(TIPO);
   if (!v.nome || !v.cognome) return mostraErrore('Nome e cognome sono obbligatori.');
+  const { errore } = v.telefono ? leggiTelefono(v.telefono) : {};
+  if (errore) return mostraErrore(errore);
   if (v.data_inizio && v.scadenza && v.scadenza < v.data_inizio) return mostraErrore('La scadenza non può essere prima dell\'inizio.');
   try {
     const { ok, data } = await adminUpdateUser({
       id, tipo: TIPO,
-      nome: v.nome, cognome: v.cognome, sport: v.sport,
+      nome: v.nome, cognome: v.cognome, telefono: v.telefono, sport: v.sport,
       data_inizio: v.data_inizio, scadenza: v.scadenza,
       is_direttivo: v.is_direttivo, attivo: v.attivo
     }, token());
@@ -378,7 +417,9 @@ async function handleRinnovo(id) {
   const u = currentUsers.find(x => String(x.id) === String(id));
   if (!u) return showToast('Utente non trovato');
   const salva = async date => {
-    const { ok, data } = await adminUpdateUser({ id: u.id, tipo: TIPO, nome: u.nome, cognome: u.cognome, sport: sportValue(u), ...date }, token());
+    const { ok, data } = admin()
+      ? await adminUpdateUser({ id: u.id, tipo: TIPO, nome: u.nome, cognome: u.cognome, sport: sportValue(u), ...date }, token())
+      : await adminCreateUser({ azione: 'rinnova', id: u.id, ...date }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Rinnovo fallito');
   };
   if (await rinnova({ titolo: `Rinnovare la tessera di ${u.nome} ${u.cognome}?`, prima: 'Dal ', salva })) caricaEmostra();

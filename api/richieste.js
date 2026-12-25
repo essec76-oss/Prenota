@@ -9,7 +9,7 @@
 //                 'nota'      { testo } la aggiunge, { togli } toglie una riga scritta da chi chiama
 //                 'assegna'   { a, da } chi se ne occupa: a null = nessuno, da = chi risultava prima
 //                 'tesserato' dice se chi ha scritto ha già una tessera
-//                 'tessera'   { nome, cognome, sport, data_inizio, scadenza } la crea
+//                 'tessera'   { nome, cognome, telefono, sport, data_inizio, scadenza } la crea
 //                 'rinnova'   { data_inizio, scadenza }
 // ============================================================
 
@@ -17,7 +17,8 @@ const { waitUntil } = require('@vercel/functions');
 const { limiteTentativi, azzeraTentativi } = require('../lib/admin-check.js');
 const { avvisa } = require('../lib/notifiche.js');
 const { db } = require('../lib/db.js');
-const { erroreDate, erroreTessera, creaTesserato, rinnovaTesserato, giaTesserato } = require('../lib/tessere.js');
+const { leggiTelefono } = require('../lib/telefono.js');
+const { APP_VECCHIA, erroreDate, erroreTessera, creaTesserato, siRinnova, rinnovaTesserato, giaTesserato, DOPPIONE, nomeDi } = require('../lib/tessere.js');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -110,9 +111,6 @@ async function listaRichieste(req, res) {
   return res.status(200).json({ success: true, richieste, direttivo, chiuso_fino });
 }
 
-// Da un'app rimasta aperta durante un aggiornamento arrivano dati incompleti
-const APP_VECCHIA = 'È uscita una versione nuova dell\'app: chiudila e riaprila.';
-
 // ---------- CHI SE NE OCCUPA ----------
 // Admin e direttivo che riescono a entrare: solo a loro si può affidare una richiesta
 async function direttivoAttivo() {
@@ -143,20 +141,21 @@ async function assegna(res, { id, a, da }, richiedente) {
 }
 
 // ---------- DALLA RICHIESTA ALLA TESSERA ----------
-// La crea o la rinnova anche il direttivo, per questo si parte sempre da una richiesta. Il resto è solo
-// dell'admin (api/create-user.js e api/update-user.js): permessi, modifiche, eliminazione
+// La crea o la rinnova anche il direttivo: resta scritto nella nota chi è stato. Senza richiesta si passa
+// da api/create-user.js; permessi, modifiche ed eliminazione sono solo dell'admin (api/update-user.js)
 async function tessera(res, corpo, richiedente) {
   const { id, azione, data_inizio, scadenza } = corpo;
-  const [richiesta] = await db('richieste_direttivo?select=id,nome,cognome&stato=neq.respinta&id=eq.' + encodeURIComponent(id));
+  const [richiesta] = await db('richieste_direttivo?select=id,nome,cognome,telefono&stato=neq.respinta&id=eq.' + encodeURIComponent(id));
   if (!richiesta) return res.status(409).json({ error: 'Questa richiesta è stata respinta o eliminata.' });
 
   if (azione === 'tessera') {
-    const errore = erroreTessera(corpo);
+    const dati = { telefono: richiesta.telefono, ...corpo, is_direttivo: false };
+    const errore = erroreTessera(dati);
     if (errore) return res.status(400).json({ error: errore });
     if (await giaTesserato(corpo.nome, corpo.cognome)) {
-      return res.status(409).json({ error: 'C\'è già un tesserato con questo nome. Se è un\'altra persona, la crea l\'admin da Tesserati.' });
+      return res.status(409).json({ error: DOPPIONE });
     }
-    const creato = await creaTesserato({ ...corpo, is_direttivo: false });
+    const creato = await creaTesserato(dati);
     // La tessera ormai c'è: anche se la richiesta non si aggiorna, il codice va mostrato
     await segnaFatta(richiesta, richiedente, 'Tessera creata').catch(e => console.error('Richiesta non aggiornata —', e.message));
     return res.status(201).json({ success: true, ...creato });
@@ -167,10 +166,11 @@ async function tessera(res, corpo, richiedente) {
 
   const errore = erroreDate(data_inizio, scadenza);
   if (errore) return res.status(400).json({ error: errore });
-  if (!gia || gia.attivo === false || !gia.scadenza || scadenza <= gia.scadenza) {
+  if (!siRinnova(gia, scadenza)) {
     return res.status(409).json({ error: 'Questa tessera non si può rinnovare: riapri la richiesta e controlla.' });
   }
-  await rinnovaTesserato(gia.id, data_inizio, scadenza);
+  // Chi non ha ancora il telefono sulla tessera prende quello della richiesta
+  await rinnovaTesserato(gia.id, data_inizio, scadenza, gia.telefono ? undefined : leggiTelefono(richiesta.telefono).numero);
   await segnaFatta(richiesta, richiedente, 'Tessera rinnovata fino al ' + scadenza.split('-').reverse().join('/'));
   return res.status(200).json({ success: true });
 }
@@ -179,7 +179,6 @@ async function tessera(res, corpo, richiedente) {
 const segnaFatta = (richiesta, richiedente, fatto) =>
   cambiaNote(richiesta.id, righe => [...righe, rigaNota(richiedente, fatto)], { stato: 'lavorata', ...firma(richiedente) });
 
-const nomeDi = p => ((p.nome || '') + ' ' + (p.cognome || '')).replace(/\s+/g, ' ').trim();
 const firma = richiedente => ({ gestita_da: nomeDi(richiedente), gestita_il: new Date().toISOString() });
 
 // ---------- NOTE ----------
@@ -239,25 +238,6 @@ async function avvisaNuovaRichiesta() {
   await avvisa(chiuso
     ? { tag: 'modulo', titolo: 'Modulo richieste chiuso', testo: 'Troppe richieste in un giorno. Se vuoi, puoi riaprirlo dal pannello.' }
     : { tag: 'richieste', titolo: 'Nuova richiesta di contatto', testo: quante > 1 ? 'Da lavorare ce ne sono ' + quante + '.' : 'Tocca per aprirla.' });
-}
-
-// ---------- TELEFONO ----------
-// Controlla quante cifre ha e lo mette in un formato unico: «+39 333 1234567».
-// Italia: cellulare 10 cifre, fisso da 9 a 11. Estero: con + o 00 davanti.
-// Le stesse regole sono in js/richieste-contatto.js, per avvisare subito chi scrive.
-function leggiTelefono(testo) {
-  const n = String(testo || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
-  if (/^\+(?!39)/.test(n)) {
-    return /^\+[1-9]\d{7,14}$/.test(n) ? { numero: n } : { errore: 'Numero estero non valido: controlla le cifre dopo il +.' };
-  }
-  const valido = c => /^(3\d{9}|0\d{8,10})$/.test(c);
-  let cifre = n.replace(/^\+39/, '').replace(/\D/g, '');
-  if (!valido(cifre) && cifre.startsWith('39') && valido(cifre.slice(2))) cifre = cifre.slice(2); // 39 scritto senza il +
-  const cellulare = cifre[0] === '3';
-  if (valido(cifre)) return { numero: '+39 ' + (cellulare ? cifre.slice(0, 3) + ' ' + cifre.slice(3) : cifre) };
-  if (cellulare) return { errore: 'Numero troppo ' + (cifre.length < 10 ? 'corto' : 'lungo') + ': un cellulare ha 10 cifre.' };
-  if (cifre[0] === '0') return { errore: cifre.length < 9 ? 'Numero troppo corto: un fisso ha almeno 9 cifre, per esempio 079 123456.' : 'Numero troppo lungo: un fisso ha al massimo 11 cifre.' };
-  return { errore: 'Controlla il numero: un cellulare inizia per 3, un fisso per 0.' };
 }
 
 // ---------- POST: crea richiesta (PUBBLICA) ----------
