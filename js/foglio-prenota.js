@@ -4,10 +4,10 @@
 
 import { FIELDS } from './config.js';
 import { state } from './state.js';
-import { escapeHtml, showToast, ico, iniziali, giornoVicino, fmtTime } from './utils.js';
+import { dateKey, escapeHtml, showToast, ico, iniziali, giornoVicino, fmtTime } from './utils.js';
 import { apriFinestra, closeModal } from './finestre.js';
 import { loadAllPlayers, createBooking } from './api.js';
-import { canBookField } from './ui.js';
+import { canBookField, tesseraVale } from './ui.js';
 import { renderSlots } from './slots.js';
 import { updateBookingDots } from './calendar.js';
 
@@ -29,6 +29,10 @@ export function prenota(slot, timeId) {
   }
   if (!canBookField(state.currentField)) {
     showToast('La tua tessera non comprende il ' + FIELDS[state.currentField].label.toLowerCase() + '.');
+    return;
+  }
+  if (!tesseraVale(state.selectedDate)) {
+    showToast('Quel giorno la tua tessera sarà scaduta: prima devi rinnovarla.');
     return;
   }
   apriFoglio(slot, timeId);
@@ -127,7 +131,7 @@ function apriFoglio(slot, timeId) {
       const gioca = inCampo().some(i => posti[i] === n);
       return '<button type="button" class="giocatore' + (gioca ? ' scelto' : '') + '" data-nome="' + escapeHtml(n) + '" aria-pressed="' + gioca + '"' + (pieno && !gioca ? ' disabled' : '') + '>'
         + '<span class="faccia">' + escapeHtml(iniziali(n)) + '</span><span>' + escapeHtml(n) + '</span>' + ico(gioca ? 'ok' : 'piu') + '</button>';
-    }).join('') || '<div class="user-list-empty">Nessun tesserato con questo nome.' + (direttivo ? ' Se è un ospite, scrivilo qui sopra.' : '') + '</div>';
+    }).join('') || '<div class="user-list-empty">Nessun tesserato ' + (cerca ? 'con questo nome.' : 'da scegliere.') + (direttivo ? ' Se è un ospite, scrivilo qui sopra.' : '') + '</div>';
   }
 
   // Tocco su un posto: vuoto lo sceglie, occupato lo libera
@@ -215,7 +219,13 @@ function apriFoglio(slot, timeId) {
   });
 
   disegna();
-  loadAllPlayers(state.loggedUser.accessToken).then(({ tesserati, errore }) => {
+  // Per l'anno dopo mancano quelli che devono ancora rinnovare: va detto, altrimenti sembrano spariti
+  const giorno = state.selectedDate;
+  const anno = giorno.slice(0, 4);
+  if (anno > dateKey(state.today).slice(0, 4)) {
+    $('#giocatori').insertAdjacentHTML('beforeend', '<div class="user-list-empty">Vedi solo chi ha già la tessera per il ' + anno + '.</div>');
+  }
+  loadAllPlayers(giorno, state.loggedUser.accessToken).then(({ tesserati, errore }) => {
     if (!foglio.isConnected) return;
     if (errore) {
       $('#giocatori').innerHTML = '';

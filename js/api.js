@@ -208,14 +208,14 @@ export async function loadKeyboxForBooking(bookingId, accessToken) {
 }
 
 // ---------- GIOCATORI ----------
-// Tesserati attivi con la tessera valida: chi è scaduto torna in elenco appena rinnova.
+// Tesserati attivi con la tessera valida il giorno della partita: chi è scaduto torna in elenco appena rinnova.
 // L'elenco è riservato a chi ha fatto il login: serve il token della sessione.
-export async function loadAllPlayers(accessToken) {
+export async function loadAllPlayers(giorno, accessToken) {
   try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_giocatori_validi', {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_giocatori_del_giorno', {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
-      body: '{}'
+      body: JSON.stringify({ p_giorno: giorno })
     });
     if (!res.ok) throw new Error('fetch failed');
     return { tesserati: await res.json() };
