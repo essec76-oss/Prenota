@@ -5,7 +5,6 @@ import { state } from './state.js';
 import { LINK_APP } from './config.js';
 import { showToast, escapeHtml, ico, copiaTesto } from './utils.js';
 import { renderTesseratoExpiry } from './ui.js';
-import { renderSlots } from './slots.js';
 import { apriFinestra, closeModal, conferma } from './finestre.js';
 import { leggiTelefono } from './richieste-contatto.js';
 import { saluto, chatWhatsApp, tastiContatto, collegaCopia } from './contatti.js';
@@ -431,12 +430,11 @@ async function handleRinnovo(id) {
   caricaEmostra();
 }
 
-// La propria tessera: l'avviso di scadenza e i giorni che si possono prenotare cambiano subito, senza dover rientrare
+// La propria tessera: l'avviso di scadenza e i giorni che si possono prenotare cambiano senza dover rientrare
 function seMia(id, scadenza) {
   if (!state.loggedUser || String(state.loggedUser.id) !== String(id)) return;
   state.loggedUser.scadenza = scadenza;
   renderTesseratoExpiry();
-  renderSlots();
 }
 
 // Chiede conferma e salva. Risponde con la nuova scadenza, se il rinnovo è riuscito
