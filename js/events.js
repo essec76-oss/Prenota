@@ -49,6 +49,12 @@ export function setupEventListeners() {
   al('next-day', () => spostaGiorno(1));
   setupCalendarSwipe();
 
+  // ---------- PARTITE: le mie o tutte ----------
+  document.getElementById('partite-scelta').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) import('./partite.js').then(m => m.scegliPartite(b.dataset.quali));
+  });
+
   // ---------- TASTIERA (PC): Invio conferma, Esc chiude la finestra aperta ----------
   document.addEventListener('keydown', function (e) {
     const finestra = document.getElementById('overlay');

@@ -83,11 +83,11 @@ export async function loadBookings(key, field) {
   }
 }
 
-// Prenotazioni da oggi in poi, su tutti e due i campi (per «Le mie partite»)
+// Prenotazioni da oggi in poi, su tutti e due i campi (per la schermata Partite); alla stessa ora prima il tennis
 export async function loadPrenotazioniFuture() {
   try {
     const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
-    const rows = await leggiPrenotazioni('&date=gte.' + oggi + '&order=date.asc,time.asc');
+    const rows = await leggiPrenotazioni('&date=gte.' + oggi + '&order=date.asc,time.asc,field.desc');
     return rows && rows.map(r => ({ ...r, names: (r.names || '').split(',').map(s => s.trim()).filter(Boolean) }));
   } catch (e) {
     console.error('Errore caricamento partite:', e);

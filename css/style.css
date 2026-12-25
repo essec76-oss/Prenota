@@ -332,7 +332,14 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .squadre .contro{display:flex;align-items:center;gap:12px;margin:2px 0;color:var(--testo-2);font-size:14px;}
 .squadre .contro::before,.squadre .contro::after{content:'';flex:1;height:1px;background:var(--filo);}
 
-/* ---------- LE MIE PARTITE ---------- */
+/* ---------- PARTITE ---------- */
+#partite-scelta{background:var(--filo);} /* sul fondo grigio serve una pista più scura che nelle finestre */
+/* «Tutte»: tennis e padel nello stesso elenco, a destra il campo e il tipo di partita */
+#partite-elenco .gruppo-titolo::first-letter{text-transform:uppercase;}
+.che-campo{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:14px;color:var(--campo-scuro);}
+.che-campo b{font-weight:700;}
+.slot.mia .che-campo{color:#fff;}
+/* «Le mie»: un biglietto per partita */
 .biglietto{position:relative;display:block;width:100%;padding:18px 18px 16px;border-radius:22px;background:var(--campo);color:#fff;text-align:left;overflow:hidden;margin-bottom:12px;}
 .biglietto>*:not(.linee){position:relative;}
 .biglietto .linee{-webkit-mask-image:linear-gradient(100deg,transparent 20%,#000);mask-image:linear-gradient(100deg,transparent 20%,#000);}
@@ -571,6 +578,8 @@ a.u-telefono:hover{color:var(--campo);text-decoration:underline;}
   .partita{min-height:44px;}
   .lati{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;}
   .lato+.lato::before{content:'contro';margin-right:10px;font-weight:450;font-size:14.5px;opacity:.75;}
+  #partite-scelta{max-width:340px;}
+  .che-campo{flex-direction:row-reverse;align-items:center;gap:12px;}
   .btn-confirm:hover:not(:disabled),.btn-invia:hover:not(:disabled){background:var(--campo-scuro);}
   #toast-root{bottom:28px;padding-left:468px;}
   #vista-circolo,#vista-profilo,#vista-gestione{max-width:640px;}

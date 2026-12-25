@@ -1,5 +1,5 @@
 // ============================================================
-// partite.js — Le mie partite e il dettaglio di una prenotazione
+// partite.js — Le mie partite, quelle di tutti e il dettaglio di una prenotazione
 // ============================================================
 
 import { FIELDS } from './config.js';
@@ -14,6 +14,28 @@ import { vaiA } from './viste.js';
 
 const ore = t => Number(t.slice(0, 2)) + Number(t.slice(3)) / 60;
 const mioNome = () => (state.loggedUser.nome + ' ' + state.loggedUser.cognome).trim().toLowerCase();
+// Mie quelle che ho prenotato io e quelle in cui qualcuno mi ha messo tra i giocatori
+const giocoIo = p => isOwnBooking(p) || p.names.some(n => n.toLowerCase() === mioNome());
+
+let caricate = null; // le prenotazioni già scaricate: passando da «Le mie» a «Tutte» si ridisegna subito
+
+// Il selettore in alto c'è solo per chi è entrato
+function segnaScelta() {
+  const scelta = document.getElementById('partite-scelta');
+  scelta.hidden = !state.loggedUser;
+  scelta.querySelectorAll('button').forEach(b => {
+    const attiva = b.dataset.quali === state.partite;
+    b.classList.toggle('active', attiva);
+    b.setAttribute('aria-pressed', attiva);
+  });
+}
+
+export function scegliPartite(quali) {
+  state.partite = quali;
+  segnaScelta();
+  // A sessione finita si ripassa dal server, che fa rimettere il PIN
+  if (caricate && Date.now() < state.loggedUser.sessioneFino) disegna(); else renderPartite();
+}
 
 function vuoto(icona, titolo, testo, pulsante, alTocco) {
   const el = document.getElementById('partite-elenco');
@@ -23,30 +45,37 @@ function vuoto(icona, titolo, testo, pulsante, alTocco) {
 
 export async function renderPartite() {
   const el = document.getElementById('partite-elenco');
+  segnaScelta();
   if (!state.loggedUser) {
     vuoto('partite', 'Le tue partite, tutte qui', 'Entra per vedere quando giochi, con chi, e il codice Key Box.', 'Entra',
       () => import('./auth.js').then(m => m.apriAccesso(renderPartite)));
     return;
   }
-  if (!el.querySelector('.biglietto')) el.innerHTML = '<div class="gruppo">' + '<div class="attesa"></div>'.repeat(3) + '</div>';
+  if (!el.querySelector('.biglietto,.slot')) el.innerHTML = '<div class="gruppo">' + '<div class="attesa"></div>'.repeat(3) + '</div>';
 
   const utente = state.loggedUser;
-  const tutte = await loadPrenotazioniFuture();
-  if (tutte === undefined || utente !== state.loggedUser) return;
-  if (!tutte) {
+  const righe = await loadPrenotazioniFuture();
+  if (righe === undefined || utente !== state.loggedUser) return;
+  caricate = righe;
+  if (!righe) {
     vuoto('scollegato', 'Non riesco a caricare le partite', 'Controlla la connessione e riprova.', 'Riprova', renderPartite);
     return;
   }
-  // Mie quelle che ho prenotato io e quelle in cui qualcuno mi ha messo tra i giocatori
-  const mie = tutte.filter(p => (isOwnBooking(p) || p.names.some(n => n.toLowerCase() === mioNome()))
-    && !isSlotPassed(p.date, ore(fineOrario(p.field, p.time)), 0));
-  if (!mie.length) {
-    vuoto('partite', 'Nessuna partita in programma', 'Scegli un giorno e prenota il campo.', 'Prenota un campo', () => vaiA('prenota'));
+  disegna();
+}
+
+function disegna() {
+  const el = document.getElementById('partite-elenco');
+  const tutte = state.partite === 'tutte';
+  const partite = caricate.filter(p => (tutte || giocoIo(p)) && !isSlotPassed(p.date, ore(fineOrario(p.field, p.time)), 0));
+  if (!partite.length) {
+    vuoto('partite', tutte ? 'Nessuna prenotazione in programma' : 'Nessuna partita in programma', 'Scegli un giorno e prenota il campo.', 'Prenota un campo', () => vaiA('prenota'));
     return;
   }
 
   el.innerHTML = '';
-  mie.forEach((p, i) => {
+  if (tutte) { disegnaTutte(el, partite); return; }
+  partite.forEach((p, i) => {
     const b = document.createElement('button');
     b.className = 'biglietto del-' + p.field + (i ? ' piccolo' : '');
     b.innerHTML = '<svg class="linee" aria-hidden="true" viewBox="0 0 390 262" preserveAspectRatio="xMaxYMid slice"><g transform="translate(118 -120) rotate(24) scale(26)"><use href="#campo-' + p.field + '"/></g></svg>'
@@ -58,16 +87,34 @@ export async function renderPartite() {
     // Il codice serve per la prossima partita; per le altre è nel dettaglio
     if (i || !isOwnBooking(p)) return;
     b.insertAdjacentHTML('beforeend', rigaChiave('····'));
-    loadKeyboxForBooking(p.id, utente.accessToken).then(c => {
+    loadKeyboxForBooking(p.id, state.loggedUser.accessToken).then(c => {
       const riga = b.querySelector('.key-box');
       if (c) riga.querySelector('.numero').textContent = c; else riga.remove();
     });
   });
 }
 
+// Quelle di tutti: righe come negli orari, divise per giorno. I due campi stanno insieme, quindi ogni riga dice il suo
+function disegnaTutte(el, partite) {
+  let giorno, lista;
+  partite.forEach(p => {
+    if (p.date !== giorno) {
+      giorno = p.date;
+      el.insertAdjacentHTML('beforeend', '<h3 class="gruppo-titolo">' + giornoVicino(giorno) + '</h3><div class="slot-list"></div>');
+      lista = el.lastElementChild;
+    }
+    const b = document.createElement('button');
+    b.className = 'slot booked del-' + p.field + (giocoIo(p) ? ' mia' : '');
+    b.innerHTML = '<span class="time">' + escapeHtml(p.time) + '<small>' + fineOrario(p.field, p.time) + '</small></span>'
+      + '<span class="partita">' + htmlLati(p.names) + '<span class="che-campo"><b>' + FIELDS[p.field].label + '</b>' + htmlTipo(p.names, p.field, p.modalita) + '</span></span>';
+    b.addEventListener('click', () => apriPartita(p));
+    lista.appendChild(b);
+  });
+}
+
 const rigaChiave = codice => '<div class="codice-riga key-box"><span><b>Key Box</b><small>Il codice da usare al campo</small></span><span class="numero">' + codice + '</span></div>';
 
-// ---------- DETTAGLIO: dagli orari o da «Le mie partite» ----------
+// ---------- DETTAGLIO: dagli orari o da Partite ----------
 export function apriPartita(p) {
   const mia = isOwnBooking(p);
   const admin = !!(state.adminMode && state.loggedUser && state.loggedUser.is_admin);

@@ -103,8 +103,9 @@ export function tipoPartita(names, field, modalita) {
   return '';
 }
 
-// In più di due i cognomi si accorciano («Lisa C.», «Luca R. (ospite)»): quelli interi sono nel dettaglio
-const nomeCorto = n => n.replace(/^(\S+)\s+([^\s(])\S*.*?( \(ospite\))?$/, '$1 $2.$3');
+// In più di due i cognomi si accorciano («Lisa C.», «Luca R. (ospite)»): quelli interi sono nel dettaglio.
+// Lo spazio è di quelli che non vanno a capo: l'iniziale resta accanto al nome anche sui telefoni stretti
+const nomeCorto = n => n.replace(/^(\S+)\s+([^\s(])\S*.*?( \(ospite\))?$/, '$1\u00A0$2.$3');
 
 export function htmlLati(names) {
   const mostra = n => escapeHtml(names.length > 2 ? nomeCorto(n) : n);
