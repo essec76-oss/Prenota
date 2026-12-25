@@ -164,25 +164,6 @@ export async function adminDeleteBooking(bookingId, accessToken) {
   return res.ok;
 }
 
-export async function deleteOldBookings(cutoffDate, accessToken) {
-  try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE
-      + '?date=lt.' + cutoffDate, {
-      method: 'DELETE',
-      headers: {
-        apikey: SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-        ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {})
-      }
-    });
-    return res.ok;
-  } catch (e) {
-    console.error('❌ Errore nella cancellazione:', e);
-    return false;
-  }
-}
-
 export async function fetchOwnCode(bookingId, codice, accessToken) {
   const res = await fetch(SUPABASE_URL + '/functions/v1/hyper-function', {
     method: 'POST',
