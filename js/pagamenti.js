@@ -50,12 +50,15 @@ export async function chiediIncasso(titolo, testo) {
   return await risposta ? (chi ? chi.value : String(state.loggedUser.id)) : null;
 }
 
-// La nota nella scheda del tesserato: quando e a chi ha pagato. Chi aveva la tessera prima dei pagamenti non ne ha
-export function notaPagamenti({ daPagare, pagati }) {
+// La nota nella scheda del tesserato: quando e a chi ha pagato
+export function notaPagamenti({ daPagare, pagati, scadenza }) {
   const riga = (icona, titolo, testo) => `<div class="riga">${ico(icona)}<span class="riga-testo"><b>${titolo}</b><small>${testo}</small></span></div>`;
   const cosa = p => (p.nuova ? 'Tessera' : 'Rinnovo') + (p.scadenza ? ' fino al ' + fmtData(p.scadenza) : '');
-  const righe = (daPagare ? riga('orologio', 'Da pagare', cosa(daPagare)) : '')
+  // Chi aveva già la tessera ha pagato, ma non ha una riga nei pagamenti: la sua scadenza è quella di prima del primo rinnovo
+  const diPrima = !pagati.concat(daPagare || []).some(p => p.nuova);
+  const vecchia = { nuova: true, scadenza: pagati.length ? pagati[pagati.length - 1].prima_scadenza : scadenza };
+  return '<div class="lista-piena nota-pagamenti">' + (daPagare ? riga('orologio', 'Da pagare', cosa(daPagare)) : '')
     + pagati.map(p => riga('ok', 'Pagato il ' + fmtData(p.pagato_il) + ' a ' + escapeHtml(p.pagato_a),
-      cosa(p) + (p.segnato_da !== p.pagato_a ? ', segnato da ' + escapeHtml(p.segnato_da) : ''))).join('');
-  return righe && '<div class="lista-piena nota-pagamenti">' + righe + '</div>';
+      cosa(p) + (p.segnato_da !== p.pagato_a ? ', segnato da ' + escapeHtml(p.segnato_da) : ''))).join('')
+    + (diPrima ? riga('ok', 'Pagato', cosa(vecchia) + ', di quando data e nome non si segnavano') : '') + '</div>';
 }
