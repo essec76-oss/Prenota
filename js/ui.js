@@ -18,11 +18,15 @@ export function showLoggedInUI() {
   document.getElementById('logged-in-extras').style.display = 'block';
 }
 
-// In alto a destra: «Accedi», oppure le iniziali di chi è entrato
+// In alto, in ogni schermata: il nome di chi è entrato e a destra le sue iniziali, oppure «Accedi»
 export function renderAvatar() {
-  const el = document.getElementById('avatar');
+  const el = document.getElementById('avatar'), chi = document.getElementById('chi-sei');
   const u = state.loggedUser;
   const nome = u ? u.nome + ' ' + u.cognome : '';
+  chi.hidden = !u;
+  chi.textContent = nome;
+  // Quello che si legge solo da dentro o solo da fuori (index.html)
+  document.querySelectorAll('[data-chi]').forEach(e => { e.hidden = (e.dataset.chi === 'dentro') !== !!u; });
   el.classList.toggle('iniziali', !!u);
   el.textContent = u ? iniziali(nome) : 'Accedi';
   if (u) el.setAttribute('aria-label', 'Profilo di ' + nome); else el.removeAttribute('aria-label');
@@ -37,6 +41,8 @@ export function setAccent(field) {
 }
 
 // ---------- TESSERA ----------
+const inProva = () => state.loggedUser.livello === 'Prova'; // al posto del livello lo dice il server
+
 export function renderUserBadge() {
   const u = state.loggedUser;
   if (!u) return;
@@ -59,8 +65,8 @@ export function renderTesseratoExpiry() {
   const giorni = Math.round((scad - oggi) / (1000 * 60 * 60 * 24));
   el.textContent = 'Valida fino al ' + scad.toLocaleDateString('it-IT', { day: 'numeric', month: 'numeric', year: 'numeric' });
   if (giorni > 30) return;
-  const testo = 'La tua tessera scade ' + (giorni <= 0 ? 'oggi' : 'tra ' + giorni + (giorni === 1 ? ' giorno' : ' giorni')) + '. '
-    + (u.is_admin || u.is_direttivo ? 'Puoi rinnovarla da Gestione, in Tesserati.' : 'Per rinnovarla scrivi al direttivo dalla schermata Circolo.');
+  const testo = (inProva() ? 'La tua prova finisce ' : 'La tua tessera scade ') + (giorni <= 0 ? 'oggi' : 'tra ' + giorni + (giorni === 1 ? ' giorno' : ' giorni')) + '. '
+    + (inProva() ? 'Per continuare a giocare scrivi al direttivo dalla schermata Circolo.' : u.is_admin || u.is_direttivo ? 'Puoi rinnovarla da Gestione, in Tesserati.' : 'Per rinnovarla scrivi al direttivo dalla schermata Circolo.');
   avvisi.forEach(a => { a.textContent = testo; a.hidden = false; });
 }
 
@@ -90,7 +96,8 @@ export function renderFieldNote() {
   const u = state.loggedUser;
   noteEl.textContent = !u ? ''
     : !canBookField(state.currentField) ? 'La tua tessera non comprende il ' + FIELDS[state.currentField].label.toLowerCase() + ': puoi vedere gli orari ma non prenotare questo campo.'
-    : !tesseraVale(state.selectedDate) ? 'La tua tessera scade il ' + new Date(u.scadenza + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ': per prenotare questo giorno devi prima rinnovarla.'
+    : !tesseraVale(state.selectedDate) ? 'La tua ' + (inProva() ? 'prova finisce' : 'tessera scade') + ' il ' + new Date(u.scadenza + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
+      + ': per prenotare questo giorno ' + (inProva() ? 'ti serve la tessera.' : 'devi prima rinnovarla.')
     : '';
   noteEl.hidden = !noteEl.textContent;
 }

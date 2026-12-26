@@ -26,6 +26,7 @@ export function setupEventListeners() {
   const pin = document.getElementById('login-pin');
   pin.addEventListener('input', () => { segnaCasella(pin); if (/^\d{6}$/.test(pin.value)) entra(); });
   al('cambia-codice', cambiaCodice);
+  al('senza-tessera', () => mostraFormRichiestaContatto(null));
   al('avatar', () => { if (state.loggedUser) vaiA('profilo'); else apriAccesso(); });
   al('logout-btn', async () => {
     if (await conferma({ titolo: 'Vuoi uscire?', testo: 'Per prenotare dovrai rimettere il PIN.', si: 'Esci' })) handleLogout();

@@ -202,6 +202,8 @@ export async function handleLogin() {
         tipo: tipo,
         scadenza: utente.scadenza || null,
         inattivo: inattivoLogin,
+        da_pagare: utente.da_pagare === true, // questo e la prova li dice app-login a chi resta fuori
+        prova: utente.prova === true,
         codice: ''
       });
       return;
@@ -321,7 +323,7 @@ export function setupAdminToggle() {
   // Il direttivo vede l'elenco, crea e rinnova; l'admin può tutto, ma dopo la verifica
   const tesserati = () => import('./admin-users.js').then(m => m.openUserManagement());
   el('admin-users-btn').onclick = admin ? () => conAdmin(tesserati) : tesserati;
-  el('admin-users-btn').querySelector('small').textContent = 'Nuovi, rinnovi' + (admin ? ', scadenze e PIN' : ' e scadenze');
+  el('admin-users-btn').querySelector('small').textContent = 'Nuovi, rinnovi' + (admin ? ', pagamenti e PIN' : ' e pagamenti');
   el('admin-keybox-btn').onclick = () => conAdmin(() => import('./admin-keybox.js').then(m => m.openKeyboxManagement()));
   el('admin-2fa-btn').onclick = () => conAdmin(open2FAManagement);
   // Le richieste si vedono anche senza modalità admin / verifica 2FA
@@ -543,7 +545,7 @@ function open2FADisableModal() {
   });
 }
 
-// Livello della tessera (Light…Gold) per il badge: arriva dal server
+// Livello della tessera (Light…Gold, oppure Prova) per il badge: arriva dal server
 async function caricaLivello() {
   const u = state.loggedUser;
   if (!u || !u.accessToken) return;
@@ -551,5 +553,6 @@ async function caricaLivello() {
   if (state.loggedUser === u && livello) {
     u.livello = livello;
     renderUserBadge();
+    renderTesseratoExpiry(); // di una prova l'avviso dice altro
   }
 }

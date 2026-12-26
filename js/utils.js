@@ -6,6 +6,7 @@ export function setLoginPinVisible(visible) {
   const el = document.getElementById('pin-field');
   if (!el) return;
   el.style.display = visible ? 'block' : 'none';
+  document.getElementById('senza-tessera').hidden = visible; // chi arriva al PIN la tessera ce l'ha
   const pinInput = document.getElementById('login-pin');
   if (pinInput) { pinInput.value = ''; segnaCasella(pinInput); }
 }
@@ -57,6 +58,14 @@ export function giornoVicino(key) {
 // Icona del set in index.html
 export function ico(nome, classe = '') {
   return '<svg class="i ' + classe + '" aria-hidden="true"><use href="#i-' + nome + '"/></svg>';
+}
+
+export function fmtData(iso) {
+  return iso ? iso.split('-').reverse().join('/') : 'Nessuna';
+}
+
+export function piuGiorni(iso, n) {
+  return new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
 }
 
 export function iniziali(nome) {
