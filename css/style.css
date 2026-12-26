@@ -169,6 +169,7 @@ div.riga:active{background:none;}
 .interruttore::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.3,1.3,.5,1);}
 .interruttore:checked{background:var(--ok);}
 .interruttore:checked::after{transform:translateX(20px);}
+.interruttore:disabled{opacity:.45;cursor:default;}
 
 /* ---------- ORARI DEL GIORNO ---------- */
 .slots-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 4px 12px;}

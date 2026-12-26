@@ -14,6 +14,7 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { isAdminVerificato, sessionIdDaToken } = require('../lib/admin-check.js');
 const { leggiTelefono } = require('../lib/telefono.js');
 const { daPagare } = require('../lib/tessere.js');
+const { inProva } = require('../lib/prove.js');
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 module.exports = async function handler(req, res) {
@@ -121,6 +122,11 @@ module.exports = async function handler(req, res) {
       if ((await chi.json()).some(t => t.is_admin === true)) {
         return res.status(409).json({ error: 'Un admin non si può disattivare dall\'app.' });
       }
+    }
+
+    // Chi è in prova è un ospite: nel direttivo ci può stare solo dopo aver fatto la tessera
+    if (is_direttivo === true && await inProva(id)) {
+      return res.status(409).json({ error: 'Chi è in prova non può stare nel direttivo: prima va fatta la tessera.' });
     }
 
     // Una tessera nuova si accende segnando il pagamento, non da qui

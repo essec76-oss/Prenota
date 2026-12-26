@@ -124,8 +124,13 @@ async function pagato(res, { id }, chi, admin, pagamento) {
 
 async function rimedia(res, { id, azione }, admin) {
   if (!admin) return res.status(403).json({ error: 'Un pagamento lo può annullare solo l\'admin.' });
-  if (!/^\d+$/.test(id) || !await (azione === 'togli-rinnovo' ? togliRinnovo : annullaPagamento)(id)) {
+  const [p] = /^\d+$/.test(id) ? await db('pagamenti?select=tesserato_id&id=eq.' + id) : [];
+  if (!p || !await (azione === 'togli-rinnovo' ? togliRinnovo : annullaPagamento)(id)) {
     return res.status(409).json({ error: 'Intanto è cambiato qualcosa: controlla di nuovo.' });
+  }
+  // Senza quel pagamento può essere tornato in prova: e chi è in prova non sta nel direttivo
+  if (await inProva(p.tesserato_id)) {
+    await db('Tesserati?is_direttivo=is.true&id=eq.' + p.tesserato_id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ is_direttivo: false }) });
   }
   return res.status(200).json({ success: true });
 }

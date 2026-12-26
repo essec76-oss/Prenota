@@ -231,9 +231,12 @@ function interruttore(id, titolo, testo, acceso, fermo) {
     <input type="checkbox" role="switch" class="interruttore" id="${id}"${acceso ? ' checked' : ''}${fermo ? ' disabled' : ''}></label>`;
 }
 
+// Chi è in prova non sta nel direttivo: l'interruttore resta al suo posto, ma spento e fermo
+const testoDirettivo = inProva => inProva ? 'Chi è in prova non può farne parte' : 'Lavora le richieste, crea e rinnova le tessere, può prenotare i tornei';
+
 // Un permesso che il database non ha detto non si mostra, così salvando non si cambia per sbaglio
 function campiPermessi(v) {
-  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', 'Lavora le richieste, crea e rinnova le tessere, può prenotare i tornei', v.is_direttivo) : '')
+  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', testoDirettivo(v.inProva), v.is_direttivo && !v.inProva, v.inProva) : '')
     + (typeof v.attivo === 'boolean' ? interruttore('f-attivo', 'Account attivo', v.is_admin ? 'Un admin non si può disattivare dall\'app'
       : 'Se lo spegni non entra e non prenota. Le prenotazioni già fatte restano', v.attivo, v.is_admin) : '');
   return righe && '<div class="permessi">' + righe + '</div>';
@@ -338,18 +341,23 @@ function renderCreateForm(tipo) {
   document.getElementById('f-salva').addEventListener('click', async () => { if (await salvaCreazione(manda, pagatoA)) switchTab(TIPO); });
 }
 
-// Con «Prova» le date diventano due settimane da oggi, e si possono cambiare. Ripensandoci tornano quelle di prima
+// Con «Prova» le date diventano due settimane da oggi, e si possono cambiare, e il direttivo si spegne. Ripensandoci torna tutto com'era
 function pagamentoNuovo(dove) {
-  const [inizio, scadenza] = ['#f-inizio', '#f-scadenza'].map(campo => dove.querySelector(campo));
+  const [inizio, scadenza, direttivo] = ['#f-inizio', '#f-scadenza', '#f-direttivo'].map(campo => dove.querySelector(campo)); // l'ultimo ce l'ha solo l'admin
   let prima = null;
   return collegaPagamento(dove, {
     daPagare: 'Non può entrare finché non segni il pagamento.', pagato: 'Può entrare subito.',
     prova: 'Può entrare subito e gioca gratis fino alla scadenza scritta qui sopra' + (admin() ? '' : ', al massimo due settimane') + '. Per continuare dovrà fare la tessera.'
   }, scelta => {
-    const date = scelta === 'prova' ? !prima && [oggiRoma(), piuGiorni(oggiRoma(), GIORNI_PROVA)] : prima;
-    if (!date) return;
-    prima = scelta === 'prova' ? [inizio.value, scadenza.value] : null;
-    [inizio.value, scadenza.value] = date;
+    const prova = scelta === 'prova';
+    if (prova === !!prima) return;
+    const adesso = prova ? [oggiRoma(), piuGiorni(oggiRoma(), GIORNI_PROVA), false] : prima;
+    prima = prova ? [inizio.value, scadenza.value, !!direttivo && direttivo.checked] : null;
+    [inizio.value, scadenza.value] = adesso;
+    if (direttivo) {
+      [direttivo.checked, direttivo.disabled] = [adesso[2], prova];
+      direttivo.closest('label').querySelector('small').textContent = testoDirettivo(prova);
+    }
     scadenza.dispatchEvent(new Event('change')); // aggiorna la riga del livello
   });
 }
@@ -450,7 +458,7 @@ function renderEditForm(id) {
       tipo: currentTipo, isEdit: true,
       nome: u.nome, cognome: u.cognome, telefono: u.telefono, sport: sportValue(u),
       data_inizio: u.data_inizio, scadenza: u.scadenza,
-      is_direttivo: u.is_direttivo, attivo: maiPagata(u) ? undefined : u.attivo, is_admin: u.is_admin
+      is_direttivo: u.is_direttivo, inProva: u.inProva, attivo: maiPagata(u) ? undefined : u.attivo, is_admin: u.is_admin
     })}
     <div class="modal-actions">
       <button class="btn-cancel" id="f-annulla">Annulla</button>
@@ -458,10 +466,10 @@ function renderEditForm(id) {
     </div>`;
   collegaAnteprimaLivello(() => u.inProva);
   document.getElementById('f-annulla').addEventListener('click', () => switchTab('tesserato'));
-  document.getElementById('f-salva').addEventListener('click', () => salvaModifica(u.id));
+  document.getElementById('f-salva').addEventListener('click', () => salvaModifica(u));
 }
 
-async function salvaModifica(id) {
+async function salvaModifica({ id, inProva }) {
   const v = leggiCampi(TIPO);
   if (!v.nome || !v.cognome) return mostraErrore('Nome e cognome sono obbligatori.');
   const { errore } = v.telefono ? leggiTelefono(v.telefono) : {};
@@ -472,7 +480,7 @@ async function salvaModifica(id) {
       id, tipo: TIPO,
       nome: v.nome, cognome: v.cognome, telefono: v.telefono, sport: v.sport,
       data_inizio: v.data_inizio, scadenza: v.scadenza,
-      is_direttivo: v.is_direttivo, attivo: v.attivo
+      is_direttivo: inProva ? false : v.is_direttivo, attivo: v.attivo
     }, token());
     if (!ok || !data.success) throw new Error(data.error || 'Modifica fallita');
     showToast('Modifiche salvate');
@@ -605,7 +613,7 @@ async function handleAnnulla(id) {
   if (!await conferma({
     titolo: `Annullare il pagamento di ${u.nome} ${u.cognome}?`,
     testo: p.nuova ? 'Torna «da pagare» e non entra più finché non lo segni di nuovo.'
-      : u.prova && u.pagati.length === 1 ? 'La tessera torna «da pagare» e resta la prova, ' + (p.prima_scadenza < oggiRoma() ? 'finita il ' : 'fino al ') + fmtData(p.prima_scadenza) + '.'
+      : u.prova && u.pagati.length === 1 ? 'La tessera torna «da pagare» e resta la prova, ' + (p.prima_scadenza < oggiRoma() ? 'finita il ' : 'fino al ') + fmtData(p.prima_scadenza) + '.' + (u.is_direttivo ? ' Esce anche dal direttivo.' : '')
       : 'Il rinnovo torna «da pagare» e la tessera torna a scadere il ' + fmtData(p.prima_scadenza) + '.',
     si: 'Sì, annulla', no: 'Lascia così', pericolo: true
   })) return;
