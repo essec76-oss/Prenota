@@ -231,12 +231,11 @@ function interruttore(id, titolo, testo, acceso, fermo) {
     <input type="checkbox" role="switch" class="interruttore" id="${id}"${acceso ? ' checked' : ''}${fermo ? ' disabled' : ''}></label>`;
 }
 
+// Un permesso che il database non ha detto non si mostra, così salvando non si cambia per sbaglio.
 // Chi è in prova non sta nel direttivo: l'interruttore resta al suo posto, ma spento e fermo
-const testoDirettivo = inProva => inProva ? 'Chi è in prova non può farne parte' : 'Lavora le richieste, crea e rinnova le tessere, può prenotare i tornei';
-
-// Un permesso che il database non ha detto non si mostra, così salvando non si cambia per sbaglio
 function campiPermessi(v) {
-  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', testoDirettivo(v.inProva), v.is_direttivo && !v.inProva, v.inProva) : '')
+  const righe = (typeof v.is_direttivo === 'boolean' ? interruttore('f-direttivo', 'Direttivo', v.inProva ? 'Chi è in prova non può farne parte'
+      : 'Lavora le richieste, crea e rinnova le tessere, può prenotare i tornei', v.is_direttivo && !v.inProva, v.inProva) : '')
     + (typeof v.attivo === 'boolean' ? interruttore('f-attivo', 'Account attivo', v.is_admin ? 'Un admin non si può disattivare dall\'app'
       : 'Se lo spegni non entra e non prenota. Le prenotazioni già fatte restano', v.attivo, v.is_admin) : '');
   return righe && '<div class="permessi">' + righe + '</div>';
@@ -255,7 +254,7 @@ function campiForm(v) {
         ${opt('both', 'Tennis e padel', v.sport)}${opt('tennis', 'Tennis', v.sport)}${opt('padel', 'Padel', v.sport)}
       </select></div>
     ${campiDate(v)}
-    ${campiPermessi(v)}${v.isEdit ? '' : campoPagamento(true)}
+    ${v.isEdit ? '' : campoPagamento(true)}${campiPermessi(v)}
     <div class="form-error" id="f-error" role="alert"></div>`;
 }
 
@@ -281,24 +280,25 @@ function leggiCampi(tipo) {
   };
 }
 
-// Anteprima del livello mentre si scelgono le date (calcolo fatto dal server). Una prova non ha livello: si dice quanto dura
-function collegaAnteprimaLivello(inProva = () => false) {
+// Anteprima del livello mentre si scelgono le date (calcolo fatto dal server). Una prova non ha livello: si dice quanto dura.
+// quando: riceve il livello a ogni cambio, vuoto se non c'è o non si sa
+function collegaAnteprimaLivello(inProva = () => false, quando = () => {}) {
   const el = document.getElementById('f-livello');
   const inizio = document.getElementById('f-inizio');
   const scad = document.getElementById('f-scadenza');
   if (!el || !inizio || !scad) return;
+  const mostra = (testo, livello) => { el.innerHTML = testo; quando(livello || ''); };
   const aggiorna = async () => {
     const i = inizio.value, s = scad.value;
-    if (!i || !s) { el.textContent = ''; return; }
-    if (s < i) { el.textContent = 'La scadenza è prima dell\'inizio.'; return; }
+    if (!i || !s) return mostra('');
+    if (s < i) return mostra('La scadenza è prima dell\'inizio.');
     if (inProva()) {
       const giorni = Math.round((Date.parse(s) - Date.parse(i)) / 864e5);
-      el.innerHTML = 'Tessera di <strong>prova</strong>: ' + giorni + (giorni === 1 ? ' giorno.' : ' giorni.');
-      return;
+      return mostra('Tessera di <strong>prova</strong>: ' + giorni + (giorni === 1 ? ' giorno.' : ' giorni.'));
     }
     const l = await anteprimaLivello(i, s, token());
     if (i !== inizio.value || s !== scad.value || inProva()) return; // intanto ha scelto altro
-    el.innerHTML = l ? 'Con queste date il livello è <strong>' + escapeHtml(l) + '</strong>.' : '';
+    mostra(l ? 'Con queste date il livello è <strong>' + escapeHtml(l) + '</strong>.' : '', l);
   };
   inizio.addEventListener('change', aggiorna);
   scad.addEventListener('change', aggiorna);
@@ -331,33 +331,31 @@ const tastiNuovo = `
 function renderCreateForm(tipo) {
   const container = document.getElementById('admin-users-container');
   if (!container) return;
-  // Il permesso Direttivo lo dà solo l'admin
+  // Il permesso Direttivo lo dà solo l'admin, e a una tessera nuova solo se è Gold. Agli altri lo può dare dopo, da Modifica
   container.innerHTML = `
     ${campiForm({ ...datiNuovo(), is_direttivo: admin() ? false : undefined })}${tastiNuovo}`;
 
   const pagatoA = pagamentoNuovo(container);
-  collegaAnteprimaLivello(() => pagatoA() === 'prova');
+  const direttivo = document.getElementById('f-direttivo');
+  const soloGold = livello => { if (direttivo) direttivo.closest('.permessi').hidden = direttivo.disabled = livello !== 'Gold'; };
+  soloGold('');
+  collegaAnteprimaLivello(() => pagatoA() === 'prova', soloGold);
   document.getElementById('f-annulla').addEventListener('click', () => switchTab('tesserato'));
   document.getElementById('f-salva').addEventListener('click', async () => { if (await salvaCreazione(manda, pagatoA)) switchTab(TIPO); });
 }
 
-// Con «Prova» le date diventano due settimane da oggi, e si possono cambiare, e il direttivo si spegne. Ripensandoci torna tutto com'era
+// Con «Prova» le date diventano due settimane da oggi, e si possono cambiare. Ripensandoci tornano quelle di prima
 function pagamentoNuovo(dove) {
-  const [inizio, scadenza, direttivo] = ['#f-inizio', '#f-scadenza', '#f-direttivo'].map(campo => dove.querySelector(campo)); // l'ultimo ce l'ha solo l'admin
+  const [inizio, scadenza] = ['#f-inizio', '#f-scadenza'].map(campo => dove.querySelector(campo));
   let prima = null;
   return collegaPagamento(dove, {
     daPagare: 'Non può entrare finché non segni il pagamento.', pagato: 'Può entrare subito.',
     prova: 'Può entrare subito e gioca gratis fino alla scadenza scritta qui sopra' + (admin() ? '' : ', al massimo due settimane') + '. Per continuare dovrà fare la tessera.'
   }, scelta => {
-    const prova = scelta === 'prova';
-    if (prova === !!prima) return;
-    const adesso = prova ? [oggiRoma(), piuGiorni(oggiRoma(), GIORNI_PROVA), false] : prima;
-    prima = prova ? [inizio.value, scadenza.value, !!direttivo && direttivo.checked] : null;
-    [inizio.value, scadenza.value] = adesso;
-    if (direttivo) {
-      [direttivo.checked, direttivo.disabled] = [adesso[2], prova];
-      direttivo.closest('label').querySelector('small').textContent = testoDirettivo(prova);
-    }
+    const date = scelta === 'prova' ? !prima && [oggiRoma(), piuGiorni(oggiRoma(), GIORNI_PROVA)] : prima;
+    if (!date) return;
+    prima = scelta === 'prova' ? [inizio.value, scadenza.value] : null;
+    [inizio.value, scadenza.value] = date;
     scadenza.dispatchEvent(new Event('change')); // aggiorna la riga del livello
   });
 }
