@@ -18,11 +18,13 @@ export function showLoggedInUI() {
   document.getElementById('logged-in-extras').style.display = 'block';
 }
 
-// In alto a destra: «Accedi», oppure le iniziali di chi è entrato
+// In alto, in ogni schermata: il nome di chi è entrato e a destra le sue iniziali, oppure «Accedi»
 export function renderAvatar() {
-  const el = document.getElementById('avatar');
+  const el = document.getElementById('avatar'), chi = document.getElementById('chi-sei');
   const u = state.loggedUser;
   const nome = u ? u.nome + ' ' + u.cognome : '';
+  chi.hidden = !u;
+  chi.textContent = nome;
   el.classList.toggle('iniziali', !!u);
   el.textContent = u ? iniziali(nome) : 'Accedi';
   if (u) el.setAttribute('aria-label', 'Profilo di ' + nome); else el.removeAttribute('aria-label');

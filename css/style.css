@@ -50,6 +50,8 @@ body[data-campo="tennis"] .linee .linee-padel,body[data-campo="padel"] .linee .l
 .testata-riga{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 16px;}
 .nome-club,.nome-vista{font-size:20px;font-weight:750;font-stretch:114%;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;}
 body[data-vista="prenota"] .nome-vista,body:not([data-vista="prenota"]) .nome-club{display:none;}
+.titoli{min-width:0;}
+.chi-sei{overflow:hidden;font-size:14.5px;font-weight:550;line-height:1.25;white-space:nowrap;text-overflow:ellipsis;}
 .avatar{min-width:40px;height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.18);font-size:15px;font-weight:650;color:#fff;}
 .avatar.iniziali{padding:0;font-size:14px;letter-spacing:.02em;}
 .tabs{display:grid;grid-template-columns:1fr 1fr;height:44px;margin:8px 16px 12px;padding:3px;border-radius:14px;background:rgba(0,0,0,.2);position:relative;isolation:isolate;}
@@ -97,6 +99,13 @@ body[data-campo="padel"] .tabs::before{transform:translateX(100%);}
   body:not([data-vista="prenota"]) :is(.tabs,.calendario){display:none;}
   .titolo-sezione{display:none;}
 }
+/* In Prenota, scorrendo gli orari, la riga col nome resta in alto e i campi le passano sotto. Col telefono coricato no: non resterebbe posto */
+@supports (overflow:clip){@media (max-width:999px) and (min-height:481px){
+  body[data-vista="prenota"] .testata{top:-64px;overflow:clip;}
+  body[data-vista="prenota"] .testata-riga{position:sticky;top:calc(var(--sopra) + 8px);z-index:1;}
+  body[data-vista="prenota"] .testata-riga::before{content:'';position:absolute;inset:-8px 0 0;z-index:-1;background:var(--campo);opacity:0;transition:opacity .15s,background-color .35s;}
+  body.scorsa[data-vista="prenota"] .testata-riga::before{opacity:1;}
+}}
 
 /* ---------- SCHERMATE ---------- */
 main{max-width:720px;margin:0 auto;padding:18px 16px calc(var(--barra) + var(--sotto) + 28px);}
@@ -580,7 +589,8 @@ a.u-telefono:hover{color:var(--campo);text-decoration:underline;}
   .barra .conta{left:calc(50% + 10px);top:8px;}
   .testata{grid-area:1/2;top:0;height:100vh;padding:26px 0 0;border-radius:0;}
   .testata .linee{-webkit-mask-image:linear-gradient(rgba(0,0,0,.35),#000);mask-image:linear-gradient(rgba(0,0,0,.35),#000);}
-  .testata-riga{padding:0 24px;}
+  .testata-riga{height:auto;min-height:44px;padding:0 24px;}
+  .chi-sei{margin-top:2px;font-size:16px;}
   .nome-club{display:block!important;font-size:23px;}
   .nome-vista,.avatar{display:none!important;}
   .tabs{margin:18px 24px 22px;}

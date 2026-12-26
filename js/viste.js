@@ -41,6 +41,8 @@ export function vaiA(vista) {
 
 export function setupViste() {
   document.querySelectorAll('#barra button').forEach(b => b.addEventListener('click', () => vaiA(b.dataset.vista)));
+  // Scorrendo, in Prenota la riga col nome resta ferma e i campi le passano sotto: le serve uno sfondo (css/style.css)
+  window.addEventListener('scroll', () => document.body.classList.toggle('scorsa', window.scrollY > 0), { passive: true });
   // Con la tastiera aperta la barra in basso si toglie di mezzo
   const scrive = e => suTelefono.matches && e.target.matches && e.target.matches('input:not([type=checkbox]),textarea');
   document.addEventListener('focusin', e => { if (scrive(e)) document.body.classList.add('tastiera'); });
