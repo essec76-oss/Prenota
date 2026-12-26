@@ -226,14 +226,21 @@ export async function loadAllPlayers(giorno, accessToken) {
 }
 
 // ---------- ADMIN ----------
-// direttivo: per lui l'elenco lo prepara il server, senza codici né PIN (api/create-user.js)
+// I pagamenti, e per il direttivo l'elenco senza codici né PIN, li prepara il server (api/create-user.js).
+// L'elenco completo l'admin lo prende dal database. Risponde { tesserati, pagamenti, incassano }
 export async function loadAdminUsers(accessToken, direttivo) {
-  if (direttivo) {
-    const res = await fetch('/api/create-user', { headers: { Authorization: 'Bearer ' + accessToken } });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Errore caricamento utenti');
-    return data.tesserati;
-  }
+  const [server, completo] = await Promise.all([
+    fetch('/api/create-user', { headers: { Authorization: 'Bearer ' + accessToken } }).then(async res => {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Errore caricamento utenti');
+      return data;
+    }),
+    direttivo ? null : elencoCompleto(accessToken)
+  ]);
+  return { ...server, tesserati: completo || server.tesserati };
+}
+
+async function elencoCompleto(accessToken) {
   const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_admin_tesserati', {
     method: 'POST',
     headers: {

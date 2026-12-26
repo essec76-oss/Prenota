@@ -9,8 +9,10 @@
 //                 'nota'      { testo } la aggiunge, { togli } toglie una riga scritta da chi chiama
 //                 'assegna'   { a, da } chi se ne occupa: a null = nessuno, da = chi risultava prima
 //                 'tesserato' dice se chi ha scritto ha già una tessera
-//                 'tessera'   { nome, cognome, telefono, sport, data_inizio, scadenza } la crea
-//                 'rinnova'   { data_inizio, scadenza }
+//                 'tessera'   { nome, cognome, telefono, sport, data_inizio, scadenza, pagato_a } la crea
+//                 'rinnova'   { data_inizio, scadenza, pagato_a }
+//                 'pagato'    { pagato_a } segna il pagamento che mancava
+//                 pagato_a è l'id di chi ha preso i soldi, null se è da pagare
 // ============================================================
 
 const { waitUntil } = require('@vercel/functions');
@@ -18,7 +20,8 @@ const { limiteTentativi, azzeraTentativi } = require('../lib/admin-check.js');
 const { avvisa } = require('../lib/notifiche.js');
 const { db } = require('../lib/db.js');
 const { leggiTelefono } = require('../lib/telefono.js');
-const { APP_VECCHIA, erroreDate, erroreTessera, creaTesserato, siRinnova, rinnovaTesserato, giaTesserato, DOPPIONE, nomeDi } = require('../lib/tessere.js');
+const { APP_VECCHIA, erroreDate, erroreTessera, creaTesserato, daPagare, siRinnova, rinnovaTesserato, giaTesserato, DOPPIONE, nomeDi } = require('../lib/tessere.js');
+const { direttivoAttivo, leggiPagamento, comePagata, segnaPagato, avvisaPagamento } = require('../lib/pagamenti.js');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -112,13 +115,6 @@ async function listaRichieste(req, res) {
 }
 
 // ---------- CHI SE NE OCCUPA ----------
-// Admin e direttivo che riescono a entrare: solo a loro si può affidare una richiesta
-async function direttivoAttivo() {
-  const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
-  const persone = await db('Tesserati?select=id,nome,cognome,scadenza&attivo=not.is.false&or=(is_direttivo.is.true,is_admin.is.true)&order=nome,cognome');
-  return persone.filter(p => !p.scadenza || p.scadenza >= oggi).map(({ id, nome, cognome }) => ({ id, nome, cognome }));
-}
-
 // Si scrive solo se risulta ancora com'era sul telefono di chi tocca: in due non la prendono insieme
 async function assegna(res, { id, a, da }, richiedente) {
   if (a === undefined) return res.status(400).json({ error: APP_VECCHIA });
@@ -144,7 +140,7 @@ async function assegna(res, { id, a, da }, richiedente) {
 // La crea o la rinnova anche il direttivo: resta scritto nella nota chi è stato. Senza richiesta si passa
 // da api/create-user.js; permessi, modifiche ed eliminazione sono solo dell'admin (api/update-user.js)
 async function tessera(res, corpo, richiedente) {
-  const { id, azione, data_inizio, scadenza } = corpo;
+  const { id, azione, data_inizio, scadenza, pagato_a } = corpo;
   const [richiesta] = await db('richieste_direttivo?select=id,nome,cognome,telefono&stato=neq.respinta&id=eq.' + encodeURIComponent(id));
   if (!richiesta) return res.status(409).json({ error: 'Questa richiesta è stata respinta o eliminata.' });
 
@@ -152,28 +148,47 @@ async function tessera(res, corpo, richiedente) {
     const dati = { telefono: richiesta.telefono, ...corpo, is_direttivo: false };
     const errore = erroreTessera(dati);
     if (errore) return res.status(400).json({ error: errore });
+    const { errore: senzaPagamento, pagamento } = await leggiPagamento(pagato_a, richiedente);
+    if (senzaPagamento) return res.status(400).json({ error: senzaPagamento });
     if (await giaTesserato(corpo.nome, corpo.cognome)) {
       return res.status(409).json({ error: DOPPIONE });
     }
-    const creato = await creaTesserato(dati);
+    const creato = await creaTesserato(dati, pagamento);
     // La tessera ormai c'è: anche se la richiesta non si aggiorna, il codice va mostrato
-    await segnaFatta(richiesta, richiedente, 'Tessera creata').catch(e => console.error('Richiesta non aggiornata —', e.message));
+    await segnaFatta(richiesta, richiedente, 'Tessera creata' + comePagata(pagamento)).catch(e => console.error('Richiesta non aggiornata —', e.message));
+    avvisaSePagata(richiedente, { nome: dati.nome, cognome: dati.cognome }, pagamento); // dati.id è quello della richiesta
     return res.status(201).json({ success: true, ...creato });
   }
 
   const gia = await giaTesserato(richiesta.nome, richiesta.cognome);
-  if (azione === 'tesserato') return res.status(200).json({ success: true, gia });
+  if (azione === 'tesserato') return res.status(200).json({ success: true, gia: gia && { ...gia, da_pagare: await daPagare(gia.id) } });
+
+  const { errore: senzaPagamento, pagamento } = await leggiPagamento(pagato_a, richiedente);
+  if (senzaPagamento) return res.status(400).json({ error: senzaPagamento });
+  if (azione === 'pagato') {
+    if (!pagamento.pagato_a) return res.status(400).json({ error: 'Scegli a chi ha pagato.' });
+    if (!gia || !await segnaPagato(gia.id, pagamento)) {
+      return res.status(409).json({ error: 'Qui non c\'è più niente da pagare: forse l\'ha già segnato un altro.' });
+    }
+    await segnaFatta(richiesta, richiedente, 'Tessera pagata a ' + pagamento.pagato_a);
+    avvisaSePagata(richiedente, gia, pagamento);
+    return res.status(200).json({ success: true });
+  }
 
   const errore = erroreDate(data_inizio, scadenza);
   if (errore) return res.status(400).json({ error: errore });
-  if (!siRinnova(gia, scadenza)) {
+  if (!await siRinnova(gia, scadenza)) {
     return res.status(409).json({ error: 'Questa tessera non si può rinnovare: riapri la richiesta e controlla.' });
   }
   // Chi non ha ancora il telefono sulla tessera prende quello della richiesta
-  await rinnovaTesserato(gia.id, data_inizio, scadenza, gia.telefono ? undefined : leggiTelefono(richiesta.telefono).numero);
-  await segnaFatta(richiesta, richiedente, 'Tessera rinnovata fino al ' + scadenza.split('-').reverse().join('/'));
+  await rinnovaTesserato(gia.id, data_inizio, scadenza, pagamento, gia.telefono ? undefined : leggiTelefono(richiesta.telefono).numero);
+  await segnaFatta(richiesta, richiedente, 'Tessera rinnovata fino al ' + scadenza.split('-').reverse().join('/') + comePagata(pagamento));
+  avvisaSePagata(richiedente, gia, pagamento);
   return res.status(200).json({ success: true });
 }
+
+// L'admin riceve un avviso per ogni pagamento segnato dal direttivo
+const avvisaSePagata = (richiedente, t, pagamento) => pagamento.pagato_a && richiedente.is_admin !== true && avvisaPagamento(richiedente, t, pagamento);
 
 // Passa tra le lavorate, con una nota su che cosa si è fatto
 const segnaFatta = (richiesta, richiedente, fatto) =>
@@ -194,7 +209,7 @@ async function nota(res, { id, testo, togli }, richiedente) {
   const nuova = [...String(testo || '').replace(/\s+/g, ' ').trim()].slice(0, 300).join('');
   if (!nuova && !togli) return res.status(400).json({ error: 'Scrivi la nota.' });
   const [, chi, scritto] = String(togli || '').match(NOTA) || [];
-  if (togli && (chi !== nomeDi(richiedente) || /^Tessera (creata|rinnovata)/.test(scritto))) {
+  if (togli && (chi !== nomeDi(richiedente) || /^Tessera (creata|rinnovata|pagata)/.test(scritto))) {
     return res.status(403).json({ error: 'Puoi togliere solo le note che hai scritto tu.' });
   }
 
@@ -331,12 +346,12 @@ async function azioneAdmin(req, res, richiedente) {
     await azzeraTentativi(TUTTE, CONTATORE);
     return res.status(200).json({ success: true });
   }
-  if (!id || !['lavorata', 'respinta', 'archiviata', 'nota', 'elimina', 'assegna', 'tesserato', 'tessera', 'rinnova'].includes(azione)) {
+  if (!id || !['lavorata', 'respinta', 'archiviata', 'nota', 'elimina', 'assegna', 'tesserato', 'tessera', 'rinnova', 'pagato'].includes(azione)) {
     return res.status(400).json({ error: 'Parametri non validi.' });
   }
   if (azione === 'elimina') return await eliminaRichiesta(res, id);
   if (azione === 'assegna') return await assegna(res, req.body, richiedente);
-  if (['tesserato', 'tessera', 'rinnova'].includes(azione)) return await tessera(res, req.body, richiedente);
+  if (['tesserato', 'tessera', 'rinnova', 'pagato'].includes(azione)) return await tessera(res, req.body, richiedente);
 
   if (azione === 'nota') return await nota(res, req.body, richiedente);
 

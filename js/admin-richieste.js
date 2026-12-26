@@ -35,7 +35,7 @@ const giornoPulizia = r => {
 // mia: chi l'ha scritta può toglierla, tranne quelle che scrive il server sulla tessera
 const noteDi = r => (r.note_direttivo || '').split('\n').filter(Boolean).map(riga => {
   const [, giorno, ora, chi, testo] = riga.match(/^(\d\d\/\d\d)\/\d{4}, (\d\d:\d\d) (.+?): (.*)$/) || [];
-  return chi ? { riga, testo, chi, quando: giorno + ' alle ' + ora, mia: chi === nomeDi(state.loggedUser) && !/^Tessera (creata|rinnovata)/.test(testo) } : { riga, testo: riga };
+  return chi ? { riga, testo, chi, quando: giorno + ' alle ' + ora, mia: chi === nomeDi(state.loggedUser) && !/^Tessera (creata|rinnovata|pagata)/.test(testo) } : { riga, testo: riga };
 });
 const ultimaNota = r => {
   const n = noteDi(r).pop();
@@ -213,8 +213,8 @@ function apriDettaglioRichiesta(id, ferma) {
     if (await azioneRichiesta(id, 'nota', { togli: n.riga }, 'Nota tolta')) riapri();
   }));
 
-  // Chi è già tesserato si rinnova, per non farne un doppione; gli altri si creano con i dati della richiesta.
-  // In tutti e due i casi il server segna la richiesta come lavorata, con una nota
+  // Chi è già tesserato si rinnova o si segna pagato, per non farne un doppione; gli altri si creano con i dati della richiesta.
+  // In tutti i casi il server segna la richiesta come lavorata, con una nota
   al('rd-tessera', async b => {
     b.disabled = true;
     const chiama = (azione, altro) => manda(id, azione, altro);
@@ -223,8 +223,8 @@ function apriDettaglioRichiesta(id, ferma) {
       const { gia } = await chiama('tesserato');
       const tessere = await import('./admin-users.js');
       if (!box.isConnected) return; // intanto è tornato all'elenco
-      if (!gia) { chiudi(); await tessere.tesseraDa(r, chiama); return openRichiestePanel(); }
-      if (await tessere.rinnovoDa(gia, chiama)) { await caricaRichieste(); riapri(); }
+      if (!gia) { chiudi(); await tessere.tesseraDa(r, chiama, direttivo); return openRichiestePanel(); }
+      if (await tessere.rinnovoDa(gia, chiama, direttivo)) { await caricaRichieste(); riapri(); }
     } catch (e) { showToast(problema(e)); }
     b.disabled = false;
   });

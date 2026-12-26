@@ -4,8 +4,8 @@
 // azione: 'update' (default) oppure 'delete'.
 // In modifica si possono cambiare anche inizio e scadenza della
 // tessera: il livello (Light…Gold) si ricalcola da queste date.
-// Telefono e permessi (is_direttivo, attivo) cambiano solo se arrivano,
-// così «Rinnova» non li tocca; il telefono vuoto si toglie.
+// Telefono e permessi (is_direttivo, attivo) cambiano solo se arrivano;
+// il telefono vuoto si toglie. I rinnovi passano da api/create-user.js, col pagamento.
 // is_admin si cambia solo da Supabase.
 // ============================================================
 
@@ -13,6 +13,7 @@ const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { isAdminVerificato, sessionIdDaToken } = require('../lib/admin-check.js');
 const { leggiTelefono } = require('../lib/telefono.js');
+const { daPagare } = require('../lib/tessere.js');
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 module.exports = async function handler(req, res) {
@@ -120,6 +121,11 @@ module.exports = async function handler(req, res) {
       if ((await chi.json()).some(t => t.is_admin === true)) {
         return res.status(409).json({ error: 'Un admin non si può disattivare dall\'app.' });
       }
+    }
+
+    // Una tessera nuova si accende segnando il pagamento, non da qui
+    if (attivo === true && ((await daPagare(encodeURIComponent(id))) || {}).nuova) {
+      return res.status(409).json({ error: 'Manca il pagamento: l\'accesso si apre con «Segna pagato».' });
     }
 
     // select=id: la riga intera contiene anche PIN cifrato e chiavi della verifica in due passaggi

@@ -59,6 +59,10 @@ export function ico(nome, classe = '') {
   return '<svg class="i ' + classe + '" aria-hidden="true"><use href="#i-' + nome + '"/></svg>';
 }
 
+export function fmtData(iso) {
+  return iso ? iso.split('-').reverse().join('/') : 'Nessuna';
+}
+
 export function iniziali(nome) {
   const p = String(nome || '').replace(' (ospite)', '').trim().split(/\s+/);
   return ((p[0] || '').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase();

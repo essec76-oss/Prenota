@@ -202,6 +202,7 @@ export async function handleLogin() {
         tipo: tipo,
         scadenza: utente.scadenza || null,
         inattivo: inattivoLogin,
+        da_pagare: utente.da_pagare === true, // lo dice app-login a chi resta fuori
         codice: ''
       });
       return;
@@ -321,7 +322,7 @@ export function setupAdminToggle() {
   // Il direttivo vede l'elenco, crea e rinnova; l'admin può tutto, ma dopo la verifica
   const tesserati = () => import('./admin-users.js').then(m => m.openUserManagement());
   el('admin-users-btn').onclick = admin ? () => conAdmin(tesserati) : tesserati;
-  el('admin-users-btn').querySelector('small').textContent = 'Nuovi, rinnovi' + (admin ? ', scadenze e PIN' : ' e scadenze');
+  el('admin-users-btn').querySelector('small').textContent = 'Nuovi, rinnovi' + (admin ? ', pagamenti e PIN' : ' e pagamenti');
   el('admin-keybox-btn').onclick = () => conAdmin(() => import('./admin-keybox.js').then(m => m.openKeyboxManagement()));
   el('admin-2fa-btn').onclick = () => conAdmin(open2FAManagement);
   // Le richieste si vedono anche senza modalità admin / verifica 2FA

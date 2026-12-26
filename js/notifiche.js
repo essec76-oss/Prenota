@@ -36,7 +36,7 @@ export async function preparaAvvisi() {
   document.getElementById('avvisi-dove').textContent = dove;
   document.getElementById('avvisi-spenti-testo').textContent = 'Non arrivano più su questo ' + dove;
   document.getElementById('avvisi-testo').textContent = DISPONIBILI
-    ? (utente.is_admin ? 'A ogni nuova richiesta, e a ogni tessera fatta dal direttivo' : 'Una notifica a ogni nuova richiesta') : 'Su iPhone serve l\'app installata: si fa dal Circolo';
+    ? (utente.is_admin ? 'A ogni nuova richiesta, e a ogni tessera o pagamento segnati dal direttivo' : 'Una notifica a ogni nuova richiesta') : 'Su iPhone serve l\'app installata: si fa dal Circolo';
   interruttore.disabled = !DISPONIBILI;
   if (!DISPONIBILI) return;
 

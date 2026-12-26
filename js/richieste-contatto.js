@@ -24,15 +24,17 @@ export function leggiTelefono(testo) {
   return { errore: 'Controlla il numero: un cellulare inizia per 3, un fisso per 0.' };
 }
 
-// utente: chi ha la tessera scaduta o disattivata (dati già compilati), oppure null per chiunque altro
+// utente: chi ha la tessera scaduta, disattivata o da pagare (dati già compilati), oppure null per chiunque altro
 export function mostraFormRichiestaContatto(utente) {
   const nome = utente ? escapeHtml(utente.nome) : '';
   const cognome = utente ? escapeHtml(utente.cognome) : '';
   const sport = utente ? utente.sport : 'both';
   const fisso = utente ? 'readonly' : '';
   const scaduta = utente && utente.scadenza ? ' il ' + escapeHtml(utente.scadenza.split('-').reverse().join('/')) : '';
-  const titolo = !utente ? 'Contatta il direttivo' : utente.inattivo ? 'Il tuo account non è attivo' : 'La tua tessera è scaduta' + scaduta;
+  const titolo = !utente ? 'Contatta il direttivo'
+    : utente.da_pagare ? 'Manca il pagamento ' + (utente.inattivo ? 'della tessera' : 'del rinnovo') : utente.inattivo ? 'Il tuo account non è attivo' : 'La tua tessera è scaduta' + scaduta;
   const testo = !utente ? 'Lascia i tuoi dati: ti ricontatta una persona del direttivo.'
+    : utente.da_pagare ? 'Puoi entrare appena il direttivo lo segna. Se hai già pagato, o vuoi sapere come fare, lascia il telefono: ti ricontatta una persona del direttivo.'
     : 'Per tornare a prenotare va rinnovata. Lascia il telefono e una persona del direttivo ti ricontatta.';
 
   apriFinestra(`

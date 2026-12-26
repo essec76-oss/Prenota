@@ -252,7 +252,7 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 
 /* ---------- CAMPI DA COMPILARE ---------- */
 .name-field{margin-bottom:14px;}
-.name-field label{display:block;margin:0 2px 6px;font-size:14.5px;font-weight:550;color:var(--testo-2);}
+.name-field label,.pagamento>b{display:block;margin:0 2px 6px;font-size:14.5px;font-weight:550;color:var(--testo-2);}
 .name-field input,.name-field select,.name-field textarea,.cerca input,.ospite input,#richieste-filtro{width:100%;min-height:52px;padding:10px 16px;border:2px solid transparent;border-radius:14px;background:var(--campo-testo);font-size:17px;outline:0;transition:border-color .15s,background-color .15s;}
 .name-field textarea{min-height:92px;resize:vertical;}
 .name-field select,#richieste-filtro,#rd-affida{appearance:none;-webkit-appearance:none;padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%235F636B'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px;background-position:right 16px center;}
@@ -438,6 +438,7 @@ div.persona .riga-testo small{white-space:normal;}
 .stato.mia{background:var(--campo);color:#fff;}
 .stato.presa{background:var(--filo);}
 .stato.lavorata{background:var(--ok-chiaro);color:var(--ok);}
+.stato.da-pagare{background:var(--attenzione-chiaro);color:var(--attenzione);}
 .stato.respinta,.u-scaduta,.riga-testo .u-scaduta{color:var(--pericolo);}
 .stato.respinta{background:var(--pericolo-chiaro);}
 .u-scaduta{font-weight:650;}
@@ -446,7 +447,7 @@ div.persona .riga-testo small{white-space:normal;}
 .admin-users-table td{padding:7px 8px;border-bottom:1px solid var(--filo);vertical-align:middle;}
 .admin-users-table tbody tr:hover{background:var(--fondo);}
 .u-nome,.u-livello{font-weight:650;}
-.u-nome .stato{display:inline-block;margin-left:4px;font-size:13px;vertical-align:1px;}
+.u-nome .stato,.persona b .stato{display:inline-block;margin-left:4px;font-size:13px;vertical-align:1px;}
 .permessi{margin-bottom:14px;}
 .permessi .riga{padding-inline:2px;}
 .u-codice,.u-telefono{color:var(--testo-2);font-size:14px;}
@@ -459,7 +460,6 @@ a.u-telefono:hover{color:var(--campo);text-decoration:underline;}
 .u-azioni .btn-renew-user{background:var(--campo-chiaro);color:var(--campo);}
 .u-azioni .btn-delete-user{color:var(--pericolo);}
 .u-azioni .i{width:18px;height:18px;display:inline-block;vertical-align:-4px;}
-.u-azioni .btn-altro{display:none;}
 /* un tesserato per riga: nome, scadenza, «Rinnova» e i tre puntini con il resto */
 @media (max-width:1150px){
   .admin-users-table,.admin-users-table tbody{display:block;}
@@ -479,6 +479,11 @@ a.u-telefono:hover{color:var(--campo);text-decoration:underline;}
 }
 .anteprima-livello{margin:0 2px 14px;color:var(--testo-2);}
 .anteprima-livello strong{color:var(--testo);}
+.pagamento>p{margin:0 2px 14px;color:var(--testo-2);line-height:1.4;}
+.domanda .pagamento,.domanda>.name-field{margin:18px 0 0;}
+.domanda .pagamento>p{margin-bottom:0;}
+.nota-pagamenti{margin-block:14px;}
+.nota-pagamenti+.lista-piena{border-top:1px solid var(--filo);}
 .riquadro{padding:14px 16px;border-radius:14px;margin-bottom:14px;background:var(--campo-testo);font-size:15px;line-height:1.45;}
 .riquadro b{display:block;font-size:16px;}
 .riquadro.ok{background:var(--ok-chiaro);color:var(--ok);}
