@@ -25,6 +25,8 @@ export function renderAvatar() {
   const nome = u ? u.nome + ' ' + u.cognome : '';
   chi.hidden = !u;
   chi.textContent = nome;
+  // Quello che si legge solo da dentro o solo da fuori (index.html)
+  document.querySelectorAll('[data-chi]').forEach(e => { e.hidden = (e.dataset.chi === 'dentro') !== !!u; });
   el.classList.toggle('iniziali', !!u);
   el.textContent = u ? iniziali(nome) : 'Accedi';
   if (u) el.setAttribute('aria-label', 'Profilo di ' + nome); else el.removeAttribute('aria-label');
