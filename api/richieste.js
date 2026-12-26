@@ -9,8 +9,9 @@
 //                 'nota'      { testo } la aggiunge, { togli } toglie una riga scritta da chi chiama
 //                 'assegna'   { a, da } chi se ne occupa: a null = nessuno, da = chi risultava prima
 //                 'tesserato' dice se chi ha scritto ha già una tessera
-//                 'tessera'   { nome, cognome, telefono, sport, data_inizio, scadenza, pagato_a } la crea
-//                 'rinnova'   { data_inizio, scadenza, pagato_a }
+//                 'tessera'   { nome, cognome, telefono, sport, data_inizio, scadenza, pagato_a } la crea;
+//                             prova: true al posto di pagato_a la dà gratis (lib/prove.js)
+//                 'rinnova'   { data_inizio, scadenza, pagato_a } anche per chi è in prova e fa la tessera
 //                 'pagato'    { pagato_a } segna il pagamento che mancava
 //                 pagato_a è l'id di chi ha preso i soldi, null se è da pagare
 // ============================================================
@@ -22,6 +23,7 @@ const { db } = require('../lib/db.js');
 const { leggiTelefono } = require('../lib/telefono.js');
 const { APP_VECCHIA, erroreDate, erroreTessera, creaTesserato, daPagare, siRinnova, rinnovaTesserato, giaTesserato, DOPPIONE, nomeDi } = require('../lib/tessere.js');
 const { direttivoAttivo, leggiPagamento, comePagata, segnaPagato, avvisaPagamento } = require('../lib/pagamenti.js');
+const { leggiProva, inProva, avvisaProva } = require('../lib/prove.js');
 
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -148,20 +150,24 @@ async function tessera(res, corpo, richiedente) {
     const dati = { telefono: richiesta.telefono, ...corpo, is_direttivo: false };
     const errore = erroreTessera(dati);
     if (errore) return res.status(400).json({ error: errore });
-    const { errore: senzaPagamento, pagamento } = await leggiPagamento(pagato_a, richiedente);
+    const admin = richiedente.is_admin === true;
+    const { errore: senzaPagamento, pagamento, prova } = corpo.prova === true ? leggiProva(dati, richiedente, admin) : await leggiPagamento(pagato_a, richiedente);
     if (senzaPagamento) return res.status(400).json({ error: senzaPagamento });
     if (await giaTesserato(corpo.nome, corpo.cognome)) {
       return res.status(409).json({ error: DOPPIONE });
     }
-    const creato = await creaTesserato(dati, pagamento);
+    const creato = await creaTesserato(dati, { pagamento, prova });
     // La tessera ormai c'è: anche se la richiesta non si aggiorna, il codice va mostrato
-    await segnaFatta(richiesta, richiedente, 'Tessera creata' + comePagata(pagamento)).catch(e => console.error('Richiesta non aggiornata —', e.message));
-    avvisaSePagata(richiedente, { nome: dati.nome, cognome: dati.cognome }, pagamento); // dati.id è quello della richiesta
+    await segnaFatta(richiesta, richiedente, 'Tessera creata' + (prova ? ', in prova fino al ' + scadenza.split('-').reverse().join('/') : comePagata(pagamento)))
+      .catch(e => console.error('Richiesta non aggiornata —', e.message));
+    const persona = { nome: dati.nome, cognome: dati.cognome }; // dati.id è quello della richiesta
+    if (!prova) avvisaSePagata(richiedente, persona, pagamento);
+    else if (!admin) avvisaProva(richiedente, persona, scadenza);
     return res.status(201).json({ success: true, ...creato });
   }
 
   const gia = await giaTesserato(richiesta.nome, richiesta.cognome);
-  if (azione === 'tesserato') return res.status(200).json({ success: true, gia: gia && { ...gia, da_pagare: await daPagare(gia.id) } });
+  if (azione === 'tesserato') return res.status(200).json({ success: true, gia: gia && { ...gia, da_pagare: await daPagare(gia.id), in_prova: await inProva(gia.id) } });
 
   const { errore: senzaPagamento, pagamento } = await leggiPagamento(pagato_a, richiedente);
   if (senzaPagamento) return res.status(400).json({ error: senzaPagamento });
@@ -180,9 +186,10 @@ async function tessera(res, corpo, richiedente) {
   if (!await siRinnova(gia, scadenza)) {
     return res.status(409).json({ error: 'Questa tessera non si può rinnovare: riapri la richiesta e controlla.' });
   }
+  const dopoProva = await inProva(gia.id);
   // Chi non ha ancora il telefono sulla tessera prende quello della richiesta
   await rinnovaTesserato(gia.id, data_inizio, scadenza, pagamento, gia.telefono ? undefined : leggiTelefono(richiesta.telefono).numero);
-  await segnaFatta(richiesta, richiedente, 'Tessera rinnovata fino al ' + scadenza.split('-').reverse().join('/') + comePagata(pagamento));
+  await segnaFatta(richiesta, richiedente, 'Tessera ' + (dopoProva ? 'creata dopo la prova,' : 'rinnovata') + ' fino al ' + scadenza.split('-').reverse().join('/') + comePagata(pagamento));
   avvisaSePagata(richiedente, gia, pagamento);
   return res.status(200).json({ success: true });
 }

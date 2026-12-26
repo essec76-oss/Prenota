@@ -24,7 +24,7 @@ export function leggiTelefono(testo) {
   return { errore: 'Controlla il numero: un cellulare inizia per 3, un fisso per 0.' };
 }
 
-// utente: chi ha la tessera scaduta, disattivata o da pagare (dati già compilati), oppure null per chiunque altro
+// utente: chi ha la tessera scaduta, disattivata o da pagare, o la prova finita (dati già compilati), oppure null per chiunque altro
 export function mostraFormRichiestaContatto(utente) {
   const nome = utente ? escapeHtml(utente.nome) : '';
   const cognome = utente ? escapeHtml(utente.cognome) : '';
@@ -32,10 +32,11 @@ export function mostraFormRichiestaContatto(utente) {
   const fisso = utente ? 'readonly' : '';
   const scaduta = utente && utente.scadenza ? ' il ' + escapeHtml(utente.scadenza.split('-').reverse().join('/')) : '';
   const titolo = !utente ? 'Contatta il direttivo'
-    : utente.da_pagare ? 'Manca il pagamento ' + (utente.inattivo ? 'della tessera' : 'del rinnovo') : utente.inattivo ? 'Il tuo account non è attivo' : 'La tua tessera è scaduta' + scaduta;
+    : utente.da_pagare ? 'Manca il pagamento ' + (utente.inattivo || utente.prova ? 'della tessera' : 'del rinnovo') : utente.inattivo ? 'Il tuo account non è attivo'
+    : (utente.prova ? 'La tua prova è finita' : 'La tua tessera è scaduta') + scaduta;
   const testo = !utente ? 'Lascia i tuoi dati: ti ricontatta una persona del direttivo.'
     : utente.da_pagare ? 'Puoi entrare appena il direttivo lo segna. Se hai già pagato, o vuoi sapere come fare, lascia il telefono: ti ricontatta una persona del direttivo.'
-    : 'Per tornare a prenotare va rinnovata. Lascia il telefono e una persona del direttivo ti ricontatta.';
+    : (utente.prova && !utente.inattivo ? 'Per continuare a giocare serve la tessera.' : 'Per tornare a prenotare va rinnovata.') + ' Lascia il telefono e una persona del direttivo ti ricontatta.';
 
   apriFinestra(`
     <h2>${titolo}</h2>

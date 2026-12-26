@@ -63,6 +63,10 @@ export function fmtData(iso) {
   return iso ? iso.split('-').reverse().join('/') : 'Nessuna';
 }
 
+export function piuGiorni(iso, n) {
+  return new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+}
+
 export function iniziali(nome) {
   const p = String(nome || '').replace(' (ospite)', '').trim().split(/\s+/);
   return ((p[0] || '').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase();

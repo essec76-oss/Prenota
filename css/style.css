@@ -434,7 +434,7 @@ div.persona .riga-testo small{white-space:normal;}
 .persona .btn-altro{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-12px;color:var(--testo-2);}
 .persona .riga-testo .chi{color:var(--testo);font-weight:600;}
 .stato{flex:none;padding:3px 10px;border-radius:12px;font-size:14px;font-weight:650;background:var(--campo-testo);color:var(--testo-2);}
-.stato.nuova{background:var(--palla);color:var(--testo);}
+.stato.nuova,.stato.prova{background:var(--palla);color:var(--testo);}
 .stato.mia{background:var(--campo);color:#fff;}
 .stato.presa{background:var(--filo);}
 .stato.lavorata{background:var(--ok-chiaro);color:var(--ok);}
@@ -481,6 +481,7 @@ a.u-telefono:hover{color:var(--campo);text-decoration:underline;}
 .anteprima-livello strong{color:var(--testo);}
 .pagamento>p{margin:0 2px 14px;color:var(--testo-2);line-height:1.4;}
 .domanda .pagamento,.domanda>.name-field{margin:18px 0 0;}
+.domanda>.anteprima-livello{margin:10px 2px 0;}
 .domanda .pagamento>p{margin-bottom:0;}
 .nota-pagamenti{margin-block:14px;}
 .nota-pagamenti+.lista-piena{border-top:1px solid var(--filo);}

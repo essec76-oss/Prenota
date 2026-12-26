@@ -126,7 +126,8 @@ export function conferma({ titolo, testo = '', extra = '', si = 'Conferma', no =
     // Telefoni vecchi, senza <dialog>: si torna alla domanda del browser
     if (!d.showModal) { esito(window.confirm(titolo + (testo ? '\n\n' + testo : ''))); return; }
     d.className = 'domanda';
-    d.innerHTML = '<h2>' + escapeHtml(titolo) + '</h2>'
+    // Se c'è qualcosa da compilare si parte dal titolo: altrimenti il telefono aprirebbe da solo il primo campo
+    d.innerHTML = '<h2' + (extra ? ' tabindex="-1" autofocus' : '') + '>' + escapeHtml(titolo) + '</h2>'
       + (testo ? '<p>' + escapeHtml(testo).replace(/\n/g, '<br>') + '</p>' : '') + extra
       + '<div class="modal-actions">'
       + (no ? '<button type="button" class="btn-cancel" value="no">' + escapeHtml(no) + '</button>' : '')

@@ -226,8 +226,8 @@ export async function loadAllPlayers(giorno, accessToken) {
 }
 
 // ---------- ADMIN ----------
-// I pagamenti, e per il direttivo l'elenco senza codici né PIN, li prepara il server (api/create-user.js).
-// L'elenco completo l'admin lo prende dal database. Risponde { tesserati, pagamenti, incassano }
+// Pagamenti e prove, e per il direttivo l'elenco senza codici né PIN, li prepara il server (api/create-user.js).
+// L'elenco completo l'admin lo prende dal database. Risponde { tesserati, pagamenti, prove, incassano }
 export async function loadAdminUsers(accessToken, direttivo) {
   const [server, completo] = await Promise.all([
     fetch('/api/create-user', { headers: { Authorization: 'Bearer ' + accessToken } }).then(async res => {

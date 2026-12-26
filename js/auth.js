@@ -202,7 +202,8 @@ export async function handleLogin() {
         tipo: tipo,
         scadenza: utente.scadenza || null,
         inattivo: inattivoLogin,
-        da_pagare: utente.da_pagare === true, // lo dice app-login a chi resta fuori
+        da_pagare: utente.da_pagare === true, // questo e la prova li dice app-login a chi resta fuori
+        prova: utente.prova === true,
         codice: ''
       });
       return;
@@ -544,7 +545,7 @@ function open2FADisableModal() {
   });
 }
 
-// Livello della tessera (Light…Gold) per il badge: arriva dal server
+// Livello della tessera (Light…Gold, oppure Prova) per il badge: arriva dal server
 async function caricaLivello() {
   const u = state.loggedUser;
   if (!u || !u.accessToken) return;
@@ -552,5 +553,6 @@ async function caricaLivello() {
   if (state.loggedUser === u && livello) {
     u.livello = livello;
     renderUserBadge();
+    renderTesseratoExpiry(); // di una prova l'avviso dice altro
   }
 }
