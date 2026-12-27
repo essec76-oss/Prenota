@@ -117,7 +117,7 @@ export async function renderSlots(verso = '') {
       row.className = 'slot booked riservata';
       row.innerHTML = orario(s) + '<span class="partita"><span class="lati"><span class="lato">Occupato</span></span>' + (booking.modalita === 'torneo' ? '<span class="tipo torneo">Torneo</span>' : '') + '</span>';
       row.setAttribute('aria-label', 'Occupato dalle ' + timeId + ' alle ' + fmtTime(s.end) + '. Entra per vedere chi gioca');
-      row.addEventListener('click', () => import('./auth.js').then(m => m.apriAccesso(null, 'Chi gioca lo vedono solo i tesserati.')));
+      row.addEventListener('click', () => import('./auth.js').then(m => m.apriAccesso(null, 'Nomi dei giocatori visibili solo ai tesserati.')));
     } else if (booking) {
       const mia = isOwnBooking(booking);
       row.className = 'slot booked' + (mia ? ' mia' : '');
