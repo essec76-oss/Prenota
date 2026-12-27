@@ -313,6 +313,10 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .giocatore>span:not(.faccia){flex:1;min-width:0;}
 .giocatore:active{background:var(--premuto);}
 .giocatore:disabled{opacity:.42;}
+/* in grigio chi ha già 4 attività, ma il motivo si deve leggere bene */
+.giocatore.al-limite{opacity:1;}
+.giocatore.al-limite>span{opacity:.42;}
+.giocatore small{flex:none;font-size:14px;font-weight:450;color:var(--testo-2);}
 .faccia{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--campo-testo);color:var(--testo-2);font-size:14.5px;font-weight:700;letter-spacing:.01em;}
 .giocatore .i{width:22px;height:22px;color:#A5A9B1;}
 .giocatore.scelto .faccia{background:var(--campo);color:#fff;}
