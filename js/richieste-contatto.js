@@ -24,6 +24,9 @@ export function leggiTelefono(testo) {
   return { errore: 'Controlla il numero: un cellulare inizia per 3, un fisso per 0.' };
 }
 
+// Lunghezza massima dei testi: le stesse misure sono in api/richieste.js, che ha l'ultima parola
+const MAX_NOME = 60, MAX_MESSAGGIO = 1000;
+
 // utente: chi ha la tessera scaduta, disattivata o da pagare, o la prova finita (dati già compilati), oppure null per chiunque altro
 export function mostraFormRichiestaContatto(utente) {
   const nome = utente ? escapeHtml(utente.nome) : '';
@@ -42,9 +45,9 @@ export function mostraFormRichiestaContatto(utente) {
     <h2>${titolo}</h2>
     <p class="meta">${testo}</p>
     <div class="name-field"><label for="rich-nome">Nome</label>
-      <input id="rich-nome" type="text" autocomplete="given-name" value="${nome}" ${fisso}></div>
+      <input id="rich-nome" type="text" maxlength="${MAX_NOME}" autocomplete="given-name" value="${nome}" ${fisso}></div>
     <div class="name-field"><label for="rich-cognome">Cognome</label>
-      <input id="rich-cognome" type="text" autocomplete="family-name" value="${cognome}" ${fisso}></div>
+      <input id="rich-cognome" type="text" maxlength="${MAX_NOME}" autocomplete="family-name" value="${cognome}" ${fisso}></div>
     <div class="name-field"><label for="rich-telefono">Telefono</label>
       <div class="prefisso"><span aria-hidden="true">+39</span><input id="rich-telefono" type="tel" autocomplete="tel" aria-describedby="rich-telefono-errore"></div>
       <div class="form-error" id="rich-telefono-errore" role="alert"></div></div>
@@ -55,7 +58,7 @@ export function mostraFormRichiestaContatto(utente) {
         <option value="padel" ${sport === 'padel' ? 'selected' : ''}>Solo padel</option>
       </select></div>
     <div class="name-field"><label for="rich-messaggio">Messaggio (facoltativo)</label>
-      <textarea id="rich-messaggio" placeholder="Per esempio: vorrei provare, che orari ci sono?"></textarea></div>
+      <textarea id="rich-messaggio" maxlength="${MAX_MESSAGGIO}" placeholder="Per esempio: vorrei provare, che orari ci sono?"></textarea></div>
     <label class="privacy-row">
       <input type="checkbox" id="rich-privacy">
       <span>Acconsento al trattamento dei miei dati personali (nome, cognome, telefono, sport, messaggio) da parte del Tennis Club Nulvi, esclusivamente per essere contattato in merito a questa richiesta. I dati non saranno ceduti a terzi. Per esercitare i tuoi diritti puoi rivolgerti direttamente al circolo.</span>
