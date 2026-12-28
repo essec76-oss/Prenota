@@ -43,13 +43,22 @@ export function setupViste() {
   document.querySelectorAll('#barra button').forEach(b => b.addEventListener('click', () => vaiA(b.dataset.vista)));
   // Scorrendo, in Prenota la riga col nome resta ferma e i campi le passano sotto: le serve uno sfondo (css/style.css)
   window.addEventListener('scroll', () => document.body.classList.toggle('scorsa', window.scrollY > 0), { passive: true });
-  // Con la tastiera aperta la barra in basso si toglie di mezzo
-  const scrive = e => suTelefono.matches && e.target.matches && e.target.matches('input:not([type=checkbox]),textarea');
-  document.addEventListener('focusin', e => { if (scrive(e)) document.body.classList.add('tastiera'); });
-  // un attimo dopo: se si è toccato un pulsante, non deve spostarsi sotto il dito
-  document.addEventListener('focusout', () => setTimeout(() => {
-    if (!scrive({ target: document.activeElement })) document.body.classList.remove('tastiera');
-  }, 250));
+  // Con la tastiera aperta la barra in basso si toglie di mezzo. Per rimetterla si guarda ogni tanto dov'è il cursore,
+  // senza aspettare il focusout: se la casella sparisce mentre c'è sopra una finestra del telefono (le password
+  // salvate, entrando) non arriva, e la barra restava nascosta. Un attimo dopo, mai durante il tocco: se si è
+  // toccato un pulsante, non deve spostarsi sotto il dito
+  const scrive = el => suTelefono.matches && !!el && el.matches('input:not([type=checkbox]),textarea');
+  let controllo;
+  document.addEventListener('focusin', e => {
+    if (!scrive(e.target)) return;
+    document.body.classList.add('tastiera');
+    clearInterval(controllo);
+    controllo = setInterval(() => {
+      if (scrive(document.activeElement)) return;
+      clearInterval(controllo);
+      document.body.classList.remove('tastiera');
+    }, 250);
+  });
 }
 
 // ---------- INSTALLAZIONE ----------
