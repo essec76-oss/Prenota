@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { GIORNI_RICHIESTE_CHIUSE } from './config.js';
 import { dateKey, showToast, escapeHtml, ico } from './utils.js';
 import { apriFinestra, conferma, sorveglia } from './finestre.js';
-import { contaRichieste, segnalaModuloChiuso } from './auth.js';
+import { contaRichieste, segnalaModuloChiuso, verificaSopra } from './auth.js';
 import { saluto, tastiContatto, collegaCopia } from './contatti.js';
 import { loadRichieste, aggiornaRichiesta } from './api.js';
 
@@ -214,9 +214,11 @@ function apriDettaglioRichiesta(id, ferma) {
   }));
 
   // Chi è già tesserato si rinnova o si segna pagato, per non farne un doppione; gli altri si creano con i dati della richiesta.
-  // In tutti i casi il server segna la richiesta come lavorata, con una nota
+  // In tutti i casi il server segna la richiesta come lavorata, con una nota.
+  // All'admin chiede prima il codice di Proton, se non l'ha già messo
   al('rd-tessera', async b => {
     b.disabled = true;
+    if (!await verificaSopra('Serve per creare o rinnovare una tessera e per segnare un pagamento.')) { b.disabled = false; return; }
     const chiama = (azione, altro) => manda(id, azione, altro);
     try {
       await salvaBozza();

@@ -14,10 +14,11 @@
 //                 'rinnova'   { data_inizio, scadenza, pagato_a } anche per chi è in prova e fa la tessera
 //                 'pagato'    { pagato_a } segna il pagamento che mancava
 //                 pagato_a è l'id di chi ha preso i soldi, null se è da pagare
+//                 'tessera', 'rinnova' e 'pagato': all'admin serve la verifica in due passaggi
 // ============================================================
 
 const { waitUntil } = require('@vercel/functions');
-const { limiteTentativi, azzeraTentativi } = require('../lib/admin-check.js');
+const { limiteTentativi, azzeraTentativi, isAdminVerificato, sessionIdDaToken } = require('../lib/admin-check.js');
 const { avvisa } = require('../lib/notifiche.js');
 const { db } = require('../lib/db.js');
 const { leggiTelefono } = require('../lib/telefono.js');
@@ -99,7 +100,7 @@ async function verificaDirettivoOAdmin(req) {
   if (checkData[0].attivo === false || (checkData[0].is_admin !== true && checkData[0].is_direttivo !== true)) {
     return { ok: false, status: 403, error: 'Non hai i permessi.' };
   }
-  return { ok: true, richiedente: checkData[0] };
+  return { ok: true, richiedente: checkData[0], authId: authUser.id, sessionId: sessionIdDaToken(userToken) };
 }
 
 // ---------- GET: elenco richieste ----------
@@ -347,7 +348,7 @@ async function creaRichiesta(req, res) {
 }
 
 // ---------- POST: azioni admin ----------
-async function azioneAdmin(req, res, richiedente) {
+async function azioneAdmin(req, res, { richiedente, authId, sessionId }) {
   const { id, azione } = req.body || {};
   if (azione === 'riapri') {
     await azzeraTentativi(TUTTE, CONTATORE);
@@ -355,6 +356,11 @@ async function azioneAdmin(req, res, richiedente) {
   }
   if (!id || !['lavorata', 'respinta', 'archiviata', 'nota', 'elimina', 'assegna', 'tesserato', 'tessera', 'rinnova', 'pagato'].includes(azione)) {
     return res.status(400).json({ error: 'Parametri non validi.' });
+  }
+  // L'admin legge e lavora le richieste anche senza verifica in due passaggi, ma tessere e pagamenti no,
+  // come in api/create-user.js. Il direttivo non ce l'ha: per lui basta il suo permesso
+  if (['tessera', 'rinnova', 'pagato'].includes(azione) && richiedente.is_admin === true && !(await isAdminVerificato(authId, sessionId))) {
+    return res.status(403).json({ error: 'Per tessere e pagamenti serve la verifica in due passaggi: accendi la modalità amministratore in Gestione e riprova.' });
   }
   if (azione === 'elimina') return await eliminaRichiesta(res, id);
   if (azione === 'assegna') return await assegna(res, req.body, richiedente);
@@ -407,7 +413,7 @@ module.exports = async function handler(req, res) {
       return await listaRichieste(req, res);
     }
     if (req.method === 'POST') {
-      return await azioneAdmin(req, res, auth.richiedente);
+      return await azioneAdmin(req, res, auth);
     }
     return res.status(405).json({ error: 'Metodo non consentito' });
 
