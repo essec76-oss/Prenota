@@ -6,9 +6,9 @@ import { FIELDS } from './config.js';
 import { state } from './state.js';
 import { escapeHtml, giornoVicino, ico, iniziali } from './utils.js';
 import { apriFinestra } from './finestre.js';
-import { loadPrenotazioniFuture, loadKeyboxForBooking } from './api.js';
+import { loadPrenotazioniFuture } from './api.js';
 import { isOwnBooking, latiPartita, tipoPartita, htmlLati, htmlTipo, lineeBiglietto } from './ui.js';
-import { fineOrario, isSlotPassed } from './slots.js';
+import { fineOrario, isSlotPassed, riempiChiave } from './slots.js';
 import { cancella } from './cancel.js';
 import { vaiA } from './viste.js';
 
@@ -86,11 +86,8 @@ function disegna() {
     el.appendChild(b);
     // Il codice serve per la prossima partita; per le altre è nel dettaglio
     if (i || !isOwnBooking(p)) return;
-    b.insertAdjacentHTML('beforeend', rigaChiave('····'));
-    loadKeyboxForBooking(p.id, state.loggedUser.accessToken).then(c => {
-      const riga = b.querySelector('.key-box');
-      if (c) riga.querySelector('.numero').textContent = c; else riga.remove();
-    });
+    b.insertAdjacentHTML('beforeend', rigaChiave);
+    riempiChiave(b.lastElementChild, p.id);
   });
 }
 
@@ -112,7 +109,7 @@ function disegnaTutte(el, partite) {
   });
 }
 
-const rigaChiave = codice => '<div class="codice-riga key-box"><span><b>Key Box</b><small>Il codice da usare al campo</small></span><span class="numero">' + codice + '</span></div>';
+const rigaChiave = '<div class="codice-riga key-box"><span><b>Key Box</b><small>Il codice da usare al campo</small></span><span class="numero">····</span></div>';
 
 // ---------- DETTAGLIO: dagli orari o da Partite ----------
 export function apriPartita(p) {
@@ -131,14 +128,12 @@ export function apriPartita(p) {
     <h2>${giornoVicino(p.date)}, ${escapeHtml(p.time)}</h2>
     <p class="meta">${FIELDS[p.field].label}${tipo ? ', ' + tipo.toLowerCase() : ''}, fino alle ${fineOrario(p.field, p.time)}.${mia ? '' : ' Prenotata da ' + escapeHtml(p.prenotato_da) + '.'}</p>
     <div class="squadre">${latiPartita(p.names).map(l => l.map(persona).join('')).join('<div class="contro">contro</div>')}</div>
-    ${mia || admin ? rigaChiave('····') : ''}
+    ${mia || admin ? rigaChiave : ''}
     ${azioni ? '<div class="modal-actions">' + azioni + '</div>' : ''}
   `, { classe: 'del-' + p.field });
 
   const chiave = foglio.querySelector('.key-box');
-  if (chiave) loadKeyboxForBooking(p.id, state.loggedUser.accessToken).then(c => {
-    if (c) chiave.querySelector('.numero').textContent = c; else chiave.remove();
-  });
+  if (chiave) riempiChiave(chiave, p.id);
   const al = (id, fn) => { const b = foglio.querySelector('#' + id); if (b) b.addEventListener('click', fn); };
   al('partita-cancella', () => cancella(p));
   al('partita-admin', () => cancella(p, true));
