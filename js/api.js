@@ -225,6 +225,24 @@ export async function loadAllPlayers(giorno, accessToken) {
   }
 }
 
+// Chi ha già 4 attività in programma, con quante ne ha: Map nome -> numero. Al direttivo e agli admin il
+// server risponde con un elenco vuoto, perché possono scegliere tutti. Se non risponde l'elenco dei
+// giocatori funziona lo stesso: la regola si ricontrolla alla conferma (create-booking-secure)
+export async function loadAlLimite(accessToken) {
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_giocatori_al_limite', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      body: '{}'
+    });
+    if (!res.ok) throw new Error('fetch failed');
+    return new Map((await res.json()).map(u => [u.nome + ' ' + u.cognome, u.attivita]));
+  } catch (e) {
+    console.error('Errore caricamento limiti:', e);
+    return new Map();
+  }
+}
+
 // ---------- ADMIN ----------
 // Pagamenti e prove, e per il direttivo l'elenco senza codici né PIN, li prepara il server (api/create-user.js).
 // L'elenco completo l'admin lo prende dal database. Risponde { tesserati, pagamenti, prove, incassano }

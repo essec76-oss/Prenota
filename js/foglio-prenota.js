@@ -6,7 +6,7 @@ import { FIELDS } from './config.js';
 import { state } from './state.js';
 import { dateKey, escapeHtml, showToast, ico, iniziali, giornoVicino, fmtTime } from './utils.js';
 import { apriFinestra, closeModal } from './finestre.js';
-import { loadAllPlayers, createBooking } from './api.js';
+import { loadAllPlayers, loadAlLimite, createBooking } from './api.js';
 import { canBookField, tesseraVale } from './ui.js';
 import { renderSlots } from './slots.js';
 import { updateBookingDots } from './calendar.js';
@@ -47,6 +47,7 @@ function apriFoglio(slot, timeId) {
   let scelto = null;      // posto toccato per primo; altrimenti si riempie il primo libero
   let modalita = '';
   let soci = null;
+  let alLimite = null;    // chi non si può scegliere perché ha già 4 attività in programma
 
   // Regola (il server la ricontrolla): in allenamento si va da soli, nel tennis tutti e nel padel solo il direttivo.
   // I tornei li prenota solo il direttivo
@@ -129,8 +130,9 @@ function apriFoglio(slot, timeId) {
     const visti = soci.filter(n => !cerca || norm(n).includes(cerca));
     $('#soci').innerHTML = visti.map(n => {
       const gioca = inCampo().some(i => posti[i] === n);
-      return '<button type="button" class="giocatore' + (gioca ? ' scelto' : '') + '" data-nome="' + escapeHtml(n) + '" aria-pressed="' + gioca + '"' + (pieno && !gioca ? ' disabled' : '') + '>'
-        + '<span class="faccia">' + escapeHtml(iniziali(n)) + '</span><span>' + escapeHtml(n) + '</span>' + ico(gioca ? 'ok' : 'piu') + '</button>';
+      const attivita = alLimite.get(n);
+      return '<button type="button" class="giocatore' + (gioca ? ' scelto' : attivita ? ' al-limite' : '') + '" data-nome="' + escapeHtml(n) + '" aria-pressed="' + gioca + '"' + ((pieno || attivita) && !gioca ? ' disabled' : '') + '>'
+        + '<span class="faccia">' + escapeHtml(iniziali(n)) + '</span><span>' + escapeHtml(n) + '</span>' + (attivita ? '<small>già ' + attivita + ' attività</small>' : ico(gioca ? 'ok' : 'piu')) + '</button>';
     }).join('') || '<div class="user-list-empty">Nessun tesserato ' + (cerca ? 'con questo nome.' : 'da scegliere.') + (direttivo ? ' Se è un ospite, scrivilo qui sopra.' : '') + '</div>';
   }
 
@@ -225,7 +227,8 @@ function apriFoglio(slot, timeId) {
   if (anno > dateKey(state.today).slice(0, 4)) {
     $('#giocatori').insertAdjacentHTML('beforeend', '<div class="user-list-empty">Vedi solo chi ha già la tessera per il ' + anno + '.</div>');
   }
-  loadAllPlayers(giorno, state.loggedUser.accessToken).then(({ tesserati, errore }) => {
+  const token = state.loggedUser.accessToken;
+  Promise.all([loadAllPlayers(giorno, token), loadAlLimite(token)]).then(([{ tesserati, errore }, limite]) => {
     if (!foglio.isConnected) return;
     if (errore) {
       $('#giocatori').innerHTML = '';
@@ -236,6 +239,7 @@ function apriFoglio(slot, timeId) {
     soci = [...new Set(tesserati.filter(u => u[sport]).map(u => u.nome + ' ' + u.cognome))]
       .filter(n => norm(n) !== norm(io))
       .sort((a, b) => a.localeCompare(b, 'it'));
+    alLimite = limite;
     disegna();
   });
 }
