@@ -15,7 +15,7 @@ export async function openKeyboxManagement() {
 
   apriFinestra(`
     <h2>Codici Key Box</h2>
-    <p class="meta">Ogni codice lo vedono solo chi ha prenotato quel campo e l'amministratore.</p>
+    <p class="meta">Chi ha prenotato vede il codice da un'ora prima di giocare. L'amministratore lo vede sempre.</p>
     <div class="name-field">
       <label for="keybox-input-tennis">Tennis</label>
       <input id="keybox-input-tennis" class="codice-campo" type="text" autocomplete="off" value="${escapeHtml(state.keyboxCodeTennis || '')}">

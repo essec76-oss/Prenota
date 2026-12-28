@@ -205,6 +205,9 @@ div.riga:active{background:none;}
 .slot.booked:active .partita{filter:brightness(.95);}
 .chiave-piccola{display:inline-flex;align-items:baseline;gap:6px;margin-top:5px;padding:2px 9px;border-radius:8px;background:var(--palla);color:var(--testo);font-size:13px;font-weight:550;}
 .chiave-piccola b{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.04em;}
+/* Il giallo della pallina è solo per il codice vero: quando è presto c'è scritto da che ora si vede */
+.chiave-piccola.presto{background:var(--campo-testo);}
+.chiave-piccola.presto b{font-size:14px;font-weight:650;letter-spacing:0;}
 .empty-msg{padding:26px 22px;text-align:center;color:var(--testo-2);font-size:15.5px;line-height:1.45;}
 .empty-msg .i{width:34px;height:34px;margin:0 auto 10px;color:var(--campo);}
 .empty-msg b{display:block;color:var(--testo);font-size:17px;font-weight:650;margin-bottom:2px;}
@@ -341,6 +344,8 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .codice-riga .numero{flex:none;font-size:28px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;letter-spacing:.05em;line-height:1;}
 .codice-riga.key-box{background:var(--palla);}
 .codice-riga.key-box small{color:rgba(29,30,33,.78);}
+.codice-riga.key-box.presto{background:var(--campo-testo);}
+.codice-riga.key-box.presto .numero{font-size:19px;font-weight:700;font-stretch:100%;letter-spacing:0;}
 .codice-grande{display:block;padding:18px 8px;border-radius:16px;background:var(--campo-chiaro);color:var(--campo-scuro);text-align:center;font-size:30px;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;}
 .squadre{margin-bottom:16px;}
 .squadre .giocatore{min-height:50px;padding:4px 0;pointer-events:none;}

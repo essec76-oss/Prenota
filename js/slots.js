@@ -60,13 +60,27 @@ export function primoGiornoUtile() {
   return dateKey(domani);
 }
 
-// Codice Key Box: il server lo dà solo a chi ha prenotato (o all'admin). Arriva dopo, nel posto già pronto
+// Codice Key Box: il server lo dà solo a chi ha prenotato (o all'admin). Arriva dopo, nel posto già pronto.
+// Prima di un'ora dalla partita al suo posto c'è da che ora si vede; se la pagina resta aperta, a quell'ora compare da solo
+export async function riempiChiave(riga, bookingId) {
+  const utente = state.loggedUser;
+  const chiave = await loadKeyboxForBooking(bookingId, utente.accessToken);
+  if (!riga.isConnected) return;
+  if (!chiave) { riga.remove(); return; }
+  riga.classList.toggle('presto', !chiave.codice);
+  const dal = new Date(chiave.visibile_dal);
+  riga.querySelector('.numero').textContent = chiave.codice
+    || 'dalle ' + dal.toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
+  const nota = riga.querySelector('small');
+  if (nota) nota.textContent = chiave.codice ? 'Il codice da usare al campo' : 'Si vede un\'ora prima';
+  if (!chiave.codice && dal < utente.sessioneFino) {
+    setTimeout(() => { if (riga.isConnected && state.loggedUser === utente) riempiChiave(riga, bookingId); }, Math.max(dal - Date.now() + 3000, 30000));
+  }
+}
+
 function mettiChiave(dove, bookingId) {
-  dove.insertAdjacentHTML('beforeend', '<span class="chiave-piccola">Key Box <b>····</b></span>');
-  const el = dove.lastElementChild;
-  loadKeyboxForBooking(bookingId, state.loggedUser.accessToken).then(codice => {
-    if (codice) el.lastElementChild.textContent = codice; else el.remove();
-  });
+  dove.insertAdjacentHTML('beforeend', '<span class="chiave-piccola">Key Box <b class="numero">····</b></span>');
+  riempiChiave(dove.lastElementChild, bookingId);
 }
 
 const orario = s => '<span class="time">' + fmtTime(s.start) + '<small>' + fmtTime(s.end) + '</small></span>';
