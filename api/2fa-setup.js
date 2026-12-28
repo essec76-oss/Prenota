@@ -1,8 +1,9 @@
 // ============================================================
 // API Route Vercel — Setup 2FA (genera segreto + QR + backup codes)
 // ============================================================
-// Riservato agli admin verificati (se il 2FA è già attivo serve
-// una sessione che ha superato il codice 2FA).
+// Riservato agli admin verificati. Se il 2FA è già attivo risponde
+// di no: prima va disattivato con un codice valido (2fa-disable),
+// altrimenti basterebbe una sessione lasciata aperta per spegnerlo.
 // Vale SOLO per l'utente della sessione: userId/tipo del body
 // sono ignorati.
 // Risposta: { success, qrCode, secret, backupCodes, otpauthUrl }
@@ -44,8 +45,11 @@ module.exports = async (req, res) => {
     }
 
     // 2) L'utente è quello della sessione
-    const me = await tesseratoDaAuthId(admin.authUser.id, 'id');
+    const me = await tesseratoDaAuthId(admin.authUser.id, 'id,totp_enabled');
     if (!me) return res.status(404).json({ error: 'Utente non trovato' });
+    if (me.totp_enabled) {
+      return res.status(409).json({ error: 'La verifica è già attiva. Per rifare il collegamento prima disattivala con un codice valido.' });
+    }
 
     // 3) Genera segreto + QR + backup codes
     const secret = generateBase32Secret();

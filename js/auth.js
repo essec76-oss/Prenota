@@ -4,7 +4,7 @@
 
 import { state } from './state.js';
 import { dateKey, showToast, escapeHtml, setLoginPinVisible } from './utils.js';
-import { apriFinestra, closeModal, suChiusura } from './finestre.js';
+import { apriFinestra, closeModal, conferma, suChiusura } from './finestre.js';
 import { appLogin, verify2FA, setup2FA, verify2FASetup, disable2FA, getTotpStatus, loadMioLivello, loadRichieste } from './api.js';
 import { showLoggedInUI, showAuthUI, renderTesseratoExpiry, renderUserBadge } from './ui.js';
 import { updateBookingDots } from './calendar.js';
@@ -379,6 +379,37 @@ function attivaAdmin(poi) {
     if (poi) poi(); else showToast('Modalità amministratore accesa');
   };
   if (state.loggedUser.totp_enabled) openAdmin2FAVerification(accendi); else accendi();
+}
+
+// Da una scheda aperta, per esempio una richiesta: il codice si chiede lì sopra, senza chiuderla.
+// Al direttivo non serve. Risponde true se si può andare avanti; se la verifica riesce accende la modalità amministratore
+export async function verificaSopra(perche) {
+  const u = state.loggedUser;
+  if (state.adminMode || !u.is_admin || !u.totp_enabled) return true;
+  let errore = '';
+  while (true) {
+    const risposta = conferma({
+      titolo: 'Verifica amministratore', testo: perche, si: 'Verifica',
+      extra: `<div class="name-field"><label for="sopra-codice">Codice di 6 cifre di Proton</label>
+        <input id="sopra-codice" class="codice-campo" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+        <div class="form-error" role="alert">${escapeHtml(errore)}</div>`
+    });
+    const domanda = document.querySelector('.domanda'), campo = document.getElementById('sopra-codice');
+    if (campo) {
+      campo.focus();
+      campo.addEventListener('input', () => { if (/^\d{6}$/.test(campo.value.trim())) domanda.close('si'); });
+      campo.addEventListener('keydown', e => { if (e.key === 'Enter') domanda.close('si'); });
+    }
+    if (!await risposta) return false;
+    const codice = campo ? campo.value.trim() : '';
+    if (!/^\d{6}$/.test(codice)) { errore = 'Il codice ha 6 cifre.'; continue; }
+    const { ok, data } = await verify2FA(codice, u.accessToken).catch(() => ({ ok: false, data: { error: 'Connessione assente. Riprova.' } }));
+    if (state.loggedUser !== u) return false;
+    if (!ok || !data.authenticated) { errore = data.error || 'Codice sbagliato. Riprova con quello nuovo.'; continue; }
+    state.adminMode = document.getElementById('admin-toggle').checked = true;
+    renderSlots();
+    return true;
+  }
 }
 
 // ---------- 2FA VERIFY (toggle admin) ----------
