@@ -11,8 +11,6 @@ const maxMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
 export const state = {
   currentField: 'tennis',
   loggedUser: null,
-  keyboxCodeTennis: null,
-  keyboxCodePadel: null,
 
   today,
   baseMonth,

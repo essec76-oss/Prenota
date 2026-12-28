@@ -248,7 +248,7 @@ function mostraConfermata(quando, campo) {
   apriFinestra(`
     <div class="fatto" aria-hidden="true"><svg><use href="#pallina"/></svg></div>
     <h2>Prenotazione confermata</h2>
-    <p class="meta">${escapeHtml(quando)}. La ritrovi in Partite, dove puoi anche cancellarla. Il codice Key Box compare un'ora prima di giocare.</p>
+    <p class="meta">${escapeHtml(quando)}. La ritrovi in Partite, dove puoi anche cancellarla. Il codice Key Box si vede da un'ora prima dell'inizio a mezz'ora dopo.</p>
     <div class="modal-actions"><button class="btn-confirm" id="btn-fatto">Fatto</button></div>
   `, { classe: 'del-' + campo });
   document.getElementById('btn-fatto').addEventListener('click', closeModal);

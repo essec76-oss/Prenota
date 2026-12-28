@@ -61,20 +61,22 @@ export function primoGiornoUtile() {
 }
 
 // Codice Key Box: il server lo dà solo ai tesserati in campo (o all'admin). Arriva dopo, nel posto già pronto.
-// Prima di un'ora dalla partita al suo posto c'è da che ora si vede; se la pagina resta aperta, a quell'ora compare da solo
+// Si vede da un'ora prima dell'inizio a mezz'ora dopo. Prima c'è scritto da che ora; se la pagina resta aperta
+// compare e sparisce da solo
 export async function riempiChiave(riga, bookingId) {
   const utente = state.loggedUser;
   const chiave = await loadKeyboxForBooking(bookingId, utente.accessToken);
   if (!riga.isConnected) return;
   if (!chiave) { riga.remove(); return; }
   riga.classList.toggle('presto', !chiave.codice);
-  const dal = new Date(chiave.visibile_dal);
-  riga.querySelector('.numero').textContent = chiave.codice
-    || 'dalle ' + dal.toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
+  const alle = ora => new Date(ora).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
+  riga.querySelector('.numero').textContent = chiave.codice || 'dalle ' + alle(chiave.visibile_dal);
   const nota = riga.querySelector('small');
-  if (nota) nota.textContent = chiave.codice ? 'Il codice da usare al campo' : 'Si vede un\'ora prima';
-  if (!chiave.codice && dal < utente.sessioneFino) {
-    setTimeout(() => { if (riga.isConnected && state.loggedUser === utente) riempiChiave(riga, bookingId); }, Math.max(dal - Date.now() + 3000, 30000));
+  if (nota) nota.textContent = !chiave.codice ? 'Si vede un\'ora prima' : chiave.visibile_fino ? 'Visibile fino alle ' + alle(chiave.visibile_fino) : 'Il codice da usare al campo';
+  // L'admin lo vede sempre: per lui non c'è un'ora in cui sparisce
+  const cambia = chiave.codice ? chiave.visibile_fino && new Date(chiave.visibile_fino) : new Date(chiave.visibile_dal);
+  if (cambia && cambia < utente.sessioneFino) {
+    setTimeout(() => { if (riga.isConnected && state.loggedUser === utente) riempiChiave(riga, bookingId); }, Math.max(cambia - Date.now() + 3000, 30000));
   }
 }
 
@@ -122,8 +124,7 @@ export async function renderSlots(verso = '') {
     const timeId = fmtTime(s.start);
     const booking = bookings[timeId];
 
-    // Un orario libero sparisce 10 minuti prima dell'inizio; uno prenotato resta fino alla fine,
-    // così chi arriva al campo vede ancora il codice Key Box
+    // Un orario libero sparisce 10 minuti prima dell'inizio; uno prenotato resta fino alla fine
     if (booking ? isSlotPassed(giorno, s.end, 0) : isSlotPassed(giorno, s.start)) { passati++; return; }
 
     const row = document.createElement(booking || puoPrenotare ? 'button' : 'div');

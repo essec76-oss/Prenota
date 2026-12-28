@@ -1,79 +1,61 @@
 // ============================================================
 // admin-keybox.js — Gestione codici Key Box (admin)
 // ============================================================
+// Durante la giornata i codici non cambiano. Quello nuovo si prepara qui e parte da solo
+// il mattino dopo, a campo chiuso; se non si prepara niente resta quello di adesso.
+// Lo decide il database (get_keybox_gestione e prepara_keybox).
+// ============================================================
 
 import { state } from './state.js';
 import { showToast, escapeHtml } from './utils.js';
-import { apriFinestra, closeModal } from './finestre.js';
-import { loadKeyboxCodes, loadKeyboxInUso, updateKeybox } from './api.js';
-import { renderSlots } from './slots.js';
+import { apriFinestra } from './finestre.js';
+import { gestioneKeybox } from './api.js';
 
-// Con una partita in corso o che inizia entro un'ora chi gioca ha già il codice: finché non finisce non si cambia.
-// Ogni campo per conto suo; il controllo che conta è sul server (api/update-keybox.js)
-const attesa = fino => fino
-  ? '<p class="blocco">C\'è una partita in corso o che sta per iniziare: potrai cambiarlo dalle '
-    + new Date(fino).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }) + '.</p>'
-  : '';
+const CAMPI = { tennis: 'Tennis', padel: 'Padel' };
+const giorno = quando => new Date(quando).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long' });
+const riga = (titolo, codice) => '<div class="codice-riga"><b>' + titolo + '</b><span class="numero">' + escapeHtml(codice || '—') + '</span></div>';
 
 export async function openKeyboxManagement() {
-  const token = state.loggedUser.accessToken;
-  const [keybox, inUso] = await Promise.all([loadKeyboxCodes(token), loadKeyboxInUso(token)]);
-  state.keyboxCodeTennis = keybox.tennis;
-  state.keyboxCodePadel = keybox.padel;
-
-  apriFinestra(`
-    <h2>Codici Key Box</h2>
-    <p class="meta">I tesserati in campo vedono il codice da un'ora prima alla fine della partita. L'amministratore lo vede sempre.</p>
-    <div class="name-field">
-      <label for="keybox-input-tennis">Tennis</label>
-      <input id="keybox-input-tennis" class="codice-campo" type="text" autocomplete="off" value="${escapeHtml(state.keyboxCodeTennis || '')}" ${inUso.tennis ? 'readonly' : ''}>
-      ${attesa(inUso.tennis)}
-    </div>
-    <div class="name-field">
-      <label for="keybox-input-padel">Padel</label>
-      <input id="keybox-input-padel" class="codice-campo" type="text" autocomplete="off" value="${escapeHtml(state.keyboxCodePadel || '')}" ${inUso.padel ? 'readonly' : ''}>
-      ${attesa(inUso.padel)}
-    </div>
-    <div class="form-error" id="keybox-error" role="alert"></div>
-    <div class="modal-actions"><button class="btn-confirm" id="keybox-save" ${inUso.tennis && inUso.padel ? 'disabled' : ''}>Salva i codici</button></div>
-  `);
-  document.getElementById('keybox-save').addEventListener('click', handleUpdateKeybox);
+  const { ok, data, errore } = await gestioneKeybox(state.loggedUser.accessToken);
+  if (ok) disegna(data); else showToast(errore);
 }
 
-async function handleUpdateKeybox() {
-  const errorEl = document.getElementById('keybox-error');
-  const nuovoCodiceTennis = document.getElementById('keybox-input-tennis').value.trim();
-  const nuovoCodicePadel = document.getElementById('keybox-input-padel').value.trim();
-  const saveBtn = document.getElementById('keybox-save');
+function disegna(codici, errore = '') {
+  const foglio = apriFinestra(`
+    <h2>Codici Key Box</h2>
+    <p class="meta">Durante la giornata il codice non cambia: quello nuovo vale da ${giorno(codici.prossimo)}. Ricordati di cambiarlo anche sulla cassetta, a campo chiuso.</p>
+    ${Object.keys(CAMPI).map(campo => {
+      const c = codici[campo];
+      return '<h3>' + CAMPI[campo] + '</h3>' + riga('In uso adesso', c.adesso) + (c.nuovo
+        ? riga('Da ' + giorno(c.dal), c.nuovo) + `<button class="clean-btn keybox-annulla" data-annulla="${campo}">Annulla il cambio</button>`
+        : `<div class="name-field"><label for="keybox-${campo}">Codice nuovo</label>
+            <input id="keybox-${campo}" class="codice-campo" type="text" maxlength="10" autocomplete="off"></div>`);
+    }).join('')}
+    <div class="form-error" id="keybox-error" role="alert">${escapeHtml(errore)}</div>
+    ${codici.tennis.nuovo && codici.padel.nuovo ? '' : '<div class="modal-actions"><button class="btn-confirm" id="keybox-save">Prepara il cambio</button></div>'}
+  `);
+  foglio.querySelectorAll('[data-annulla]').forEach(b => b.addEventListener('click', () => salva(b, codici, { [b.dataset.annulla]: '' }, 'Cambio annullato')));
+  const tasto = foglio.querySelector('#keybox-save');
+  if (tasto) tasto.addEventListener('click', () => {
+    const nuovi = {};
+    Object.keys(CAMPI).forEach(campo => {
+      const valore = (foglio.querySelector('#keybox-' + campo) || {}).value;
+      if (valore && valore.trim()) nuovi[campo] = valore.trim();
+    });
+    if (Object.keys(nuovi).length) salva(tasto, codici, nuovi, 'Cambio preparato');
+    else foglio.querySelector('#keybox-error').textContent = 'Scrivi il codice nuovo. Se lasci vuoto resta quello di adesso.';
+  });
+}
 
-  if (!nuovoCodiceTennis || !nuovoCodicePadel) {
-    errorEl.textContent = 'Entrambi i codici sono obbligatori.';
-    return;
+// cambi: { tennis: codice, padel: codice }, vuoto per annullare. Alla fine ridisegna quello che c'è davvero nel database
+async function salva(tasto, codici, cambi, fatto) {
+  tasto.disabled = true;
+  const errori = [];
+  for (const campo in cambi) {
+    const { ok, data, errore } = await gestioneKeybox(state.loggedUser.accessToken, { campo, codice: cambi[campo] });
+    if (ok) codici = data; else errori.push(errore);
   }
-  if (!state.loggedUser || !state.loggedUser.accessToken) {
-    errorEl.textContent = 'Sessione scaduta. Esci e rientra con il PIN.';
-    return;
-  }
-  if (!state.adminMode) {
-    errorEl.textContent = 'Accendi prima la modalità amministratore.';
-    return;
-  }
-
-  saveBtn.disabled = true;
-  saveBtn.textContent = 'Salvo…';
-  errorEl.textContent = '';
-
-  const { ok, data } = await updateKeybox(nuovoCodiceTennis, nuovoCodicePadel, state.loggedUser.accessToken);
-
-  if (!ok) {
-    errorEl.textContent = data.error || 'Non riesco a salvare i codici. Riprova.';
-    saveBtn.disabled = false;
-    saveBtn.textContent = 'Salva i codici';
-    return;
-  }
-  state.keyboxCodeTennis = data.codice_keybox_tennis;
-  state.keyboxCodePadel = data.codice_keybox_padel;
-  showToast('Codici salvati');
-  closeModal();
-  renderSlots();
+  if (!tasto.isConnected) return;
+  disegna(codici, errori.join(' '));
+  if (!errori.length) showToast(fatto);
 }
