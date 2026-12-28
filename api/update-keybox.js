@@ -4,10 +4,13 @@
 // Verifica lato server (non solo lato JavaScript nel browser)
 // che chi fa la richiesta sia davvero un tesserato con is_admin
 // = true, prima di aggiornare "Impostazioni.codice_keybox".
+// Il codice di un campo non si cambia con una partita in corso o
+// che inizia entro un'ora: chi gioca lo ha già e resterebbe fuori.
 // ============================================================
 const SUPABASE_URL = 'https://smwtbonxhvhrnyukrluw.supabase.co';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { isAdminVerificato, sessionIdDaToken } = require('../lib/admin-check.js');
+const { db } = require('../lib/db.js');
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Metodo non consentito' });
@@ -53,7 +56,21 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: 'Il codice key box del padel non può essere vuoto.' });
     }
     // ------------------------------------------------------------
-    // 4) Aggiorna Impostazioni (con service role, bypassa le RLS)
+    // 4) Un codice in uso non si cambia. L'app li manda sempre tutti
+    //    e due: conta solo quello diverso da adesso
+    // ------------------------------------------------------------
+    const [[adesso], inUso] = await Promise.all([
+      db('Impostazioni?select=codice_keybox_tennis,codice_keybox_padel&id=eq.1'),
+      db('rpc/keybox_in_uso', { method: 'POST', body: '{}' })
+    ]);
+    const nuovi = { tennis: codice_keybox_tennis.trim(), padel: codice_keybox_padel.trim() };
+    const bloccato = inUso.find(c => nuovi[c.campo] !== adesso['codice_keybox_' + c.campo]);
+    if (bloccato) {
+      const ora = new Date(bloccato.fino).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
+      return res.status(409).json({ error: `Nel ${bloccato.campo} c'è una partita in corso o che inizia entro un'ora: potrai cambiare il codice dalle ${ora}. Non ho salvato niente.` });
+    }
+    // ------------------------------------------------------------
+    // 5) Aggiorna Impostazioni (con service role, bypassa le RLS)
     // ------------------------------------------------------------
     const updateRes = await fetch(SUPABASE_URL + '/rest/v1/Impostazioni?id=eq.1', {
       method: 'PATCH',

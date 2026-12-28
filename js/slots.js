@@ -6,7 +6,7 @@ import { FIELDS } from './config.js';
 import { state } from './state.js';
 import { dateKey, fmtTime, giornoEsteso, ico } from './utils.js';
 import { loadBookings, loadKeyboxForBooking } from './api.js';
-import { canBookField, tesseraVale, isOwnBooking, renderFieldNote, htmlLati, htmlTipo } from './ui.js';
+import { canBookField, tesseraVale, isOwnBooking, giocoIo, renderFieldNote, htmlLati, htmlTipo } from './ui.js';
 import { renderDayNav } from './calendar.js';
 
 export function buildSlots(field) {
@@ -60,7 +60,7 @@ export function primoGiornoUtile() {
   return dateKey(domani);
 }
 
-// Codice Key Box: il server lo dà solo a chi ha prenotato (o all'admin). Arriva dopo, nel posto già pronto.
+// Codice Key Box: il server lo dà solo ai tesserati in campo (o all'admin). Arriva dopo, nel posto già pronto.
 // Prima di un'ora dalla partita al suo posto c'è da che ora si vede; se la pagina resta aperta, a quell'ora compare da solo
 export async function riempiChiave(riga, bookingId) {
   const utente = state.loggedUser;
@@ -137,7 +137,7 @@ export async function renderSlots(verso = '') {
       row.className = 'slot booked' + (mia ? ' mia' : '');
       row.innerHTML = orario(s) + '<span class="partita">' + htmlLati(booking.names) + htmlTipo(booking.names, campo, booking.modalita) + '</span>';
       row.addEventListener('click', () => import('./partite.js').then(m => m.apriPartita({ ...booking, field: campo, date: giorno, time: timeId })));
-      if (mia || (state.adminMode && state.loggedUser)) mettiChiave(row.querySelector('.lati'), booking.id);
+      if (giocoIo(booking) || state.adminMode) mettiChiave(row.querySelector('.lati'), booking.id);
     } else {
       liberi++;
       row.className = 'slot available';

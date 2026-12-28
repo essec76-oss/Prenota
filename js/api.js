@@ -190,12 +190,27 @@ export async function loadKeyboxCodes(accessToken) {
   }
 }
 
-// Codice Key Box di una prenotazione: il server lo dà solo a chi ha prenotato, da un'ora prima della partita
+// Campi con una partita in corso o che inizia entro un'ora: { tennis: fino a quando, padel: … }.
+// Lì il codice non si cambia; se questa lettura non riesce lo dice comunque il server quando si salva
+export async function loadKeyboxInUso(accessToken) {
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/keybox_in_uso', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      body: '{}'
+    });
+    return res.ok ? Object.fromEntries((await res.json()).map(r => [r.campo, r.fino])) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+// Codice Key Box di una prenotazione: il server lo dà solo ai tesserati in campo, da un'ora prima della partita
 // alla fine (all'admin sempre). Risponde { codice, visibile_dal }, con codice vuoto se è presto, oppure null
 export async function loadKeyboxForBooking(bookingId, accessToken) {
   if (!accessToken || !bookingId) return null;
   try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_keybox_partita', {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_keybox_giocatori', {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
       body: JSON.stringify({ p_booking_id: bookingId })

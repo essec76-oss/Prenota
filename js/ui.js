@@ -90,6 +90,14 @@ export function isOwnBooking(booking) {
   return false;
 }
 
+// Mie quelle che ho prenotato io e quelle in cui qualcuno mi ha messo tra i giocatori
+export function giocoIo(booking) {
+  const u = state.loggedUser;
+  if (!u) return false;
+  const mioNome = (u.nome + ' ' + u.cognome).trim().toLowerCase();
+  return isOwnBooking(booking) || booking.names.some(n => n.toLowerCase() === mioNome);
+}
+
 // Perché non si può prenotare il campo o il giorno che si sta guardando
 export function renderFieldNote() {
   const noteEl = document.getElementById('field-note');
