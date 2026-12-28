@@ -36,6 +36,9 @@ const CONTATORE = -3;       // -1 è l'accesso, -2 la verifica in due passaggi
 const MAX_CONNESSIONE = 5;  // all'ora, dalla stessa connessione
 const MAX_GIORNO = 30;      // in 24 ore, tra tutti: poi il modulo si chiude
 const TUTTE = 'richieste-totale';
+// Lunghezza dei testi, come in js/richieste-contatto.js: pochi testi enormi basterebbero a non far più aprire il pannello
+const MAX_NOME = 60;
+const MAX_MESSAGGIO = 1000;
 
 const INTESTAZIONI = { apikey: SERVICE_ROLE_KEY, Authorization: 'Bearer ' + SERVICE_ROLE_KEY };
 
@@ -266,17 +269,24 @@ async function avvisaNuovaRichiesta() {
 // ---------- POST: crea richiesta (PUBBLICA) ----------
 async function creaRichiesta(req, res) {
   const body = req.body || {};
-  const nome = (body.nome || '').trim();
-  const cognome = (body.cognome || '').trim();
+  const testo = v => typeof v === 'string' ? v.trim() : '';
+  const nome = testo(body.nome).replace(/\s+/g, ' ');
+  const cognome = testo(body.cognome).replace(/\s+/g, ' ');
   const { numero: telefono, errore: erroreTelefono } = leggiTelefono(body.telefono);
-  const sport = (body.sport || '').trim() || null;
-  const messaggio = (body.messaggio || '').trim() || null;
+  const sport = testo(body.sport) || null;
+  const messaggio = testo(body.messaggio) || null;
   const privacy_ok = body.privacy_ok === true;
-  const codice_ospite_originale = (body.codice_ospite_originale || '').trim() || null;
+  const codice_ospite_originale = testo(body.codice_ospite_originale) || null;
 
   // Validazione
   if (!nome || !cognome || !body.telefono) {
     return res.status(400).json({ error: 'Nome, cognome e telefono sono obbligatori.' });
+  }
+  if (nome.length > MAX_NOME || cognome.length > MAX_NOME) {
+    return res.status(400).json({ error: `Nome e cognome possono avere al massimo ${MAX_NOME} caratteri.` });
+  }
+  if (messaggio && messaggio.length > MAX_MESSAGGIO) {
+    return res.status(400).json({ error: `Il messaggio può avere al massimo ${MAX_MESSAGGIO} caratteri: accorcialo un po'.` });
   }
   if (erroreTelefono) return res.status(400).json({ error: erroreTelefono });
   if (!privacy_ok) {
@@ -289,6 +299,7 @@ async function creaRichiesta(req, res) {
   // Anti-spam: se arriva un codice_ospite_originale, deve esistere
   // ed essere SCADUTO (o inattivo). Altrimenti rifiuto.
   if (codice_ospite_originale) {
+    if (codice_ospite_originale.length > 20) return res.status(400).json({ error: 'Codice ospite non valido.' });
     const checkRes = await fetch(
       SUPABASE_URL + '/rest/v1/Ospiti?select=id,scadenza,attivo&codice=eq.' + encodeURIComponent(codice_ospite_originale),
       {
@@ -339,8 +350,8 @@ async function creaRichiesta(req, res) {
   });
 
   if (!insRes.ok) {
-    const t = await insRes.text();
-    return res.status(500).json({ error: 'Errore salvataggio richiesta: ' + t });
+    console.error('Richiesta non salvata —', await insRes.text());
+    return res.status(500).json({ error: 'Non riesco a salvare la richiesta. Riprova tra poco.' });
   }
   // Parte dopo la risposta: chi scrive non aspetta, e se non riesce la richiesta è comunque salva
   waitUntil(avvisaNuovaRichiesta().catch(e => console.error('Avvisi non partiti —', e.message)));

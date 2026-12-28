@@ -288,6 +288,13 @@ function stampaRichieste() {
   window.print();
 }
 
+// Una casella del CSV. Il modulo è pubblico: un testo che comincia per = + - @ Excel lo leggerebbe come una formula,
+// con l'apostrofo davanti resta un testo. I numeri di telefono cominciano per + ma hanno solo cifre
+const casella = valore => {
+  const t = String(valore);
+  return '"' + (/^\s*[=+\-@]/.test(t) && !/^\+[\d ]+$/.test(t) ? "'" : '') + t.replace(/"/g, '""') + '"';
+};
+
 function esportaCSVRichieste() {
   if (!state.richiesteCache.length) { showToast('Nessuna richiesta da esportare.'); return; }
   const header = ['Data', 'Nome', 'Cognome', 'Telefono', 'Sport', 'Messaggio', 'Stato', 'Nota', 'Se ne occupa', 'Gestita da', 'Gestita il'];
@@ -302,9 +309,9 @@ function esportaCSVRichieste() {
     r.gestita_da || '',
     r.gestita_il ? new Date(r.gestita_il).toLocaleString('it-IT') : ''
   ]);
-  const csv = [header, ...rows].map(row =>
-    row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')
-  ).join('\n');
+  // Col punto e virgola Excel in italiano mette ogni dato nella sua colonna; con la virgola
+  // li metteva tutti nella prima, e un punto e virgola nel messaggio apriva una casella nuova
+  const csv = [header, ...rows].map(row => row.map(casella).join(';')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
