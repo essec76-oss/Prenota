@@ -342,6 +342,7 @@ body:has(#rd-tessera) #toast-root{bottom:calc(var(--sotto) + 146px);}
 .codice-riga small{display:block;font-size:14px;color:var(--testo-2);}
 .codice-riga b{font-weight:600;}
 .codice-riga .numero{flex:none;font-size:28px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;letter-spacing:.05em;line-height:1;}
+.keybox-annulla{width:100%;margin-bottom:10px;}
 .codice-riga.key-box{background:var(--palla);}
 .codice-riga.key-box small{color:rgba(29,30,33,.78);}
 .codice-riga.key-box.presto{background:var(--campo-testo);}

@@ -7,15 +7,12 @@ import { state } from './state.js';
 import { escapeHtml, giornoVicino, ico, iniziali } from './utils.js';
 import { apriFinestra } from './finestre.js';
 import { loadPrenotazioniFuture } from './api.js';
-import { isOwnBooking, latiPartita, tipoPartita, htmlLati, htmlTipo, lineeBiglietto } from './ui.js';
+import { isOwnBooking, giocoIo, latiPartita, tipoPartita, htmlLati, htmlTipo, lineeBiglietto } from './ui.js';
 import { fineOrario, isSlotPassed, riempiChiave } from './slots.js';
 import { cancella } from './cancel.js';
 import { vaiA } from './viste.js';
 
 const ore = t => Number(t.slice(0, 2)) + Number(t.slice(3)) / 60;
-const mioNome = () => (state.loggedUser.nome + ' ' + state.loggedUser.cognome).trim().toLowerCase();
-// Mie quelle che ho prenotato io e quelle in cui qualcuno mi ha messo tra i giocatori
-const giocoIo = p => isOwnBooking(p) || p.names.some(n => n.toLowerCase() === mioNome());
 
 let caricate = null; // le prenotazioni già scaricate: passando da «Le mie» a «Tutte» si ridisegna subito
 
@@ -85,7 +82,7 @@ function disegna() {
     b.addEventListener('click', () => apriPartita(p));
     el.appendChild(b);
     // Il codice serve per la prossima partita; per le altre è nel dettaglio
-    if (i || !isOwnBooking(p)) return;
+    if (i || !giocoIo(p)) return;
     b.insertAdjacentHTML('beforeend', rigaChiave);
     riempiChiave(b.lastElementChild, p.id);
   });
@@ -128,7 +125,7 @@ export function apriPartita(p) {
     <h2>${giornoVicino(p.date)}, ${escapeHtml(p.time)}</h2>
     <p class="meta">${FIELDS[p.field].label}${tipo ? ', ' + tipo.toLowerCase() : ''}, fino alle ${fineOrario(p.field, p.time)}.${mia ? '' : ' Prenotata da ' + escapeHtml(p.prenotato_da) + '.'}</p>
     <div class="squadre">${latiPartita(p.names).map(l => l.map(persona).join('')).join('<div class="contro">contro</div>')}</div>
-    ${mia || admin ? rigaChiave : ''}
+    ${giocoIo(p) || admin ? rigaChiave : ''}
     ${azioni ? '<div class="modal-actions">' + azioni + '</div>' : ''}
   `, { classe: 'del-' + p.field });
 

@@ -170,32 +170,29 @@ export async function loadCancellate(accessToken) {
 export const segnaCancellateLette = (letti, accessToken) => cancellazioni(accessToken, { letti }).catch(() => {});
 
 // ---------- KEYBOX ----------
-export async function loadKeyboxCodes(accessToken) {
+// Per l'admin: i codici in uso e i cambi preparati. Con cambio ({ campo, codice }) ne prepara uno, o lo annulla se il codice è vuoto
+export async function gestioneKeybox(accessToken, cambio) {
   try {
-    const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
-    if (accessToken) headers['Authorization'] = 'Bearer ' + accessToken;
-    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_keybox_codes', {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + (cambio ? 'prepara_keybox' : 'get_keybox_gestione'), {
       method: 'POST',
-      headers: headers,
-      body: '{}'
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      body: JSON.stringify(cambio ? { p_campo: cambio.campo, p_codice: cambio.codice } : {})
     });
-    if (!res.ok) throw new Error('fetch failed');
     const data = await res.json();
-    return {
-      tennis: (data && data.tennis) || null,
-      padel: (data && data.padel) || null
-    };
+    if (res.ok) return { ok: true, data };
+    // P0001: il motivo scritto nella funzione del database
+    return { ok: false, errore: data.code === 'P0001' ? data.message : res.status === 401 ? 'Sessione scaduta. Esci e rientra con il PIN.' : 'Non riesco a leggere i codici. Riprova.' };
   } catch (e) {
-    return { tennis: null, padel: null };
+    return { ok: false, errore: 'Connessione assente. Riprova.' };
   }
 }
 
-// Codice Key Box di una prenotazione: il server lo dà solo a chi ha prenotato, da un'ora prima della partita
-// alla fine (all'admin sempre). Risponde { codice, visibile_dal }, con codice vuoto se è presto, oppure null
+// Codice Key Box di una prenotazione: il server lo dà solo ai tesserati in campo, da un'ora prima dell'inizio
+// a mezz'ora dopo (all'admin sempre). Risponde { codice, visibile_dal, visibile_fino }, con codice vuoto se è presto, oppure null
 export async function loadKeyboxForBooking(bookingId, accessToken) {
   if (!accessToken || !bookingId) return null;
   try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_keybox_partita', {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_keybox_giocatori', {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
       body: JSON.stringify({ p_booking_id: bookingId })
@@ -422,24 +419,6 @@ export async function getTotpStatus(accessToken) {
   });
   if (!res.ok) throw new Error('Errore caricamento status');
   return await res.json();
-}
-
-// ---------- KEYBOX UPDATE ----------
-export async function updateKeybox(codiceTennis, codicePadel, accessToken) {
-  const res = await fetch('/api/update-keybox', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer ' + accessToken
-    },
-    body: JSON.stringify({
-      codice_keybox_tennis: codiceTennis,
-      codice_keybox_padel: codicePadel
-    })
-  });
-  let data;
-  try { data = await res.json(); } catch (_) { data = {}; }
-  return { ok: res.ok, data };
 }
 
 // ---------- GESTIONE UTENTI (admin, tramite server) ----------
