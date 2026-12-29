@@ -72,7 +72,7 @@ export async function riempiChiave(riga, bookingId) {
   const alle = ora => new Date(ora).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
   riga.querySelector('.numero').textContent = chiave.codice || 'dalle ' + alle(chiave.visibile_dal);
   const nota = riga.querySelector('small');
-  if (nota) nota.textContent = !chiave.codice ? 'Si vede un\'ora prima' : chiave.visibile_fino ? 'Visibile fino alle ' + alle(chiave.visibile_fino) : 'Il codice da usare al campo';
+  if (nota) nota.textContent = !chiave.codice ? 'Si vede un\'ora prima' : chiave.visibile_fino ? (chiave.cambiato ? 'Cambiato,' : 'Visibile') + ' fino alle ' + alle(chiave.visibile_fino) : 'Il codice da usare al campo';
   // L'admin lo vede sempre: per lui non c'è un'ora in cui sparisce
   const cambia = chiave.codice ? chiave.visibile_fino && new Date(chiave.visibile_fino) : new Date(chiave.visibile_dal);
   if (cambia && cambia < utente.sessioneFino) {

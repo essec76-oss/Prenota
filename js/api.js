@@ -170,10 +170,10 @@ export async function loadCancellate(accessToken) {
 export const segnaCancellateLette = (letti, accessToken) => cancellazioni(accessToken, { letti }).catch(() => {});
 
 // ---------- KEYBOX ----------
-// Per l'admin: i codici in uso e i cambi preparati. Con cambio ({ campo, codice }) ne prepara uno, o lo annulla se il codice è vuoto
+// Per l'admin: i codici in uso e quando si possono cambiare. Con cambio ({ campo, codice }) ne cambia uno, subito
 export async function gestioneKeybox(accessToken, cambio) {
   try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + (cambio ? 'prepara_keybox' : 'get_keybox_gestione'), {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + (cambio ? 'cambia_keybox' : 'get_keybox_stato'), {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
       body: JSON.stringify(cambio ? { p_campo: cambio.campo, p_codice: cambio.codice } : {})
@@ -188,7 +188,8 @@ export async function gestioneKeybox(accessToken, cambio) {
 }
 
 // Codice Key Box di una prenotazione: il server lo dà solo ai tesserati in campo, da un'ora prima dell'inizio
-// a mezz'ora dopo (all'admin sempre). Risponde { codice, visibile_dal, visibile_fino }, con codice vuoto se è presto, oppure null
+// a mezz'ora dopo, o alla fine se cambia mentre si gioca (all'admin sempre).
+// Risponde { codice, visibile_dal, visibile_fino, cambiato }, con codice vuoto se è presto, oppure null
 export async function loadKeyboxForBooking(bookingId, accessToken) {
   if (!accessToken || !bookingId) return null;
   try {

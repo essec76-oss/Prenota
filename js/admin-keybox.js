@@ -1,19 +1,32 @@
 // ============================================================
 // admin-keybox.js — Gestione codici Key Box (admin)
 // ============================================================
-// Durante la giornata i codici non cambiano. Quello nuovo si prepara qui e parte da solo
-// il mattino dopo, a campo chiuso; se non si prepara niente resta quello di adesso.
-// Lo decide il database (get_keybox_gestione e prepara_keybox).
+// Un codice si cambia in ogni momento in cui nessuno lo sta usando, e vale subito. Lo usa chi gioca, da un'ora
+// prima dell'inizio a mezz'ora dopo: quindi dalla mezz'ora di gioco in poi si può, se il turno dopo è vuoto.
+// Decide il database (get_keybox_stato e cambia_keybox); qui si legge da che ora a che ora.
 // ============================================================
 
 import { state } from './state.js';
 import { showToast, escapeHtml } from './utils.js';
-import { apriFinestra } from './finestre.js';
+import { apriFinestra, conferma } from './finestre.js';
 import { gestioneKeybox } from './api.js';
 
 const CAMPI = { tennis: 'Tennis', padel: 'Padel' };
-const giorno = quando => new Date(quando).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long' });
-const riga = (titolo, codice) => '<div class="codice-riga"><b>' + titolo + '</b><span class="numero">' + escapeHtml(codice || '—') + '</span></div>';
+const ROMA = { timeZone: 'Europe/Rome' };
+const giorno = quando => quando.toLocaleDateString('it-IT', { ...ROMA, weekday: 'long', day: 'numeric', month: 'long' });
+
+// «alle 19:00», «dalle 17:30»; se non è oggi anche il giorno: «alle 8:30 di giovedì 31 dicembre»
+function ora(prep, iso) {
+  const quando = new Date(iso);
+  return prep + ' ' + quando.toLocaleTimeString('it-IT', { ...ROMA, hour: '2-digit', minute: '2-digit' })
+    + (giorno(quando) === giorno(new Date()) ? '' : ' di ' + giorno(quando));
+}
+
+function quandoSiPuo(c) {
+  if (!c.libero) return 'Lo sta usando chi gioca. Puoi cambiarlo ' + ora('dalle', c.da) + (c.a ? ' ' + ora('alle', c.a) : ' in poi') + '.';
+  return 'Puoi cambiarlo adesso' + (c.a ? ', fino ' + ora('alle', c.a) : '') + '.'
+    + (c.in_corso_fino ? ' C\'è una partita in corso: chi gioca vedrà quello nuovo fino ' + ora('alle', c.in_corso_fino) + '.' : '');
+}
 
 export async function openKeyboxManagement() {
   const { ok, data, errore } = await gestioneKeybox(state.loggedUser.accessToken);
@@ -23,39 +36,46 @@ export async function openKeyboxManagement() {
 function disegna(codici, errore = '') {
   const foglio = apriFinestra(`
     <h2>Codici Key Box</h2>
-    <p class="meta">Durante la giornata il codice non cambia: quello nuovo vale da ${giorno(codici.prossimo)}. Ricordati di cambiarlo anche sulla cassetta, a campo chiuso.</p>
+    <p class="meta">Il codice nuovo vale subito. Cambialo prima qui e subito dopo sulla cassetta.</p>
     ${Object.keys(CAMPI).map(campo => {
       const c = codici[campo];
-      return '<h3>' + CAMPI[campo] + '</h3>' + riga('In uso adesso', c.adesso) + (c.nuovo
-        ? riga('Da ' + giorno(c.dal), c.nuovo) + `<button class="clean-btn keybox-annulla" data-annulla="${campo}">Annulla il cambio</button>`
-        : `<div class="name-field"><label for="keybox-${campo}">Codice nuovo</label>
-            <input id="keybox-${campo}" class="codice-campo" type="text" maxlength="10" autocomplete="off"></div>`);
+      return `<h3>${CAMPI[campo]}</h3>
+        <div class="codice-riga"><b>In uso adesso</b><span class="numero">${escapeHtml(c.adesso || '—')}</span></div>
+        <p class="keybox-quando">${quandoSiPuo(c)}</p>`
+        + (c.libero ? `<div class="name-field"><label for="keybox-${campo}">Codice nuovo</label>
+            <input id="keybox-${campo}" class="codice-campo" type="text" maxlength="10" autocomplete="off"></div>` : '');
     }).join('')}
     <div class="form-error" id="keybox-error" role="alert">${escapeHtml(errore)}</div>
-    ${codici.tennis.nuovo && codici.padel.nuovo ? '' : '<div class="modal-actions"><button class="btn-confirm" id="keybox-save">Prepara il cambio</button></div>'}
+    ${codici.tennis.libero || codici.padel.libero ? '<div class="modal-actions"><button class="btn-confirm" id="keybox-save">Cambia adesso</button></div>' : ''}
   `);
-  foglio.querySelectorAll('[data-annulla]').forEach(b => b.addEventListener('click', () => salva(b, codici, { [b.dataset.annulla]: '' }, 'Cambio annullato')));
   const tasto = foglio.querySelector('#keybox-save');
-  if (tasto) tasto.addEventListener('click', () => {
+  if (tasto) tasto.addEventListener('click', async () => {
     const nuovi = {};
     Object.keys(CAMPI).forEach(campo => {
       const valore = (foglio.querySelector('#keybox-' + campo) || {}).value;
       if (valore && valore.trim()) nuovi[campo] = valore.trim();
     });
-    if (Object.keys(nuovi).length) salva(tasto, codici, nuovi, 'Cambio preparato');
-    else foglio.querySelector('#keybox-error').textContent = 'Scrivi il codice nuovo. Se lasci vuoto resta quello di adesso.';
+    const quali = Object.keys(nuovi);
+    foglio.querySelector('#keybox-error').textContent = quali.length ? '' : 'Scrivi il codice nuovo. Se lasci vuoto resta quello di adesso.';
+    if (!quali.length) return;
+    const si = await conferma({
+      titolo: quali.length > 1 ? 'Cambiare i due codici?' : 'Cambiare il codice?',
+      testo: quali.map(campo => CAMPI[campo] + ': da ' + (codici[campo].adesso || '—') + ' a ' + nuovi[campo] + '.').join('\n') + '\nVale subito: poi cambia anche la cassetta.',
+      si: 'Cambia'
+    });
+    if (si) cambia(tasto, codici, nuovi);
   });
 }
 
-// cambi: { tennis: codice, padel: codice }, vuoto per annullare. Alla fine ridisegna quello che c'è davvero nel database
-async function salva(tasto, codici, cambi, fatto) {
+// Alla fine ridisegna quello che c'è davvero nel database
+async function cambia(tasto, codici, nuovi) {
   tasto.disabled = true;
   const errori = [];
-  for (const campo in cambi) {
-    const { ok, data, errore } = await gestioneKeybox(state.loggedUser.accessToken, { campo, codice: cambi[campo] });
+  for (const campo in nuovi) {
+    const { ok, data, errore } = await gestioneKeybox(state.loggedUser.accessToken, { campo, codice: nuovi[campo] });
     if (ok) codici = data; else errori.push(errore);
   }
   if (!tasto.isConnected) return;
   disegna(codici, errori.join(' '));
-  if (!errori.length) showToast(fatto);
+  if (!errori.length) showToast('Fatto. Ora cambia anche la cassetta');
 }
