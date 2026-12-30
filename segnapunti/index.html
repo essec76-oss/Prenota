@@ -178,10 +178,10 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .ico{display:grid;place-items:center;width:58px;height:30px;border-radius:15px;transition:background-color .2s}.ico .i{width:25px;height:25px}
 .barra button:active:not(:disabled) .ico{background:var(--premuto)}.barra button:disabled{opacity:.38;cursor:default}
 #turn[aria-pressed=true]{color:var(--campo-scuro);font-weight:700}#turn[aria-pressed=true] .ico{background:var(--campo-chiaro);color:var(--campo)}
-#extra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,3.3fr);gap:6px;width:calc(100% - 32px);max-width:720px;height:70px;margin:-2px auto 10px}
+#extra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,3.2fr);gap:6px;width:calc(100% - 32px);max-width:720px;height:70px;margin:-2px auto 10px}
 #extra button{padding:0 4px;border-radius:14px;background:var(--carta);color:var(--campo-scuro);font-size:14.5px;font-weight:650;line-height:1.15;transition:background-color .15s,color .15s}
 #extra button:active{background:var(--premuto)}
-#extra #out[aria-pressed=true]{background:var(--palla);color:var(--testo)}#extra #df.due{background:var(--testo);color:#fff}
+#extra #out.due{background:var(--testo);color:#fff}
 .enf{display:grid;grid-template:auto minmax(0,1fr)/repeat(2,minmax(0,1fr));gap:4px 5px;padding:6px 5px 5px;border-radius:14px;background:var(--carta)}
 .enf>span{grid-column:1/3;text-align:center;font-size:13px;font-weight:600;line-height:1.1;color:var(--testo-2)}
 #extra .enf button{padding:0 2px;border-radius:10px;background:var(--campo-testo);font-size:14px;overflow:hidden}#extra .enf button:active{background:var(--premuto)}
@@ -210,7 +210,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land .barra button{flex:none;flex-direction:row;gap:0;height:46px;padding-right:12px;font-size:14px;font-weight:600}
 .land .ico{width:40px}.land .ico .i{width:22px;height:22px}
 .land.striscia#match{grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto}.land.striscia #court{grid-column:1/3;margin-bottom:8px}
-.land #extra{grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,4.2fr);width:auto;max-width:none;height:auto;margin:0;padding:5px 8px;background:var(--carta);box-shadow:0 -1px 0 var(--filo)}.land #extra button{min-height:44px;background:var(--campo-testo);font-size:14px}.land #extra #out[aria-pressed=true]{background:var(--palla)}.land #extra #df.due{background:var(--testo)}
+.land #extra{grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr) minmax(0,4.2fr);width:auto;max-width:none;height:auto;margin:0;padding:5px 8px;background:var(--carta);box-shadow:0 -1px 0 var(--filo)}.land #extra button{min-height:44px;background:var(--campo-testo);font-size:14px}.land #extra #out.due{background:var(--testo)}
 .land .enf{grid-template:minmax(0,1fr)/70px repeat(2,minmax(0,1fr));align-items:center;padding:0 0 0 4px}.land .enf>span{grid-column:1;font-size:12.5px}
 .land.striscia #status2{display:none}.land.striscia .barra{padding:0 8px 0 0}.land.striscia .barra button{width:46px;padding:0;font-size:0}
 .land .half .tag,.land #h1 .tag{top:8px;bottom:auto;max-width:none;left:auto;right:10px}.land #h1 .tag{right:auto;left:10px}
@@ -249,7 +249,7 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
     <button class="half" id="h1"><svg aria-hidden="true"><use href="#pallina"/></svg><b></b><span></span><small class="tag" hidden></small></button>
     <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
   </div>
-  <div id="extra" hidden><button id="ace">Ace</button><button id="out">1° fallo</button><button id="df">Doppio fallo</button><div class="enf" role="group" aria-labelledby="enft"><span id="enft">Errore non forzato di</span><button id="e0"></button><button id="e1"></button></div></div>
+  <div id="extra" hidden><button id="ace">Ace</button><button id="out"></button><div class="enf" role="group" aria-labelledby="enft"><span id="enft">Errore non forzato di</span><button id="e0"></button><button id="e1"></button></div></div>
   <nav class="barra" aria-label="Azioni">
     <div id="status2"></div>
     <button id="undo"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-annulla"/></svg></span>Annulla</button>
@@ -454,7 +454,7 @@ function drawExtra(s, over, sw) {
     tag.hidden = !mine; tag.textContent = mine ? txt : ''; tag.classList.toggle('dx', ball.style.display !== 'none' && parseFloat(ball.style.left) < 50);
   }
   if (!on) return;
-  $('out').setAttribute('aria-pressed', st.fault); $('df').classList.toggle('due', st.fault);
+  $('out').textContent = st.fault ? 'Doppio fallo' : '1° fallo'; $('out').classList.toggle('due', st.fault);
   for (const b of [0, 1]) { // di traverso i nomi seguono i lati del campo, in verticale l'ordine del tabellone
     const k = land() ? b ^ sw : b, e = $('e' + b);
     e.dataset.k = k; e.setAttribute('aria-label', 'Errore non forzato di ' + team(k)); e.replaceChildren(...team(k).split(' / ').map(x => el('i', '', x)));
@@ -524,8 +524,12 @@ function addPoint(w, tag = '') {
 // tasti della striscia: niente doppi tocchi per sbaglio, e una pausa dopo lo scambio dei lati
 const quick = fn => e => { const t = Date.now(); if (t - last < 500) return; last = t; fn(score(st.log, st.cfg), e.currentTarget); };
 $('ace').addEventListener('click', quick(s => addPoint(s.serving, 'a')));
-$('out').addEventListener('click', quick(() => { st.fault = !st.fault; try { navigator.vibrate?.(15); } catch {} draw(); }));
-$('df').addEventListener('click', quick(s => { st.fault = true; addPoint(1 - s.serving, 'd'); })); // vale anche se il primo fallo non era stato segnato
+// un tasto solo: «1° fallo», che poi diventa «Doppio fallo». Chi serve una buona seconda usa gli altri tasti o il campo
+$('out').addEventListener('click', quick(s => {
+  if (st.fault) return addPoint(1 - s.serving, 'd'); // il punto va a chi risponde
+  st.fault = true; last = Date.now() + 500; // un secondo di pausa: un doppio tocco non diventa doppio fallo
+  try { navigator.vibrate?.(15); } catch {} draw();
+}));
 for (const b of [0, 1]) $('e' + b).addEventListener('click', quick((s, x) => addPoint(1 - x.dataset.k, 'u'))); // l'errore è suo, il punto va all'altro
 $('see').addEventListener('click', showStats);
 $('undo').addEventListener('click', () => {
