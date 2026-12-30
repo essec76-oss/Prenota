@@ -125,7 +125,9 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
       </div>
       <h2 class="gruppo-titolo">Come funziona</h2>
       <ul class="gruppo regole">
-        <li><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg>Tocca la metà campo di chi vince il punto.</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg>Tocca «Punto» nel campo di chi lo vince.</li>
+        <li class="con-stat"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Errore non forzato» si tocca nel campo di chi sbaglia: il punto va all'altro.</li>
+        <li class="con-stat"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>Ace e falli sono sotto al campo e valgono per chi serve.</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg>Si gioca al meglio dei 3 set.</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-partite"/></svg>Sul 6 pari tie-break a 7, nel terzo set a 10, con due punti di scarto.</li>
       </ul>
@@ -135,7 +137,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 </main>
 
 <style>
-#match{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);background:var(--fondo)}
+#match{height:100%;-webkit-user-select:none;user-select:none;touch-action:manipulation;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);background:var(--fondo)}
 #match .testata{padding-bottom:12px}
 .tabellone{width:calc(100% - 32px);margin:2px 16px 0;border-spacing:0;table-layout:fixed;border-radius:14px;background:rgba(0,0,0,.2);padding:3px 3px 3px 12px}
 .tabellone th{height:33px;padding:0 8px 0 0;text-align:left;font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -149,14 +151,23 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 #court{position:relative;display:grid;grid-template:minmax(0,1fr) auto minmax(0,1fr)/minmax(0,1fr);width:calc(100% - 32px);max-width:720px;margin:12px auto;border-radius:20px;background:var(--campo);color:#fff;overflow:hidden;--linea:2px;--rete:4px}
 #lines{position:absolute;grid-area:1/1/4/2;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);overflow:visible;opacity:.5}
 #h0{grid-area:1/1}#note{grid-area:2/1}#h1{grid-area:3/1}
-.half{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px;color:#fff;container-type:size}
-#h1{flex-direction:column-reverse}
-.half:active:not(:disabled){background:rgba(255,255,255,.1)}
-.half:focus-visible{outline-color:#fff;outline-offset:-6px;border-radius:20px}
-.half>b{margin:auto;font-weight:800;font-stretch:106%;font-size:clamp(64px,min(62cqh,44cqw),220px);line-height:.86;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.half>span{max-width:100%;padding:7px 18px 8px;border-radius:20px;background:#fff;color:var(--testo);font-size:clamp(18px,5.6cqw,26px);font-weight:700;letter-spacing:-.008em;line-height:1.15;overflow-wrap:anywhere;text-wrap:balance;box-shadow:0 1px 3px rgba(20,21,24,.16)}
+.half{position:relative;display:grid;grid-template:"num" minmax(0,1fr) "pt" auto "name" auto/minmax(0,1fr);gap:8px;align-items:center;justify-items:center;padding:12px;container-type:size;--n:min(46cqw,calc((100cqh - 100px)*1.16))}
+#h1{grid-template:"name" auto "pt" auto "num" minmax(0,1fr)/minmax(0,1fr)}
+.half>b{grid-area:num;font-weight:800;font-stretch:106%;font-size:clamp(52px,var(--n),220px);line-height:.86;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.half>b.ad{font-stretch:88%;font-size:clamp(48px,calc(var(--n)*.92),200px)}
+.half>span{grid-area:name;width:100%;padding:6px 14px 7px;border-radius:12px;background:var(--campo-scuro);font-size:clamp(17px,5.6cqw,26px);font-weight:700;letter-spacing:-.008em;line-height:1.15;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
 .half strong{font-weight:inherit}.half em{display:none;font-style:normal;font-variant-numeric:tabular-nums}
+.half>button{position:relative;width:100%;height:50px;border-radius:15px;font-weight:700;line-height:1.18;box-shadow:0 1px 3px rgba(20,21,24,.22);transition:background-color .15s,transform .1s}
+.half>button::after{content:'';position:absolute;inset:-6px}
+.half>button:active{transform:scale(.96)}.half>button:focus-visible{outline-color:#fff}
+.pt{grid-area:pt;background:#fff;color:var(--campo-scuro);font-size:clamp(17px,5.9cqw,26px)}.pt:active{background:var(--campo-chiaro)}
+.err{grid-area:err;display:none;background:var(--testo);color:#fff;font-size:clamp(13px,4.45cqw,20px)}.err:active{background:#000}
+.conta .half{grid-template:"err num pt" minmax(0,1fr) "name name name" auto/26.5% minmax(0,1fr) 26.5%;gap:8px 4px;--h:clamp(54px,calc(100cqh - 80px),min(32cqw,190px));--n:min(36cqw,calc(var(--h)*1.14))}
+.conta #h1{grid-template:"name name name" auto "err num pt" minmax(0,1fr)/26.5% minmax(0,1fr) 26.5%}
+.conta .err{display:block}.conta .half>button,.conta .half>b{height:var(--h);align-self:end}.conta #h1>button,.conta #h1>b{align-self:start}
+.conta .half>b{display:grid;place-items:center;font-stretch:94%}.conta .half>b.ad{font-stretch:88%;font-size:clamp(46px,calc(var(--n)*.86),200px)}
 .half>svg{position:absolute;width:28px;height:28px;margin:-14px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .28s cubic-bezier(.3,1.1,.5,1),top .28s cubic-bezier(.3,1.1,.5,1)}
+@container (max-height:122px){.conta .half>svg,.conta .half>.tag{display:none}}
 #note{position:relative;z-index:1;display:none;align-items:center;gap:8px;margin:0 8px;padding:5px 5px 5px 13px;border-radius:18px;background:var(--palla);color:var(--testo);font-size:16px;font-weight:700;line-height:1.2;animation:sboccia .28s cubic-bezier(.3,1.3,.5,1)}
 #note.on{display:flex}
 #note .i{width:21px;height:21px}
@@ -178,20 +189,22 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .ico{display:grid;place-items:center;width:58px;height:30px;border-radius:15px;transition:background-color .2s}.ico .i{width:25px;height:25px}
 .barra button:active:not(:disabled) .ico{background:var(--premuto)}.barra button:disabled{opacity:.38;cursor:default}
 #turn[aria-pressed=true]{color:var(--campo-scuro);font-weight:700}#turn[aria-pressed=true] .ico{background:var(--campo-chiaro);color:var(--campo)}
-#extra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,3.2fr);gap:6px;width:calc(100% - 32px);max-width:720px;height:70px;margin:-2px auto 10px}
-#extra button{padding:0 4px;border-radius:14px;background:var(--carta);color:var(--campo-scuro);font-size:14.5px;font-weight:650;line-height:1.15;transition:background-color .15s,color .15s}
+#extra{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.08fr);gap:8px;width:calc(100% - 32px);max-width:720px;height:54px;margin:-2px auto 10px}
+#extra button{padding:0 4px;border-radius:15px;background:var(--carta);color:var(--campo-scuro);font-size:15.5px;font-weight:700;line-height:1.15;transition:background-color .15s,color .15s}
 #extra button:active{background:var(--premuto)}
 #extra #out.due{background:var(--testo);color:#fff}
-.enf{display:grid;grid-template:auto minmax(0,1fr)/repeat(2,minmax(0,1fr));gap:4px 5px;padding:6px 5px 5px;border-radius:14px;background:var(--carta)}
-.enf>span{grid-column:1/3;text-align:center;font-size:13px;font-weight:600;line-height:1.1;color:var(--testo-2)}
-#extra .enf button{padding:0 2px;border-radius:10px;background:var(--campo-testo);font-size:14px;overflow:hidden}#extra .enf button:active{background:var(--premuto)}
-.enf i{display:block;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.enf i:not(:only-child){font-size:12.5px;letter-spacing:-.01em}
-.half .tag{position:absolute;top:18px;left:14px;max-width:82px;padding:4px 8px 5px;border-radius:10px;background:var(--campo-scuro);font-size:12.5px;font-weight:650;line-height:1.15;text-align:center;animation:sboccia .25s cubic-bezier(.3,1.3,.5,1)}
-.half .tag.dx{left:auto;right:14px}#h1 .tag{top:auto;bottom:18px}
+.serv{align-self:center;padding-left:4px;line-height:1.2}.serv small{display:block;font-size:13.5px;color:var(--testo-2)}
+.serv b{display:block;font-size:16.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.serv.doppio b{font-size:13.5px;letter-spacing:-.015em}
+.half .tag{position:absolute;top:9px;left:50%;translate:-50% 0;padding:3px 10px 4px;border-radius:9px;background:var(--campo-scuro);font-size:13px;font-weight:650;line-height:1.2;text-align:center;white-space:nowrap;animation:sboccia .25s cubic-bezier(.3,1.3,.5,1)}
+#h1 .tag{top:auto;bottom:9px}
 .conta #court{margin-bottom:10px}
 .fine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:320px}.fine .btn{grid-column:1/3}
 .conta .fine #again{grid-column:1}.conta .fine #fresh{grid-column:2}.conta .fine .btn{min-height:48px;padding:0 10px}
 @media (max-height:720px){.conta #end .coppa{display:none}}
+@media (max-height:660px) and (orientation:portrait){
+#match .testata{padding:calc(var(--sopra) + 2px) 0 10px}#match .testata-riga{height:38px}.tabellone th,.tabellone td{height:29px}
+#court{margin-block:9px}#extra{height:48px;margin-bottom:9px}.barra button{height:54px}.half{padding:9px 12px}#note{font-size:15px;padding-block:3px}}
+@media (max-height:590px) and (orientation:portrait){#match .testata{padding-top:calc(var(--sopra) + 8px)}#match .testata-riga{display:none}}
 /* di traverso: .land = disposizione larga, .turn = ruotata a mano col telefono in verticale */
 .turn#match{position:fixed;top:0;left:100%;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);padding:0 var(--sotto) 0 var(--sopra)}
 .land#match{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
@@ -199,21 +212,24 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land #court{grid-template:auto minmax(0,1fr)/repeat(2,minmax(0,1fr));width:calc(100% - 16px);max-width:none;margin:8px}
 .land #lines{grid-area:2/1/3/3;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
 .land #h0{grid-area:2/1}.land #h1{grid-area:2/2}.land #note{grid-area:1/1/2/3;margin:6px 6px 0;padding-block:2px;padding-right:2px}
-.land .half,.land #h1{flex-direction:column;padding:8px}
-.land .half>b{font-stretch:100%;font-size:clamp(60px,min(64cqh,62cqw),340px)}
-.land .half>span{display:flex;align-items:center;gap:12px;width:100%;padding:5px 6px 5px 14px;border-radius:14px;font-size:clamp(16px,5.6cqw,24px);line-height:1.1;text-align:left}
+.land .half,.land #h1{grid-template:"name" auto "num" minmax(0,1fr) "pt" auto/minmax(0,1fr);gap:6px 8px;padding:8px;--n:min(62cqw,calc((100cqh - 116px)*1.15))}
+.land.conta .half,.land.conta #h1{grid-template:"name name" auto "num num" minmax(0,1fr) "err pt" auto/minmax(0,1fr) minmax(0,1fr)}
+.land .half>b{font-stretch:100%;font-size:clamp(56px,var(--n),340px)}.land .half>b.ad{font-stretch:88%;font-size:clamp(52px,calc(var(--n)*.92),310px)}
+.land .half>span{display:flex;align-items:center;gap:12px;padding:5px 6px 5px 14px;border-radius:14px;font-size:clamp(16px,5.6cqw,24px);line-height:1.1;text-align:left}
 .land .half strong{flex:1}
 .land .half em{display:flex;font-size:26px;font-weight:750}
-.half em b{min-width:32px;padding:4px 0;text-align:center;line-height:1.1;font-weight:inherit}.half em .lost{color:var(--testo-2);font-weight:500}.half em .now{border-radius:10px;background:var(--campo-chiaro);color:var(--campo)}
+.half em b{min-width:32px;padding:4px 0;text-align:center;line-height:1.1;font-weight:inherit}.half em .lost{font-weight:500;opacity:.7}.half em .now{border-radius:10px;background:#fff;color:var(--campo)}
+.land .half>button,.land.conta .half>button{height:46px;align-self:auto}.land.conta .half>b,.land.conta #h1>b{height:auto;align-self:center;font-stretch:100%}.land.conta .half>b.ad{font-stretch:88%;font-size:clamp(52px,calc(var(--n)*.92),310px)}.land .pt{font-size:18px}.land .err{font-size:clamp(13px,4.7cqw,15.5px)}
 .land .barra{align-items:center;gap:4px;padding:0 10px}
 .land #status2{display:block;flex:1;padding:0 6px;font-size:16px;font-weight:700;font-stretch:106%;line-height:1.15}
 .land .barra button{flex:none;flex-direction:row;gap:0;height:46px;padding-right:12px;font-size:14px;font-weight:600}
 .land .ico{width:40px}.land .ico .i{width:22px;height:22px}
-.land.striscia#match{grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto}.land.striscia #court{grid-column:1/3;margin-bottom:8px}
-.land #extra{grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr) minmax(0,4.2fr);width:auto;max-width:none;height:auto;margin:0;padding:5px 8px;background:var(--carta);box-shadow:0 -1px 0 var(--filo)}.land #extra button{min-height:44px;background:var(--campo-testo);font-size:14px}.land #extra #out.due{background:var(--testo)}
-.land .enf{grid-template:minmax(0,1fr)/70px repeat(2,minmax(0,1fr));align-items:center;padding:0 0 0 4px}.land .enf>span{grid-column:1;font-size:12.5px}
-.land.striscia #status2{display:none}.land.striscia .barra{padding:0 8px 0 0}.land.striscia .barra button{width:46px;padding:0;font-size:0}
-.land .half .tag,.land #h1 .tag{top:8px;bottom:auto;max-width:none;left:auto;right:10px}.land #h1 .tag{right:auto;left:10px}
+.land.striscia#match{grid-template:minmax(0,1fr) auto/auto minmax(0,1fr)}.land.striscia #court{grid-column:1/3;margin-bottom:8px}
+.land #extra{grid-template-columns:auto 76px 112px;width:auto;max-width:none;height:auto;margin:0;padding:5px 0 5px 14px;background:var(--carta);box-shadow:0 -1px 0 var(--filo)}.land #extra button{min-height:44px;background:var(--campo-testo);font-size:15px}.land #extra #out.due{background:var(--testo)}
+.land .serv{max-width:150px;padding:0 6px 0 0}
+.land.striscia .barra{padding:0 8px 0 12px}.land.striscia #status2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:0;font-size:14px;font-weight:600;font-stretch:100%;color:var(--testo-2)}.land.striscia .barra button{width:46px;padding:0;font-size:0}
+.land .half .tag,.land #h1 .tag{top:auto;bottom:57px;padding:1px 10px 2px;font-size:12.5px;line-height:1.15}
+@container (max-height:205px){.land .half .tag,.land #h1 .tag{display:none}}
 .land #end{gap:6px;padding:10px}.land #end .coppa{display:none}.land #end .btn{min-height:46px}
 /* finestra dal basso, come in Prenota */
 dialog{width:100%;max-width:560px;margin:auto auto 0;padding:26px 0 calc(12px + var(--sotto));border:0;border-radius:28px 28px 0 0;background:var(--carta);color:inherit;overflow:visible}
@@ -244,12 +260,12 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
   </header>
   <div id="court">
     <svg id="lines" class="righe" preserveAspectRatio="none" aria-hidden="true"><g><use class="campo"/></g></svg>
-    <button class="half" id="h0"><svg aria-hidden="true"><use href="#pallina"/></svg><b></b><span></span><small class="tag" hidden></small></button>
+    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="err" id="e0">Errore non forzato</button><b></b><button class="pt" id="p0">Punto</button><span></span><small class="tag" hidden></small></div>
     <div id="note" aria-live="polite"><svg class="i" id="ni" aria-hidden="true"><use href="#i-lati"/></svg><span id="nt"></span><button id="stay" hidden></button></div>
-    <button class="half" id="h1"><svg aria-hidden="true"><use href="#pallina"/></svg><b></b><span></span><small class="tag" hidden></small></button>
+    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="err" id="e1">Errore non forzato</button><b></b><button class="pt" id="p1">Punto</button><span></span><small class="tag" hidden></small></div>
     <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
   </div>
-  <div id="extra" hidden><button id="ace">Ace</button><button id="out"></button><div class="enf" role="group" aria-labelledby="enft"><span id="enft">Errore non forzato di</span><button id="e0"></button><button id="e1"></button></div></div>
+  <div id="extra" hidden><div class="serv" id="serv"><small>Servizio di</small><b id="srv"></b></div><button id="ace">Ace</button><button id="out"></button></div>
   <nav class="barra" aria-label="Azioni">
     <div id="status2"></div>
     <button id="undo"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-annulla"/></svg></span>Annulla</button>
@@ -351,7 +367,7 @@ const press = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttr
 function drawSetup() {
   const c = st.cfg, d = isD();
   press('sport', c.sport); press('type', d ? 2 : 1); press('first', c.first); press('deuce', +c.golden);
-  $('ends').checked = c.ends !== false; $('stats').checked = !!c.stats;
+  $('ends').checked = c.ends !== false; $('stats').checked = !!c.stats; document.querySelectorAll('.con-stat').forEach(e => e.hidden = !c.stats);
   document.querySelectorAll('.only-new').forEach(e => e.hidden = st.edit);
   $('type').hidden = st.edit || c.sport === 'padel';
   $('stitle').textContent = st.edit ? 'Correggi i nomi' : 'Segnapunti';
@@ -408,15 +424,17 @@ function drawMatch() {
   for (const i of [0, 1]) { // i = metà campo, k = chi ci gioca adesso
     const k = i ^ sw, h = $('h' + i), ball = h.querySelector(':scope>svg'), num = h.querySelector(':scope>b'), tag = h.querySelector(':scope>span');
     const changed = num.textContent !== s.show[k];
-    num.textContent = s.show[k];
+    num.textContent = s.show[k]; num.classList.toggle('ad', s.show[k] === 'AD');
     const sets = el('em'); // i set qui si vedono solo di traverso
     sets.append(...cols.map(c => cell('b', c, k)));
     tag.replaceChildren(el('strong', '', team(k)), sets);
-    h.setAttribute('aria-label', 'Punto a ' + team(k) + ', ora ' + s.show[k]);
+    h.setAttribute('aria-label', team(k) + ', ' + s.show[k]);
+    $('p' + i).setAttribute('aria-label', 'Punto a ' + team(k)); $('e' + i).setAttribute('aria-label', 'Errore non forzato di ' + team(k) + ', punto a ' + team(1 - k));
+    $('p' + i).disabled = $('e' + i).disabled = over;
     ball.style.display = over || s.decider || s.serving !== k ? 'none' : ''; // sul punto secco il lato lo sceglie chi risponde
-    const [x, y] = at(i, s.right ? .84 : .16, .87);
-    ball.style.left = x + '%'; ball.style.top = (land() ? (y < 50 ? 13 : 70) : y) + '%'; // di traverso resta sopra la targhetta del nome
-    h.disabled = over;
+    const [x, y] = at(i, s.right ? .84 : .16, .91);
+    ball.style.left = x + '%'; const [a, z] = land() ? [72, 74] : [22, 22]; // dal fondo del campo; di traverso sta fra la targa del nome e i pulsanti
+    ball.style.top = y < 50 ? a + 'px' : `calc(100% - ${z}px)`;
     if (calm) continue;
     if (moved) {
       const d = (i ? -70 : 70) + '%', from = land() ? `translateX(${d})` : `translateY(${d})`;
@@ -441,7 +459,7 @@ function drawMatch() {
   }
 }
 
-// striscia sotto al campo: ogni tasto segna il punto e il suo motivo con un tocco solo
+// sotto al campo i tasti del servizio (ace e falli di chi serve); punto ed errore non forzato stanno nel campo di ogni giocatore
 function drawExtra(s, over, sw) {
   const on = !!st.cfg.stats, n = st.log.length, d = over ? null : st.det[n - 1], w = st.log[n - 1];
   $('extra').hidden = !on || over; $('see').hidden = $('srow').hidden = !on;
@@ -450,15 +468,12 @@ function drawExtra(s, over, sw) {
   // etichetta nella metà di chi ha fatto l'ultima cosa: ace, errore, doppio fallo o seconda palla in arrivo
   const [k, txt] = !on || over ? [] : st.fault ? [s.serving, 'Seconda palla'] : d?.[1] === 'a' ? [w, 'Ace'] : d?.[1] === 'd' ? [1 - w, 'Doppio fallo'] : d?.[1] === 'u' ? [1 - w, 'Errore non forzato'] : [];
   for (const i of [0, 1]) {
-    const tag = $('h' + i).querySelector('.tag'), ball = $('h' + i).querySelector(':scope>svg'), mine = txt && (k ^ sw) === i;
-    tag.hidden = !mine; tag.textContent = mine ? txt : ''; tag.classList.toggle('dx', ball.style.display !== 'none' && parseFloat(ball.style.left) < 50);
+    const tag = $('h' + i).querySelector('.tag'), mine = txt && (k ^ sw) === i;
+    tag.hidden = !mine; tag.textContent = mine ? txt : '';
   }
   if (!on) return;
   $('out').textContent = st.fault ? 'Doppio fallo' : '1° fallo'; $('out').classList.toggle('due', st.fault);
-  for (const b of [0, 1]) { // di traverso i nomi seguono i lati del campo, in verticale l'ordine del tabellone
-    const k = land() ? b ^ sw : b, e = $('e' + b);
-    e.dataset.k = k; e.setAttribute('aria-label', 'Errore non forzato di ' + team(k)); e.replaceChildren(...team(k).split(' / ').map(x => el('i', '', x)));
-  }
+  $('srv').textContent = team(s.serving); $('serv').classList.toggle('doppio', isD());
 }
 function showStats() {
   const s = score(st.log, st.cfg), c = stats(st.log, st.det, st.cfg), noServe = !(c.n2[0] + c.n2[1]);
@@ -513,24 +528,23 @@ for (const i of [0, 1]) for (const j of [0, 1]) {
 }
 $('go').addEventListener('click', () => { if (!st.edit) sides = null; go(st.edit ? { view: 'match', edit: false } : { log: [], det: [], fault: false, flips: [], view: 'match' }); });
 $('resume').addEventListener('click', () => go({ view: 'match' }));
-for (const i of [0, 1]) $('h' + i).addEventListener('click', () => {
-  const t = Date.now(); if (t - last < 350) return; last = t; // evita il doppio tocco
-  addPoint(i ^ swapped(score(st.log, st.cfg)));
-});
 function addPoint(w, tag = '') {
   st.log.push(w); st.det[st.log.length - 1] = st.cfg.stats ? (st.fault ? '2' : '1') + tag : null; st.fault = false;
   try { navigator.vibrate?.(25); } catch {} draw();
 }
-// tasti della striscia: niente doppi tocchi per sbaglio, e una pausa dopo lo scambio dei lati
-const quick = fn => e => { const t = Date.now(); if (t - last < 500) return; last = t; fn(score(st.log, st.cfg), e.currentTarget); };
+// pulsanti del punto: niente doppi tocchi per sbaglio, e una pausa dopo lo scambio dei lati
+const quick = (fn, wait = 500) => () => { const t = Date.now(); if (t - last < wait) return; last = t; fn(score(st.log, st.cfg)); };
+for (const i of [0, 1]) { // si segna solo dai pulsanti: toccare il resto del campo non fa niente
+  $('p' + i).addEventListener('click', quick(s => addPoint(i ^ swapped(s)), 350));
+  $('e' + i).addEventListener('click', quick(s => addPoint(1 ^ i ^ swapped(s), 'u'))); // l'errore è suo, il punto va all'altro
+}
 $('ace').addEventListener('click', quick(s => addPoint(s.serving, 'a')));
-// un tasto solo: «1° fallo», che poi diventa «Doppio fallo». Chi serve una buona seconda usa gli altri tasti o il campo
+// un tasto solo: «1° fallo», che poi diventa «Doppio fallo». Se la seconda è buona si usano gli altri pulsanti
 $('out').addEventListener('click', quick(s => {
   if (st.fault) return addPoint(1 - s.serving, 'd'); // il punto va a chi risponde
   st.fault = true; last = Date.now() + 500; // un secondo di pausa: un doppio tocco non diventa doppio fallo
   try { navigator.vibrate?.(15); } catch {} draw();
 }));
-for (const b of [0, 1]) $('e' + b).addEventListener('click', quick((s, x) => addPoint(1 - x.dataset.k, 'u'))); // l'errore è suo, il punto va all'altro
 $('see').addEventListener('click', showStats);
 $('undo').addEventListener('click', () => {
   if (st.fault) { st.fault = false; return draw(); }
