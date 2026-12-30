@@ -201,11 +201,11 @@ dialog[open]{animation:sali .34s cubic-bezier(.2,.9,.25,1)}
 dialog::before{content:'';position:absolute;top:9px;left:calc(50% - 20px);width:40px;height:5px;border-radius:3px;background:#D0D3D9}
 dialog::backdrop{background:rgba(20,21,24,.5)}
 dialog h2{padding:0 70px 10px 20px;font-size:22px;font-weight:750;font-stretch:109%;letter-spacing:-.012em;line-height:1.2}
-dialog .riga{padding-inline:20px}dialog .riga>.i{color:var(--campo)}dialog .riga:active{background:var(--premuto)}
+dialog .riga{padding-inline:20px}dialog .voce{padding:6px 20px 14px}dialog .voce small{display:block;margin-top:8px;font-size:14px;color:var(--testo-2)}dialog .riga>.i{color:var(--campo)}dialog .riga:active{background:var(--premuto)}
 dialog .riga.sicuro{background:var(--pericolo-chiaro);color:var(--pericolo)}dialog .sicuro>.i,dialog .sicuro small{color:inherit}
 .chiudi-x{position:absolute;top:16px;right:14px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--campo-testo);color:var(--testo-2)}.chiudi-x .i{width:20px;height:20px}
-dialog.land{margin:auto;max-width:460px;border-radius:28px}dialog.land::before{display:none}dialog.land[open]{animation:compare .2s ease-out}
-dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;translate:-50% -50%;rotate:90deg}
+dialog.land{margin:auto;max-width:460px;max-height:calc(100% - 12px);border-radius:28px;padding-block:18px 6px}dialog.land h2{padding-bottom:16px}dialog.land .chiudi-x{top:10px}dialog.land .voce{display:grid;grid-template-columns:minmax(0,1fr) 230px;column-gap:14px;padding-bottom:10px}dialog.land .voce b{margin:0}dialog.land .scelta{grid-area:1/2/3/3}dialog.land .voce small{margin:0;font-size:13px;line-height:1.25}dialog.land .riga{min-height:56px;padding-block:6px}dialog.land::before{display:none}dialog.land[open]{animation:compare .2s ease-out}
+dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-height:calc(100vw - 12px);translate:-50% -50%;rotate:90deg}
 </style>
 <section id="match" hidden aria-label="Partita">
   <header class="testata">
@@ -231,6 +231,7 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;translat
 <dialog id="dlg" aria-labelledby="dt">
   <h2 id="dt">Partita in corso</h2>
   <button class="chiudi-x" data-a="close" aria-label="Chiudi"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <div class="voce" id="deuce2box"><b>Sul 40 pari</b><div class="scelta" id="deuce2" role="group" aria-label="Sul 40 pari"><button data-v="0">Vantaggi</button><button data-v="1">Punto secco</button></div><small>Se lo cambi, vale dal prossimo punto</small></div>
   <button class="riga" data-a="edit"><svg class="i" aria-hidden="true"><use href="#i-modifica"/></svg><span><b>Correggi i nomi</b><small>Il punteggio resta com'è</small></span></button>
   <button class="riga" data-a="again"><svg class="i" aria-hidden="true"><use href="#i-rinnova"/></svg><span><b>Ricomincia da zero</b><small>Stessi giocatori, punteggio azzerato</small></span></button>
   <button class="riga" data-a="new"><svg class="i" aria-hidden="true"><use href="#i-nuovo"/></svg><span><b>Nuova partita</b><small>Altri giocatori o altre regole</small></span></button>
@@ -241,14 +242,16 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;translat
 // Il punteggio si ricalcola sempre dall'elenco dei punti: annullare = togliere l'ultimo.
 function score(log, cfg) {
   const s = { sets: [], won: [0, 0], games: [0, 0], pts: [0, 0], server: cfg.first, tb: 0, winner: null, change: false, setWon: null, swap: false };
-  for (const w of log) {
+  // goldenAt: a quanti punti giocati è stata cambiata la regola sul 40 pari. Vale da lì in poi, i game già fatti non si toccano
+  const golden = n => !!cfg.golden !== !!((cfg.goldenAt || []).filter(k => k <= n).length % 2);
+  for (const [n, w] of log.entries()) {
     if (s.winner !== null) break;
     const l = 1 - w;
     if (s.change) s.swap = !s.swap; // cambio campo già avvenuto prima di questo punto
     s.change = false; s.setWon = null;
     s.pts[w]++;
     const p = s.pts[w], q = s.pts[l], lead = p - q;
-    const game = s.tb ? p >= s.tb && lead >= 2 : p >= 4 && (lead >= 2 || (cfg.golden && q === 3));
+    const game = s.tb ? p >= s.tb && lead >= 2 : p >= 4 && (lead >= 2 || (lead === 1 && golden(n)));
     if (!game) { if (s.tb && (p + q) % 6 === 0) s.change = cfg.ends !== false; continue; }
     const tbPts = s.tb ? [...s.pts] : null;
     s.games[w]++; s.pts = [0, 0]; s.server = 1 - s.server;
@@ -265,8 +268,9 @@ function score(log, cfg) {
   // nel tie-break: un punto al primo che serve, poi due a testa
   s.serving = s.tb && ((n + 1) >> 1) % 2 ? 1 - s.server : s.server;
   s.right = n % 2 === 0; // si serve da destra quando i punti giocati sono pari
-  s.decider = !s.tb && cfg.golden && s.pts[0] === 3 && s.pts[1] === 3;
   s.deuce = !s.tb && s.pts[0] >= 3 && s.pts[0] === s.pts[1];
+  s.golden = golden(log.length);
+  s.decider = s.deuce && s.golden;
   s.adv = !s.tb && Math.max(...s.pts) >= 4 ? (s.pts[0] === s.pts[1] ? null : +(s.pts[1] > s.pts[0])) : null;
   s.show = s.pts.map((p, i) => s.tb ? '' + p : s.adv === i ? 'AD' : ['0', '15', '30', '40'][Math.min(p, 3)]);
   return s;
@@ -275,7 +279,7 @@ function score(log, cfg) {
 <script>
 {
 const $ = id => document.getElementById(id), KEY = 'segnapunti-v1';
-const blank = () => ({ view: 'setup', edit: false, turn: false, log: [], cfg: { sport: 'tennis', doubles: false, names: [['', ''], ['', '']], golden: false, first: 0, ends: true }, flips: [] });
+const blank = () => ({ view: 'setup', edit: false, turn: false, log: [], cfg: { sport: 'tennis', doubles: false, names: [['', ''], ['', '']], golden: false, goldenAt: [], first: 0, ends: true }, flips: [] });
 let st = blank(), lock = null, last = 0, sides = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 const isD = () => st.cfg.sport === 'padel' || st.cfg.doubles;
@@ -367,6 +371,7 @@ function drawMatch() {
   $('nt').textContent = msg.replace(', C', ', c').replace(', S', ', s'); $('note').classList.toggle('on', !!msg);
   $('ni').style.display = s.change ? '' : 'none';
   $('stay').hidden = !msg || !s.change; $('stay').textContent = stay ? 'Cambiamo' : 'Non cambiamo';
+  press('deuce2', +s.golden); $('deuce2box').hidden = over;
   $('undo').disabled = !st.log.length; $('flip').disabled = over;
   $('end').hidden = !over;
   if (over) {
@@ -392,14 +397,22 @@ function draw() {
   awake(m); save();
 }
 const go = o => { Object.assign(st, o); draw(); scrollTo(0, 0); };
-const again = () => { sides = null; go({ log: [], flips: [], view: 'match', edit: false }); };
-const fresh = () => { sides = null; st.cfg.names = [['', ''], ['', '']]; go({ log: [], flips: [], view: 'setup', edit: false }); };
+// la regola sul 40 pari si può cambiare a partita iniziata; una partita nuova riparte dall'ultima scelta
+const setGolden = v => {
+  if (score(st.log, st.cfg).golden === v) return;
+  const a = st.cfg.goldenAt ||= [], n = st.log.length;
+  if (a.at(-1) === n) a.pop(); else a.push(n);
+};
+const keepRule = () => { st.cfg.golden = score(st.log, st.cfg).golden; st.cfg.goldenAt = []; };
+const again = () => { keepRule(); sides = null; go({ log: [], flips: [], view: 'match', edit: false }); };
+const fresh = () => { keepRule(); sides = null; st.cfg.names = [['', ''], ['', '']]; go({ log: [], flips: [], view: 'setup', edit: false }); };
 
 const pick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { fn(b.dataset.v); draw(); } });
 pick('sport', v => { st.cfg.sport = v; });
 pick('type', v => { st.cfg.doubles = v === '2'; });
 pick('first', v => { st.cfg.first = +v; });
-pick('deuce', v => { st.cfg.golden = v === '1'; });
+pick('deuce', v => { st.cfg.golden = v === '1'; st.cfg.goldenAt = []; });
+pick('deuce2', v => setGolden(v === '1'));
 $('ends').addEventListener('change', e => { st.cfg.ends = e.target.checked; draw(); });
 for (const i of [0, 1]) for (const j of [0, 1]) {
   $('n' + i + j).addEventListener('input', e => { st.cfg.names[i][j] = e.target.value; draw(); });
@@ -411,7 +424,7 @@ for (const i of [0, 1]) $('h' + i).addEventListener('click', () => {
   const t = Date.now(); if (t - last < 350) return; last = t; // evita il doppio tocco
   st.log.push(i ^ swapped(score(st.log, st.cfg))); try { navigator.vibrate?.(25); } catch {} draw();
 });
-$('undo').addEventListener('click', () => { st.log.pop(); st.flips = st.flips.filter(n => n <= st.log.length); draw(); });
+$('undo').addEventListener('click', () => { st.log.pop(); st.flips = st.flips.filter(n => n <= st.log.length); st.cfg.goldenAt = (st.cfg.goldenAt || []).map(n => Math.min(n, st.log.length)); draw(); });
 $('stay').addEventListener('click', flip); $('flip').addEventListener('click', flip);
 $('turn').addEventListener('click', () => { st.turn = !st.turn; draw(); });
 const calmRows = () => $('dlg').querySelectorAll('.sicuro').forEach(b => { b.classList.remove('sicuro'); b.querySelector('small').textContent = b.dataset.t; });
