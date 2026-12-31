@@ -153,6 +153,7 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(var(--barra) + var(--s
 .riga+.riga{box-shadow:inset 0 1px 0 var(--filo);}
 .riga>.i:first-child,.regole .i{color:var(--campo);}
 .riga:active{background:var(--premuto);}
+a.riga{color:inherit;text-decoration:none;}
 div.riga{cursor:auto;}
 div.riga:active{background:none;}
 .riga-testo{flex:1;min-width:0;}
