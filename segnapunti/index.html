@@ -18,7 +18,7 @@
    Colori, misure e componenti sono quelli di Prenota (css/style.css)
    ============================================================ */
 @font-face{font-family:'Archivo';src:url('/font/archivo.woff2') format('woff2');font-weight:400 800;font-stretch:88% 125%;font-display:swap}
-:root{color-scheme:light;--palla:#DCF03C;--fondo:#F1F2F4;--carta:#FFF;--filo:#E2E4E8;--premuto:#E7E9ED;--campo-testo:#EEF0F2;--testo:#1D1E21;--testo-2:#5F636B;--ok:#1B7A4B;--pericolo:#B3261E;--pericolo-chiaro:#FBE9E7;--sotto:env(safe-area-inset-bottom,0px);--sopra:env(safe-area-inset-top,0px)}
+:root{color-scheme:light;--palla:#DCF03C;--servizio:#EFF8A7;--fondo:#F1F2F4;--carta:#FFF;--filo:#E2E4E8;--premuto:#E7E9ED;--campo-testo:#EEF0F2;--testo:#1D1E21;--testo-2:#5F636B;--ok:#1B7A4B;--pericolo:#B3261E;--pericolo-chiaro:#FBE9E7;--sotto:env(safe-area-inset-bottom,0px);--sopra:env(safe-area-inset-top,0px)}
 body{--campo:#B8481F;--campo-chiaro:#FBEEE7;--campo-scuro:#8A3412;--spento:#D7BAAE;--errore:#F7BE9E;--errore-testo:#6E260B}
 body.padel{--campo:#1C5D9F;--campo-chiaro:#E2ECF8;--campo-scuro:#123F70;--spento:#AEBECE;--errore:#A8CDF5;--errore-testo:#0E3562}
 *,*::before,*::after{box-sizing:border-box;min-width:0}
@@ -132,7 +132,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
       <ul class="gruppo regole">
         <li id="dicopunto"><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg>Tocca «Punto» nel campo di chi lo vince.</li>
         <li data-stat=""><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg>In ogni campo ci sono i pulsanti di chi ci gioca: tocca quello che ha fatto.</li>
-        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>«Ace» e «1° fallo» valgono per chi serve. Dopo il primo fallo il pulsante diventa «2° fallo».</li>
+        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>«Ace» e «Fallo», in giallo, sono le voci del servizio: valgono per chi batte. Dopo il primo fallo il pulsante diventa «Doppio fallo».</li>
         <li data-stat="padel"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>«Smash» se il punto si chiude con uno smash.</li>
         <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Errore non forzato» se ha sbagliato una palla facile: il punto va all'altro.</li>
         <li data-stat="padel"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Errore non forzato» se ha sbagliato una palla facile, o fatto doppio fallo: il punto va agli altri.</li>
@@ -188,7 +188,8 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .conta .q+.q::before{content:'';position:absolute;z-index:1;left:-1px;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--campo);opacity:.4}.padel .conta .sm::before{display:none}
 .conta .half>button:active{transform:none;background:var(--campo-chiaro)}
 .conta .q:disabled{color:var(--spento);cursor:default}.conta .half>.q:disabled:active{background:#fff}
-.conta .half>.due,.conta .half>.due:active{background:var(--errore);color:var(--errore-testo)}
+.conta .half.serve>.ac,.conta .half.serve>.fa{background:var(--servizio)}.conta .half.serve>.ac:active,.conta .half.serve>.fa:active{background:var(--palla)} /* giallo come la pallina: sono le voci del servizio */
+.conta .half.serve>.due,.conta .half.serve>.due:active{background:var(--errore);color:var(--errore-testo)}
 .conta:not(.land) .half.destra .tag{justify-self:start}
 .half>svg{position:absolute;width:28px;height:28px;margin:-14px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .28s cubic-bezier(.3,1.1,.5,1),top .28s cubic-bezier(.3,1.1,.5,1)}
 @container (max-height:140px){.conta .half>.tag{display:none}}
@@ -277,9 +278,9 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
   </header>
   <div id="court">
     <svg id="lines" class="righe" preserveAspectRatio="none" aria-hidden="true"><g><use class="campo"/></g></svg>
-    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a0">Ace</button><button class="q fa" id="f0">1° fallo</button><button class="q sm" id="s0">Smash</button><button class="q nf" id="u0">Errore<br>non forzato</button><button class="q vi" id="v0">Vincente</button><button class="pt" id="p0">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
+    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a0">Ace</button><button class="q fa" id="f0">Fallo</button><button class="q sm" id="s0">Smash</button><button class="q nf" id="u0">Errore<br>non forzato</button><button class="q vi" id="v0">Vincente</button><button class="pt" id="p0">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="note" aria-live="polite"><svg class="i" id="ni" aria-hidden="true"><use href="#i-lati"/></svg><span id="nt"></span><button id="stay" hidden></button></div>
-    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a1">Ace</button><button class="q fa" id="f1">1° fallo</button><button class="q sm" id="s1">Smash</button><button class="q nf" id="u1">Errore<br>non forzato</button><button class="q vi" id="v1">Vincente</button><button class="pt" id="p1">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
+    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a1">Ace</button><button class="q fa" id="f1">Fallo</button><button class="q sm" id="s1">Smash</button><button class="q nf" id="u1">Errore<br>non forzato</button><button class="q vi" id="v1">Vincente</button><button class="pt" id="p1">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
   </div>
   <nav class="barra" aria-label="Azioni">
@@ -458,8 +459,8 @@ function drawMatch() {
     $('p' + i).setAttribute('aria-label', 'Punto a ' + team(k)); $('p' + i).disabled = over;
     // ogni voce dice cosa ha fatto chi gioca qui: il servizio è acceso solo per chi batte
     const batte = !over && s.serving === k, due = batte && st.fault, altri = ', punto a ' + team(1 - k);
-    $('f' + i).textContent = due ? '2° fallo' : '1° fallo'; $('f' + i).classList.toggle('due', due);
-    for (const [b, a, si] of [['a', 'Ace di ' + team(k), batte], ['f', due ? 'Secondo fallo di ' + team(k) + altri : 'Primo fallo di ' + team(k), batte], ['s', 'Smash vincente di ' + team(k), !over], ['u', 'Errore non forzato di ' + team(k) + altri, !over], ['v', 'Vincente di ' + team(k), !over]]) { $(b + i).setAttribute('aria-label', a); $(b + i).disabled = !si; }
+    $('f' + i).innerHTML = due ? 'Doppio<br>fallo' : 'Fallo'; $('f' + i).classList.toggle('due', due);
+    for (const [b, a, si] of [['a', 'Ace di ' + team(k), batte], ['f', (due ? 'Doppio fallo di ' : 'Fallo di ') + team(k) + (due ? altri : ''), batte], ['s', 'Smash vincente di ' + team(k), !over], ['u', 'Errore non forzato di ' + team(k) + altri, !over], ['v', 'Vincente di ' + team(k), !over]]) { $(b + i).setAttribute('aria-label', a); $(b + i).disabled = !si; }
     ball.style.display = over || s.decider || s.serving !== k ? 'none' : ''; // sul punto secco il lato lo sceglie chi risponde
     const [x, y] = at(i, s.right ? .87 : .13, .91);
     ball.style.left = x + '%'; const [a, z] = land() ? [72, 74] : st.cfg.stats ? [78, 78] : [34, 34]; // dal fondo del campo, di fianco al pulsante (subito dopo, se le voci sono di più); di traverso sta fra la targa del nome e i pulsanti
