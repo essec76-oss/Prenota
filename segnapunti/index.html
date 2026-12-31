@@ -467,8 +467,9 @@ function drawExtra(s, over, sw) {
   $('extra').hidden = !on || over; $('see').hidden = $('srow').hidden = !on;
   $('match').classList.toggle('conta', on); $('match').classList.toggle('striscia', on && !over);
   $('again').textContent = on ? 'Rigioca' : 'Rigioca con gli stessi nomi';
-  // etichetta nella metà di chi ha fatto l'ultima cosa: ace, errore, doppio fallo o seconda palla in arrivo
-  const [k, txt] = !on || over ? [] : st.fault ? [s.serving, 'Seconda palla'] : d?.[1] === 'a' ? [w, 'Ace'] : d?.[1] === 'd' ? [1 - w, 'Doppio fallo'] : d?.[1] === 'u' ? [1 - w, 'Errore non forzato'] : [];
+  // etichetta nella metà di chi ha fatto l'ultima cosa: ace, errore, doppio fallo o seconda palla in arrivo.
+  // sullo 0-0 niente: l'ultimo punto è del game precedente e confonderebbe
+  const [k, txt] = !on || over ? [] : st.fault ? [s.serving, 'Seconda palla'] : !(s.pts[0] + s.pts[1]) ? [] : d?.[1] === 'a' ? [w, 'Ace'] : d?.[1] === 'd' ? [1 - w, 'Doppio fallo'] : d?.[1] === 'u' ? [1 - w, 'Errore non forzato'] : [];
   for (const i of [0, 1]) {
     const tag = $('h' + i).querySelector('.tag'), mine = txt && (k ^ sw) === i;
     tag.hidden = !mine; tag.textContent = mine ? txt : '';
