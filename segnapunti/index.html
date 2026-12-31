@@ -594,7 +594,7 @@ function addPoint(w, tag = '') {
   const prima = tag === 'a' && score(st.log, st.cfg);
   st.log.push(w); st.det[st.log.length - 1] = st.cfg.stats ? (st.fault ? '2' : '1') + tag : null; st.fault = false;
   esito = tag ? st.log.length : 0; clearTimeout(finito);
-  const attesa = prima ? vola(prima.right) : 0;
+  let attesa = 0; try { if (prima) attesa = vola(prima.right); } catch {} // se il volo non riesce, il punto compare subito
   if (tag) finito = setTimeout(() => { esito = 0; document.querySelectorAll('.half>.tag.breve').forEach(e => { e.hidden = true; }); }, 2650 + attesa);
   try { navigator.vibrate?.(25); } catch {} attesa ? save() : draw();
 }
