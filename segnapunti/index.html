@@ -125,7 +125,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
       <div class="gruppo">
         <div class="voce"><b>Chi serve per primo</b><div class="scelta" id="first" role="group" aria-label="Chi serve per primo"><button data-v="0"></button><button data-v="1"></button></div></div>
         <div class="voce"><b>Sul 40 pari</b><div class="scelta" id="deuce" role="group" aria-label="Sul 40 pari"><button data-v="0">Vantaggi</button><button data-v="1">Punto secco</button><button data-v="2">Star Point</button></div></div>
-        <label class="riga"><span><b>Cambi campo</b><small>I lati si scambiano da soli quando lo dicono le regole</small></span><input type="checkbox" class="interruttore" id="ends" role="switch"></label>
+        <label class="riga"><span><b>Cambi campo</b><small>I lati si scambiano da soli. Se i giocatori non cambiano, tocca «Lati»</small></span><input type="checkbox" class="interruttore" id="ends" role="switch"></label>
         <label class="riga"><span><b>Statistiche</b><small id="statcosa"></small></span><input type="checkbox" class="interruttore" id="stats" role="switch"></label>
       </div>
       <h2 class="gruppo-titolo">Come funziona</h2>
@@ -206,11 +206,10 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .vola .half.serve>svg{opacity:0}
 @container (max-height:140px){.conta .half>.tag{display:none}}
 @container (max-height:120px){.conta .half>svg{display:none}}
-#note{position:relative;z-index:1;display:none;align-items:center;gap:8px;margin:0 8px;padding:5px 5px 5px 13px;border-radius:18px;background:var(--palla);color:var(--testo);font-size:16px;font-weight:700;line-height:1.2;animation:sboccia .28s cubic-bezier(.3,1.3,.5,1)}
+#note{position:relative;z-index:1;display:none;align-items:center;gap:8px;justify-self:center;max-width:calc(100% - 16px);padding:7px 15px;border-radius:17px;background:var(--palla);color:var(--testo);font-size:16px;font-weight:700;line-height:1.2;animation:sboccia .28s cubic-bezier(.3,1.3,.5,1)}
 #note.on{display:flex}
 #note .i{width:21px;height:21px}
-#nt{flex:1;padding:8px 0}
-#stay{flex:none;min-height:44px;padding:0 15px;border-radius:14px;background:var(--testo);color:#fff;font-size:14.5px;font-weight:650}
+#nt{text-wrap:balance}
 @keyframes sboccia{from{opacity:0;transform:scale(.92)}}@keyframes svanisce{to{opacity:0}}
 #end{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--campo);text-align:center;animation:compare .25s ease-out}
 @keyframes compare{from{opacity:0}}
@@ -233,7 +232,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 @media (max-height:720px){.conta #end .coppa{display:none}}
 @media (max-height:660px) and (orientation:portrait){
 #match .testata{padding:calc(var(--sopra) + 2px) 0 10px}#match .testata-riga{height:38px}.tabellone th,.tabellone td{height:29px}
-#court{margin-block:9px}.barra button{height:54px}.half{padding:9px 12px}#note{font-size:15px;padding-block:3px}}
+#court{margin-block:9px}.barra button{height:54px}.half{padding:9px 12px}#note{font-size:15px;padding-block:5px}}
 @media (max-height:590px) and (orientation:portrait){#match .testata{padding-top:calc(var(--sopra) + 8px)}#match .testata-riga{display:none}}
 /* di traverso: .land = disposizione larga, .turn = ruotata a mano col telefono in verticale */
 .turn#match{position:fixed;top:0;left:100%;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);padding:0 var(--sotto) 0 var(--sopra)}
@@ -241,7 +240,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land .testata{display:none}
 .land #court{grid-template:auto minmax(0,1fr)/repeat(2,minmax(0,1fr));width:calc(100% - 16px);max-width:none;margin:8px}
 .land #lines{grid-area:2/1/3/3;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
-.land #h0{grid-area:2/1}.land #h1{grid-area:2/2}.land #note{grid-area:1/1/2/3;margin:6px 6px 0;padding-block:2px;padding-right:2px}
+.land #h0{grid-area:2/1}.land #h1{grid-area:2/2}.land #note{grid-area:1/1/2/3;margin-top:6px;padding-block:4px}
 .land .half,.land #h1{grid-template:"name" auto "num" minmax(0,1fr) "pt" auto/minmax(0,1fr);gap:6px 12px;padding:8px;--n:min(62cqw,calc((100cqh - 110px)*1.15))}
 .land.conta .half,.land.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf vi" auto/var(--voci);gap:6px 0}
 .padel .land.conta .half,.padel .land.conta #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "sm nf vi" auto/minmax(0,.94fr) minmax(0,1.1fr) minmax(0,.96fr)}
@@ -291,7 +290,7 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
   <div id="court">
     <svg id="lines" class="righe" preserveAspectRatio="none" aria-hidden="true"><g><use class="campo"/></g></svg>
     <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a0">Ace</button><button class="q fa" id="f0">Fallo</button><button class="q sm" id="s0">Smash</button><button class="q nf" id="u0">Errore<br>non forzato</button><button class="q vi" id="v0">Vincente</button><button class="pt" id="p0">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
-    <div id="note" aria-live="polite"><svg class="i" id="ni" aria-hidden="true"><use href="#i-lati"/></svg><span id="nt"></span><button id="stay" hidden></button></div>
+    <div id="note" aria-live="polite"><svg class="i" id="ni" aria-hidden="true"><use href="#i-lati"/></svg><span id="nt"></span></div>
     <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a1">Ace</button><button class="q fa" id="f1">Fallo</button><button class="q sm" id="s1">Smash</button><button class="q nf" id="u1">Errore<br>non forzato</button><button class="q vi" id="v1">Vincente</button><button class="pt" id="p1">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
   </div>
@@ -487,11 +486,9 @@ function drawMatch() {
     } else if (changed) num.animate([{ transform: 'scale(.86)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.3,1.5,.5,1)' });
   }
   if (moved) last = Date.now() + 500; // un attimo di pausa: i lati si sono appena scambiati
-  const stay = st.flips.at(-1) === st.log.length; // il cambio previsto adesso non è stato fatto
-  const msg = over ? '' : [s.setWon !== null ? 'Set a ' + team(s.setWon) : '', s.change ? (stay ? 'Si resta così' : 'Cambio campo') : ''].filter(Boolean).join(', ');
-  $('nt').textContent = msg.replace(', C', ', c').replace(', S', ', s'); $('note').classList.toggle('on', !!msg);
-  $('ni').style.display = s.change ? '' : 'none';
-  $('stay').hidden = !msg || !s.change; $('stay').textContent = stay ? 'Cambiamo' : 'Non cambiamo';
+  const cambio = s.change && st.flips.at(-1) !== st.log.length; // con «Lati» il cambio appena fatto è stato annullato: i giocatori sono rimasti dov'erano
+  const msg = over ? '' : [s.setWon !== null ? 'Set a ' + team(s.setWon) : '', cambio ? 'Cambio campo' : ''].filter(Boolean).join(', ').replace(', C', ', c');
+  $('nt').textContent = msg; $('note').classList.toggle('on', !!msg); $('ni').style.display = cambio ? '' : 'none';
   press('deuce2', s.rule); $('deuce2box').hidden = over;
   drawTag(s, over, sw);
   $('undo').disabled = !st.log.length && !st.fault; $('flip').disabled = over;
@@ -635,7 +632,7 @@ $('undo').addEventListener('click', () => {
   if (st.fault) { st.fault = false; return draw(); }
   const d = st.det[st.log.length - 1]; st.fault = !!d && d[0] === '2' && !padel(); // si torna alla seconda, se il punto era partito da lì
   st.log.pop(); st.det.length = Math.min(st.det.length, st.log.length); st.flips = st.flips.filter(n => n <= st.log.length); st.cfg.deuceAt = (st.cfg.deuceAt || []).map(c => [Math.min(c[0], st.log.length), c[1]]); draw(); });
-$('stay').addEventListener('click', flip); $('flip').addEventListener('click', flip);
+$('flip').addEventListener('click', flip);
 $('turn').addEventListener('click', () => { st.turn = !st.turn; draw(); });
 const calmRows = () => $('dlg').querySelectorAll('.sicuro').forEach(b => { b.classList.remove('sicuro'); b.querySelector('small').textContent = b.dataset.t; });
 $('menu').addEventListener('click', () => { calmRows(); $('dt').textContent = $('end').hidden ? 'Partita in corso' : 'Partita finita'; $('dlg').showModal(); });
