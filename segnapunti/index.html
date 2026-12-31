@@ -161,7 +161,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .half>button::after{content:'';position:absolute;inset:-9px -10px}
 .half>button:active{transform:scale(.96)}.half>button:focus-visible{outline-color:#fff}
 .pt{grid-area:pt;background:#fff;color:var(--campo-scuro);font-size:clamp(16px,5.4cqw,22px)}.pt:active{background:var(--campo-chiaro)}
-.err{grid-area:err;display:none;background:var(--campo-scuro);color:#fff;font-size:clamp(12px,4.1cqw,16.5px)}.err:active{background:var(--campo)}.half>.err{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 1px 3px rgba(20,21,24,.22)}
+.err{grid-area:err;display:none;background:var(--campo);color:#fff;font-size:clamp(12px,4.1cqw,16.5px)}.err:active{background:var(--campo-scuro)}.half>.err{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 1px 3px rgba(20,21,24,.22)}
 .conta .half{grid-template:"pt pt err err" auto "num num num num" minmax(0,1fr) "name name name name" auto/24.5% minmax(0,1fr) minmax(0,1fr) 24.5%;gap:8px 10px;--n:min(41cqw,calc((100cqh - 96px)*1.3))}
 .conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "pt pt err err" auto/24.5% minmax(0,1fr) minmax(0,1fr) 24.5%}
 .conta .half>b{font-stretch:98%}.conta .half>b.ad{font-stretch:86%}.conta .err{display:block}.conta .half>button{width:clamp(78px,27cqw,160px);font-size:clamp(12.5px,4.3cqw,16px)}.conta .pt{justify-self:end}.conta .err{justify-self:start}.conta .pt::after{right:0}.conta .err::after{left:0}
@@ -193,7 +193,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 #extra{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.08fr);gap:8px;width:calc(100% - 32px);max-width:720px;height:54px;margin:-2px auto 10px}
 #extra button{padding:0 4px;border-radius:15px;background:var(--carta);color:var(--campo-scuro);font-size:15.5px;font-weight:700;line-height:1.15;transition:background-color .15s,color .15s}
 #extra button:active{background:var(--premuto)}
-#extra #out.due{background:var(--campo-scuro);color:#fff}
+#extra #out.due{background:var(--campo);color:#fff}#extra #out.due:active{background:var(--campo-scuro)}
 .serv{align-self:center;padding-left:4px;line-height:1.2}.serv small{display:block;font-size:13.5px;color:var(--testo-2)}
 .serv b{display:block;font-size:16.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.serv.doppio b{font-size:13.5px;letter-spacing:-.015em}
 .half .tag{grid-area:num;justify-self:end;max-width:74px;padding:4px 6px 5px;border-radius:10px;background:var(--campo-scuro);font-size:12px;font-weight:650;line-height:1.2;text-align:center;text-wrap:balance;animation:sboccia .25s cubic-bezier(.3,1.3,.5,1)}
@@ -225,7 +225,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land .barra button{flex:none;flex-direction:row;gap:0;height:46px;padding-right:12px;font-size:14px;font-weight:600}
 .land .ico{width:40px}.land .ico .i{width:22px;height:22px}
 .land.striscia#match{grid-template:minmax(0,1fr) auto/auto minmax(0,1fr)}.land.striscia #court{grid-column:1/3;margin-bottom:8px}
-.land #extra{grid-template-columns:auto 76px 112px;width:auto;max-width:none;height:auto;margin:0;padding:5px 0 5px 14px;background:var(--carta);box-shadow:0 -1px 0 var(--filo)}.land #extra button{min-height:44px;background:var(--campo-testo);font-size:15px}.land #extra #out.due{background:var(--campo-scuro)}
+.land #extra{grid-template-columns:auto 76px 112px;width:auto;max-width:none;height:auto;margin:0;padding:5px 0 5px 14px;background:var(--carta);box-shadow:0 -1px 0 var(--filo)}.land #extra button{min-height:44px;background:var(--campo-testo);font-size:15px}.land #extra #out.due{background:var(--campo)}.land #extra #out.due:active{background:var(--campo-scuro)}
 .land .serv{max-width:150px;padding:0 6px 0 0}
 .land.striscia .barra{padding:0 8px 0 12px}.land.striscia #status2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:0;font-size:14px;font-weight:600;font-stretch:100%;color:var(--testo-2)}.land.striscia .barra button{width:46px;padding:0;font-size:0}
 .land .half .tag{position:absolute;grid-area:auto;left:50%;bottom:51px;translate:-50% 0;max-width:none;padding:1px 10px 2px;border-radius:9px;font-size:12.5px;line-height:1.15;white-space:nowrap}
