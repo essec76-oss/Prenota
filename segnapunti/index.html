@@ -19,8 +19,8 @@
    ============================================================ */
 @font-face{font-family:'Archivo';src:url('/font/archivo.woff2') format('woff2');font-weight:400 800;font-stretch:88% 125%;font-display:swap}
 :root{color-scheme:light;--palla:#DCF03C;--fondo:#F1F2F4;--carta:#FFF;--filo:#E2E4E8;--premuto:#E7E9ED;--campo-testo:#EEF0F2;--testo:#1D1E21;--testo-2:#5F636B;--ok:#1B7A4B;--pericolo:#B3261E;--pericolo-chiaro:#FBE9E7;--sotto:env(safe-area-inset-bottom,0px);--sopra:env(safe-area-inset-top,0px)}
-body{--campo:#B8481F;--campo-chiaro:#FBEEE7;--campo-scuro:#8A3412;--errore:#F7BE9E;--errore-testo:#6E260B}
-body.padel{--campo:#1C5D9F;--campo-chiaro:#E2ECF8;--campo-scuro:#123F70;--errore:#A8CDF5;--errore-testo:#0E3562}
+body{--campo:#B8481F;--campo-chiaro:#FBEEE7;--campo-scuro:#8A3412;--spento:#D7BAAE;--errore:#F7BE9E;--errore-testo:#6E260B}
+body.padel{--campo:#1C5D9F;--campo-chiaro:#E2ECF8;--campo-scuro:#123F70;--spento:#AEBECE;--errore:#A8CDF5;--errore-testo:#0E3562}
 *,*::before,*::after{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -41,6 +41,9 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 <g id="campo-padel"><path d="M0 0H20V10H0ZM3.05 0V10M16.95 0V10M2.85 5H17.15" pathLength="1"/><path class="rete" d="M10 0V10"/></g>
 <clipPath id="tondo-pallina"><circle cx="50" cy="50" r="50"/></clipPath>
 <symbol id="pallina" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#DCF03C"/><g clip-path="url(#tondo-pallina)" fill="none" stroke="#fff" stroke-width="6.2"><circle cx="-25" cy="50" r="51"/><circle cx="125" cy="50" r="51"/></g></symbol>
+<symbol id="i-sinistra" viewBox="0 0 256 256"><path d="M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z"/></symbol>
+<symbol id="i-ok" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-prenota" viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-68-76a12,12,0,1,1-12-12A12,12,0,0,1,140,132Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,132ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,140,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z"/></symbol>
 <symbol id="i-torneo" viewBox="0 0 256 256"><path d="M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8Zm144-8.9c0,35.52-29,64.64-64,64.9a64,64,0,0,1-64-64V56H192ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z"/></symbol>
 <symbol id="i-partite" viewBox="0 0 256 256"><path d="M201.57,54.46a104,104,0,1,0,0,147.08A103.4,103.4,0,0,0,201.57,54.46ZM65.75,65.77a87.63,87.63,0,0,1,53.66-25.31A87.31,87.31,0,0,1,94,94.06a87.42,87.42,0,0,1-53.62,25.35A87.58,87.58,0,0,1,65.75,65.77ZM40.33,135.48a103.29,103.29,0,0,0,65-30.11,103.24,103.24,0,0,0,30.13-65,87.78,87.78,0,0,1,80.18,80.14,104,104,0,0,0-95.16,95.1,87.78,87.78,0,0,1-80.18-80.14Zm149.92,54.75a87.69,87.69,0,0,1-53.66,25.31,88,88,0,0,1,79-78.95A87.58,87.58,0,0,1,190.25,190.23Z"/></symbol>
 <symbol id="i-x" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></symbol>
@@ -98,12 +101,13 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .azioni{position:sticky;bottom:0;z-index:2;width:100%;max-width:720px;margin:0 auto;padding:14px 16px calc(14px + var(--sotto));background:linear-gradient(rgba(241,242,244,0),var(--fondo) 14px)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 20px;border-radius:15px;font-weight:650;background:var(--campo);color:#fff;transition:background-color .15s,transform .1s}
 .btn:active{background:var(--campo-scuro);transform:scale(.985)}
+.torna+h1{margin-right:auto}.torna{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 8px 0 -6px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff}.torna .i{width:20px;height:20px}.torna:active{background:rgba(255,255,255,.3)}a.riga{color:inherit;text-decoration:none}
 .collegamento{display:block;width:100%;min-height:44px;margin-top:4px;font-size:15px;font-weight:600;color:var(--campo)}
 </style>
 <main id="setup">
   <header class="testata">
     <svg class="linee righe" aria-hidden="true" viewBox="0 0 390 262" preserveAspectRatio="xMidYMid slice"><g transform="translate(118 -120) rotate(24) scale(26)"><use class="campo"/></g></svg>
-    <div class="testata-riga"><h1 id="stitle">Segnapunti</h1></div>
+    <div class="testata-riga"><a class="torna only-new" id="torna" href="/?vista=circolo" aria-label="Torna a Prenota"><svg class="i" aria-hidden="true"><use href="#i-sinistra"/></svg></a><h1 id="stitle">Segnapunti</h1></div>
     <div class="tabs only-new" id="sport" role="group" aria-label="Sport"><button data-v="tennis">Tennis</button><button data-v="padel">Padel</button></div>
   </header>
   <div class="corpo">
@@ -126,11 +130,14 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
       </div>
       <h2 class="gruppo-titolo">Come funziona</h2>
       <ul class="gruppo regole">
-        <li><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg><span>Tocca «<span id="nomept">Punto</span>» nel campo di chi lo vince.</span></li>
+        <li id="dicopunto"><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg>Tocca «Punto» nel campo di chi lo vince.</li>
+        <li data-stat=""><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg>In ogni campo ci sono i pulsanti di chi ci gioca: tocca quello che ha fatto.</li>
+        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>«Ace» e «1° fallo» valgono per chi serve. Dopo il primo fallo il pulsante diventa «2° fallo».</li>
         <li data-stat="padel"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>«Smash» se il punto si chiude con uno smash.</li>
-        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Punto da errore» se l'avversario ha sbagliato una palla facile: l'errore va nelle sue statistiche.</li>
-        <li data-stat="padel"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Punto da errore» se gli avversari hanno sbagliato una palla facile o fatto doppio fallo: l'errore va nelle loro statistiche.</li>
-        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>Ace e falli sono sotto al campo e valgono per chi serve.</li>
+        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Errore non forzato» se ha sbagliato una palla facile: il punto va all'altro.</li>
+        <li data-stat="padel"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Errore non forzato» se ha sbagliato una palla facile, o fatto doppio fallo: il punto va agli altri.</li>
+        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>«Vincente» se il punto l'ha fatto lui: l'altro non ci arriva, o sbaglia una palla difficile.</li>
+        <li data-stat="padel"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>«Vincente» per tutti gli altri punti fatti: gli avversari non ci arrivano, o sbagliano una palla difficile.</li>
         <li id="dicostar"><svg class="i" aria-hidden="true"><use href="#i-rinnova"/></svg>Star Point: in ogni game al massimo due vantaggi, poi decide un punto secco.</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg>Si gioca al meglio dei 3 set.</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-partite"/></svg>Sul 6 pari tie-break a 7, nel terzo set a 10, con due punti di scarto.</li>
@@ -164,22 +171,28 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .half>button{position:relative;width:clamp(116px,40cqw,190px);height:44px;border-radius:14px;font-weight:700;line-height:1.18;box-shadow:0 1px 3px rgba(20,21,24,.22);transition:background-color .15s,transform .1s}
 .half>button::after{content:'';position:absolute;inset:-9px -10px}
 .half>button:active{transform:scale(.96)}.half>button:focus-visible{outline-color:#fff}
+.half>:not(button){pointer-events:none} /* numero, nome, pallina e scritte non devono mai prendersi il tocco di un pulsante */
 .pt{grid-area:pt;background:#fff;color:var(--campo-scuro);font-size:clamp(16px,5.4cqw,22px)}.pt:active{background:var(--campo-chiaro)}
-.sm{grid-area:sm}.err{grid-area:err}.sm,.err{display:none;background:#fff;color:var(--campo-scuro);font-size:clamp(12px,4.1cqw,16.5px)}#out.due:active{filter:brightness(.93)}
-.conta{--g:5px}
-.conta .half{grid-template:"pt pt err err" auto "num num num num" minmax(0,1fr) "name name name name" auto/24.5% minmax(0,1fr) minmax(0,1fr) 24.5%;gap:8px 10px;--n:min(41cqw,calc((100cqw - 156px)*.86),calc((100cqh - 96px)*1.3))}
-.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "pt pt err err" auto/24.5% minmax(0,1fr) minmax(0,1fr) 24.5%}
-.conta .half>b{font-stretch:98%}.conta .half>b.ad{font-stretch:86%}.conta .err{display:block}.conta .half>button{width:clamp(84px,30.5cqw,168px);padding:2px 0 0;font-size:clamp(13.5px,4.8cqw,17px);box-shadow:0 2px 3px -1px rgba(20,21,24,.32)}.conta .half>button:active{transform:none;background:var(--campo-chiaro)}.conta .pt{justify-self:end}.conta .err{justify-self:start}.conta .pt::after{right:0}.conta .err::after{left:0}.conta .pt{border-radius:14px 0 0 14px;margin-right:calc(var(--g)*-1)}.conta .err{border-radius:0 14px 14px 0;margin-left:calc(var(--g)*-1)}.conta .err::before,.tre .sm::before{content:'';position:absolute;z-index:1;left:-1px;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--campo);opacity:.4}
-/* padel con le statistiche: tre parti (punto, smash, errore) e niente tasti del servizio sotto al campo */
-.tre{--g:0px}
-.tre .half{grid-template:"pt sm err" auto "num num num" minmax(0,1fr) "name name name" auto/minmax(0,1fr) auto minmax(0,1fr);gap:8px 0}
-.tre #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "pt sm err" auto/minmax(0,1fr) auto minmax(0,1fr)}
-.tre .half>button{width:clamp(80px,29cqw,150px);font-size:clamp(13px,4.6cqw,16.5px)}.tre .sm{display:block;border-radius:0}.tre .sm::after{left:0;right:0}
-.tre:not(.land) .half.destra .tag{justify-self:start}
+/* con le statistiche: in ogni campo le voci di chi ci gioca, tutte in fila e niente altro sotto.
+   Tennis: ace, fallo, errore non forzato, vincente (il servizio è acceso solo per chi batte). Padel: smash, errore non forzato, vincente */
+.q{display:none;background:#fff;color:var(--campo-scuro)}.ac{grid-area:ac}.fa{grid-area:fa}.sm{grid-area:sm}.nf{grid-area:nf}.vi{grid-area:vi}
+.conta .half{grid-template:"ac fa nf vi" auto "num num num num" minmax(0,1fr) "name name name name" auto/minmax(0,.84fr) minmax(0,.94fr) minmax(0,1.16fr) minmax(0,1.06fr);gap:8px 0;--n:min(41cqw,calc((100cqw - 156px)*.86),calc((100cqh - 96px)*1.3))}
+.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf vi" auto/minmax(0,.84fr) minmax(0,.94fr) minmax(0,1.16fr) minmax(0,1.06fr)}
+.padel .conta .half{grid-template:"sm nf vi" auto "num num num" minmax(0,1fr) "name name name" auto/minmax(0,.94fr) minmax(0,1.1fr) minmax(0,.96fr)}
+.padel .conta #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "sm nf vi" auto/minmax(0,.94fr) minmax(0,1.1fr) minmax(0,.96fr)}
+.conta .half>b{font-stretch:98%}.conta .half>b.ad{font-stretch:86%}
+.conta .q{display:block}.conta .pt,.conta .sm,.padel .conta .ac,.padel .conta .fa{display:none}.padel .conta .sm{display:block}
+.conta .half>button{width:100%;padding:2px 0 0;border-radius:0;font-size:clamp(11.5px,4.45cqw,16.5px);box-shadow:0 2px 3px -1px rgba(20,21,24,.32)}
+.conta .half>.ac,.conta .half>.sm{border-radius:14px 0 0 14px}.conta .half>.vi{border-radius:0 14px 14px 0}
+.conta .q::after{inset-inline:0}.conta .ac::after,.conta .sm::after{left:-10px}.conta .vi::after{right:-10px}
+.conta .q+.q::before{content:'';position:absolute;z-index:1;left:-1px;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--campo);opacity:.4}.padel .conta .sm::before{display:none}
+.conta .half>button:active{transform:none;background:var(--campo-chiaro)}
+.conta .q:disabled{color:var(--spento);cursor:default}.conta .half>.q:disabled:active{background:#fff}
+.conta .half>.due,.conta .half>.due:active{background:var(--errore);color:var(--errore-testo)}
+.conta:not(.land) .half.destra .tag{justify-self:start}
 .half>svg{position:absolute;width:28px;height:28px;margin:-14px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .28s cubic-bezier(.3,1.1,.5,1),top .28s cubic-bezier(.3,1.1,.5,1)}
 @container (max-height:140px){.conta .half>.tag{display:none}}
-@container (max-height:120px){/* campo bassissimo: pulsanti ai lati del numero */
-.conta .half>svg{display:none}.conta:not(.tre) .half>.pt{grid-area:num/1/num/2}.conta:not(.tre) .half>.err{grid-area:num/4/num/5}.conta:not(.tre) .half>.pt,.conta:not(.tre) .half>.err{width:100%;margin:0;border-radius:14px}.conta:not(.tre) .err::before{display:none}.conta:not(.tre) .half>b{grid-area:num/2/num/4;--n:min(38cqw,calc((100cqh - 54px)*1.3))}}
+@container (max-height:120px){.conta .half>svg{display:none}}
 #note{position:relative;z-index:1;display:none;align-items:center;gap:8px;margin:0 8px;padding:5px 5px 5px 13px;border-radius:18px;background:var(--palla);color:var(--testo);font-size:16px;font-weight:700;line-height:1.2;animation:sboccia .28s cubic-bezier(.3,1.3,.5,1)}
 #note.on{display:flex}
 #note .i{width:21px;height:21px}
@@ -201,20 +214,13 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .ico{display:grid;place-items:center;width:58px;height:30px;border-radius:15px;transition:background-color .2s}.ico .i{width:25px;height:25px}
 .barra button:active:not(:disabled) .ico{background:var(--premuto)}.barra button:disabled{opacity:.38;cursor:default}
 #turn[aria-pressed=true]{color:var(--campo-scuro);font-weight:700}#turn[aria-pressed=true] .ico{background:var(--campo-chiaro);color:var(--campo)}
-#extra{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.08fr);gap:8px;width:calc(100% - 32px);max-width:720px;height:54px;margin:-2px auto 10px}
-#extra button{padding:0 4px;border-radius:15px;background:var(--carta);color:var(--campo-scuro);font-size:15.5px;font-weight:700;line-height:1.15;transition:background-color .15s,color .15s}
-#extra button:active{background:var(--premuto)}
-#extra #out.due{background:var(--errore);color:var(--errore-testo)}
-.serv{align-self:center;padding-left:4px;line-height:1.2}.serv small{display:block;font-size:13.5px;color:var(--testo-2)}
-.serv b{display:block;font-size:16.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.serv.doppio b{font-size:13.5px;letter-spacing:-.015em}
 .half .tag{grid-area:num;justify-self:end;max-width:74px;padding:4px 6px 5px;border-radius:10px;background:var(--campo-scuro);font-size:12px;font-weight:650;line-height:1.2;text-align:center;text-wrap:balance;animation:sboccia .25s cubic-bezier(.3,1.3,.5,1)}
-.conta #court{margin-bottom:10px}
 .fine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:320px}.fine .btn{grid-column:1/3}
 .conta .fine #again{grid-column:1}.conta .fine #fresh{grid-column:2}.conta .fine .btn{min-height:48px;padding:0 10px}
 @media (max-height:720px){.conta #end .coppa{display:none}}
 @media (max-height:660px) and (orientation:portrait){
 #match .testata{padding:calc(var(--sopra) + 2px) 0 10px}#match .testata-riga{height:38px}.tabellone th,.tabellone td{height:29px}
-#court{margin-block:9px}#extra{height:48px;margin-bottom:9px}.barra button{height:54px}.half{padding:9px 12px}#note{font-size:15px;padding-block:3px}}
+#court{margin-block:9px}.barra button{height:54px}.half{padding:9px 12px}#note{font-size:15px;padding-block:3px}}
 @media (max-height:590px) and (orientation:portrait){#match .testata{padding-top:calc(var(--sopra) + 8px)}#match .testata-riga{display:none}}
 /* di traverso: .land = disposizione larga, .turn = ruotata a mano col telefono in verticale */
 .turn#match{position:fixed;top:0;left:100%;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);padding:0 var(--sotto) 0 var(--sopra)}
@@ -224,26 +230,22 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land #lines{grid-area:2/1/3/3;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
 .land #h0{grid-area:2/1}.land #h1{grid-area:2/2}.land #note{grid-area:1/1/2/3;margin:6px 6px 0;padding-block:2px;padding-right:2px}
 .land .half,.land #h1{grid-template:"name" auto "num" minmax(0,1fr) "pt" auto/minmax(0,1fr);gap:6px 12px;padding:8px;--n:min(62cqw,calc((100cqh - 110px)*1.15))}
-.land.conta .half,.land.conta #h1{grid-template:"name name" auto "num num" minmax(0,1fr) "pt err" auto/minmax(0,1fr) minmax(0,1fr)}
+.land.conta .half,.land.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf vi" auto/minmax(0,.84fr) minmax(0,.94fr) minmax(0,1.16fr) minmax(0,1.06fr);gap:6px 0}
+.padel .land.conta .half,.padel .land.conta #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "sm nf vi" auto/minmax(0,.94fr) minmax(0,1.1fr) minmax(0,.96fr)}
 .land .half>b,.land.conta .half>b{font-stretch:100%;translate:none;font-size:clamp(56px,var(--n),340px)}.land .half>b.ad,.land.conta .half>b.ad{font-stretch:88%;font-size:clamp(52px,calc(var(--n)*.92),310px)}
 .land .half>span{display:flex;align-items:center;gap:12px;padding:5px 6px 5px 14px;border-radius:14px;font-size:clamp(16px,5.6cqw,24px);line-height:1.1;text-align:left}
 .land .half strong{flex:1}
 .land .half em{display:flex;font-size:26px;font-weight:750}
 .half em b{min-width:32px;padding:4px 0;text-align:center;line-height:1.1;font-weight:inherit}.half em .lost{font-weight:500;opacity:.7}.half em .now{border-radius:10px;background:#fff;color:var(--campo)}
-.land .half>button,.land.conta .half>button{width:auto;min-width:92px;max-width:none;height:40px;padding:0 12px;font-size:clamp(12.5px,4.2cqw,15px)}.land:not(.conta) .half>button{min-width:128px;font-size:17px}.land.conta .half>button{min-width:min(136px,47cqw)}.land.conta:not(.tre){--g:6px}
-.land.tre .half,.land.tre #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "pt sm err" auto/minmax(0,1fr) auto minmax(0,1fr);gap:6px 0}
-.land.tre .half>button{width:min(31cqw,104px);min-width:0;height:42px;padding:0;font-size:clamp(12.5px,4.1cqw,14.5px)}
+.land .half>button{width:auto;min-width:128px;height:40px;padding:0 12px;font-size:17px}
+.land.conta .half>button{width:100%;min-width:0;height:42px;padding:0;font-size:clamp(11.5px,4.2cqw,14.5px)}
 .land .barra{align-items:center;gap:4px;padding:0 10px}
 .land #status2{display:block;flex:1;padding:0 6px;font-size:16px;font-weight:700;font-stretch:106%;line-height:1.15}
 .land .barra button{flex:none;flex-direction:row;gap:0;height:46px;padding-right:12px;font-size:14px;font-weight:600}
 .land .ico{width:40px}.land .ico .i{width:22px;height:22px}
-.land.striscia#match{grid-template:minmax(0,1fr) auto/auto minmax(0,1fr)}.land.striscia #court{grid-column:1/3;margin-bottom:8px}
-.land #extra{grid-template-columns:auto 76px 112px;width:auto;max-width:none;height:auto;margin:0;padding:5px 0 5px 14px;background:var(--carta);box-shadow:0 -1px 0 var(--filo)}.land #extra button{min-height:44px;background:var(--campo-testo);font-size:15px}.land #extra #out.due{background:var(--errore)}
-.land .serv{max-width:150px;padding:0 6px 0 0}
-.land.striscia .barra{padding:0 8px 0 12px}.land.striscia #status2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:0;font-size:14px;font-weight:600;font-stretch:100%;color:var(--testo-2)}.land.striscia .barra button{width:46px;padding:0;font-size:0}
 .half .tag.breve{animation:sboccia .25s cubic-bezier(.3,1.3,.5,1),svanisce .6s 2s ease-in forwards}
 .land .half .tag{position:absolute;grid-area:auto;left:50%;bottom:51px;translate:-50% 0;max-width:none;padding:1px 10px 2px;border-radius:9px;font-size:12.5px;line-height:1.15;white-space:nowrap}
-.land.tre .half .tag{bottom:53px}
+.land.conta .half .tag{bottom:53px}
 @container (max-height:205px){.land .half .tag{display:none}}
 .land #end{gap:6px;padding:10px}.land #end .coppa{display:none}.land #end .btn{min-height:46px}
 /* finestra dal basso, come in Prenota */
@@ -275,12 +277,11 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
   </header>
   <div id="court">
     <svg id="lines" class="righe" preserveAspectRatio="none" aria-hidden="true"><g><use class="campo"/></g></svg>
-    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="pt" id="p0">Punto</button><button class="sm" id="s0">Smash</button><button class="err" id="e0">Punto da&nbsp;errore</button><b></b><span></span><small class="tag" hidden></small></div>
+    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a0">Ace</button><button class="q fa" id="f0">1° fallo</button><button class="q sm" id="s0">Smash</button><button class="q nf" id="u0">Errore<br>non forzato</button><button class="q vi" id="v0">Vincente</button><button class="pt" id="p0">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="note" aria-live="polite"><svg class="i" id="ni" aria-hidden="true"><use href="#i-lati"/></svg><span id="nt"></span><button id="stay" hidden></button></div>
-    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="pt" id="p1">Punto</button><button class="sm" id="s1">Smash</button><button class="err" id="e1">Punto da&nbsp;errore</button><b></b><span></span><small class="tag" hidden></small></div>
+    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a1">Ace</button><button class="q fa" id="f1">1° fallo</button><button class="q sm" id="s1">Smash</button><button class="q nf" id="u1">Errore<br>non forzato</button><button class="q vi" id="v1">Vincente</button><button class="pt" id="p1">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
   </div>
-  <div id="extra" hidden><div class="serv" id="serv"><small>Servizio di</small><b id="srv"></b></div><button id="ace">Ace</button><button id="out"></button></div>
   <nav class="barra" aria-label="Azioni">
     <div id="status2"></div>
     <button id="undo"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-annulla"/></svg></span>Annulla</button>
@@ -297,6 +298,7 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
   <button class="riga" data-a="edit"><svg class="i" aria-hidden="true"><use href="#i-modifica"/></svg><span><b>Correggi i nomi</b><small>Il punteggio resta com'è</small></span></button>
   <button class="riga" data-a="again"><svg class="i" aria-hidden="true"><use href="#i-rinnova"/></svg><span><b>Ricomincia da zero</b><small>Stessi giocatori, punteggio azzerato</small></span></button>
   <button class="riga" data-a="new"><svg class="i" aria-hidden="true"><use href="#i-nuovo"/></svg><span><b>Nuova partita</b><small>Altri giocatori o altre regole</small></span></button>
+  <a class="riga" href="/"><svg class="i" aria-hidden="true"><use href="#i-prenota"/></svg><span><b>Torna a Prenota</b><small>La partita resta salvata su questo telefono</small></span></a>
 </dialog>
 <dialog id="sdlg" aria-labelledby="sh">
   <h2 id="sh">Statistiche</h2>
@@ -349,11 +351,11 @@ function score(log, cfg) {
   s.show = s.pts.map((p, i) => s.tb ? '' + p : s.adv === i ? 'AD' : ['0', '15', '30', '40'][Math.min(p, 3)]);
   return s;
 }
-// Dettaglio dei punti (det): '1' o '2' = prima o seconda di servizio, poi 'a' ace, 'd' doppio fallo, 'u' errore non forzato, 's' smash (padel).
+// Dettaglio dei punti (det): '1' o '2' = prima o seconda di servizio, poi 'a' ace, 'd' doppio fallo, 'u' errore non forzato, 's' smash (padel), 'v' vincente.
 // Un punto segnato con le statistiche spente non ha dettaglio e conta solo nel totale.
 function stats(log, det, cfg) {
   const by = score(log, cfg).by, zero = () => [0, 0];
-  const c = { points: zero(), ace: zero(), df: zero(), ue: zero(), serves: zero(), in1: zero(), won1: zero(), n2: zero(), in2: zero(), won2: zero(), sm: zero(), srv: zero(), wsrv: zero() };
+  const c = { points: zero(), ace: zero(), df: zero(), ue: zero(), serves: zero(), in1: zero(), won1: zero(), n2: zero(), in2: zero(), won2: zero(), sm: zero(), win: zero(), srv: zero(), wsrv: zero() };
   by.forEach((sv, i) => {
     const w = log[i], d = det[i];
     c.points[w]++; c.srv[sv]++; if (w === sv) c.wsrv[sv]++; // punti giocati e vinti al servizio
@@ -364,6 +366,7 @@ function stats(log, det, cfg) {
     if (d[1] === 'a') c.ace[sv]++;
     if (d[1] === 'd') c.df[sv]++;
     if (d[1] === 's') c.sm[w]++;
+    if (d[1] === 'v') c.win[w]++;
     if (d[1] === 'u') c.ue[1 - w]++; // l'errore è di chi ha perso il punto
   });
   return c;
@@ -386,9 +389,9 @@ const press = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttr
 function drawSetup() {
   const c = st.cfg, d = isD();
   press('sport', c.sport); press('type', d ? 2 : 1); press('first', c.first); press('deuce', c.deuce);
-  $('ends').checked = c.ends !== false; $('stats').checked = !!c.stats; $('nomept').textContent = c.stats ? 'Punto standard' : 'Punto';
-  document.querySelectorAll('[data-stat]').forEach(e => e.hidden = !c.stats || e.dataset.stat !== c.sport); $('dicostar').hidden = c.deuce !== 2;
-  $('statcosa').textContent = padel() ? 'Smash vincenti ed errori non forzati' : 'Ace, doppi falli, prime palle ed errori non forzati';
+  $('ends').checked = c.ends !== false; $('stats').checked = !!c.stats;
+  document.querySelectorAll('[data-stat]').forEach(e => e.hidden = !c.stats || !(e.dataset.stat || c.sport).includes(c.sport)); $('dicostar').hidden = c.deuce !== 2; $('dicopunto').hidden = c.stats;
+  $('statcosa').textContent = padel() ? 'Smash, vincenti ed errori non forzati' : 'Ace, falli, prime palle, vincenti ed errori non forzati';
   document.querySelectorAll('.only-new').forEach(e => e.hidden = st.edit);
   $('type').hidden = st.edit || padel();
   $('stitle').textContent = st.edit ? 'Correggi i nomi' : 'Segnapunti';
@@ -443,7 +446,6 @@ function drawMatch() {
   $('lines').firstElementChild.setAttribute('transform', land() ? '' : `translate(${wid} 0) rotate(90)`);
   const sw = swapped(s), moved = sides !== null && sides !== sw && !over;
   sides = sw;
-  const punto = st.cfg.stats ? 'Punto standard' : 'Punto', tre = st.cfg.stats && padel(); // con le statistiche si distingue da ace, smash ed errori
   for (const i of [0, 1]) { // i = metà campo, k = chi ci gioca adesso
     const k = i ^ sw, h = $('h' + i), ball = h.querySelector(':scope>svg'), num = h.querySelector(':scope>b'), tag = h.querySelector(':scope>span');
     const changed = num.textContent !== s.show[k];
@@ -453,12 +455,14 @@ function drawMatch() {
     tag.replaceChildren(el('strong', '', team(k)), sets);
     h.classList.toggle('serve', !over && s.serving === k); // numero giallo come la pallina, anche sul punto secco
     h.setAttribute('aria-label', team(k) + ', ' + s.show[k] + (!over && s.serving === k ? ', al servizio' : ''));
-    $('p' + i).innerHTML = tre ? 'Punto<br>standard' : punto; $('e' + i).innerHTML = tre ? 'Punto<br>da errore' : 'Punto da&nbsp;errore';
-    $('s' + i).setAttribute('aria-label', 'Smash vincente di ' + team(k)); $('p' + i).setAttribute('aria-label', punto + ' a ' + team(k)); $('e' + i).setAttribute('aria-label', 'Punto da errore a ' + team(k) + ', errore non forzato di ' + team(1 - k));
-    $('p' + i).disabled = $('s' + i).disabled = $('e' + i).disabled = over;
+    $('p' + i).setAttribute('aria-label', 'Punto a ' + team(k)); $('p' + i).disabled = over;
+    // ogni voce dice cosa ha fatto chi gioca qui: il servizio è acceso solo per chi batte
+    const batte = !over && s.serving === k, due = batte && st.fault, altri = ', punto a ' + team(1 - k);
+    $('f' + i).textContent = due ? '2° fallo' : '1° fallo'; $('f' + i).classList.toggle('due', due);
+    for (const [b, a, si] of [['a', 'Ace di ' + team(k), batte], ['f', due ? 'Secondo fallo di ' + team(k) + altri : 'Primo fallo di ' + team(k), batte], ['s', 'Smash vincente di ' + team(k), !over], ['u', 'Errore non forzato di ' + team(k) + altri, !over], ['v', 'Vincente di ' + team(k), !over]]) { $(b + i).setAttribute('aria-label', a); $(b + i).disabled = !si; }
     ball.style.display = over || s.decider || s.serving !== k ? 'none' : ''; // sul punto secco il lato lo sceglie chi risponde
     const [x, y] = at(i, s.right ? .87 : .13, .91);
-    ball.style.left = x + '%'; const [a, z] = land() ? [72, 74] : tre ? [78, 78] : [34, 34]; // dal fondo del campo, di fianco ai pulsanti (se sono tre, subito dopo); di traverso sta fra la targa del nome e i pulsanti
+    ball.style.left = x + '%'; const [a, z] = land() ? [72, 74] : st.cfg.stats ? [78, 78] : [34, 34]; // dal fondo del campo, di fianco al pulsante (subito dopo, se le voci sono di più); di traverso sta fra la targa del nome e i pulsanti
     ball.style.top = y < 50 ? a + 'px' : `calc(100% - ${z}px)`;
     h.classList.toggle('destra', !ball.style.display && x > 50); // l'etichetta sta dall'altra parte della pallina
     if (calm) continue;
@@ -474,7 +478,7 @@ function drawMatch() {
   $('ni').style.display = s.change ? '' : 'none';
   $('stay').hidden = !msg || !s.change; $('stay').textContent = stay ? 'Cambiamo' : 'Non cambiamo';
   press('deuce2', s.rule); $('deuce2box').hidden = over;
-  drawExtra(s, over, sw);
+  drawTag(s, over, sw);
   $('undo').disabled = !st.log.length && !st.fault; $('flip').disabled = over;
   $('end').hidden = !over;
   if (over) {
@@ -485,38 +489,34 @@ function drawMatch() {
   }
 }
 
-// tennis: sotto al campo i tasti del servizio (ace e falli di chi serve). Nel padel il servizio non decide i punti: al loro posto c'è «Smash» in campo
 let esito = 0, finito; // il punto di cui si sta ancora leggendo l'esito
-function drawExtra(s, over, sw) {
-  const on = !!st.cfg.stats, tre = on && padel(), n = st.log.length, d = over ? null : st.det[n - 1], w = st.log[n - 1];
-  $('extra').hidden = !on || over || tre; $('see').hidden = $('srow').hidden = !on;
-  $('match').classList.toggle('conta', on); $('match').classList.toggle('tre', tre); $('match').classList.toggle('striscia', on && !over && !tre);
+function drawTag(s, over, sw) {
+  const on = !!st.cfg.stats, n = st.log.length, d = over ? null : st.det[n - 1], w = st.log[n - 1];
+  $('see').hidden = $('srow').hidden = !on;
+  $('match').classList.toggle('conta', on);
   $('again').textContent = on ? 'Rigioca' : 'Rigioca con gli stessi nomi';
   // etichetta nella metà di chi ha fatto l'ultima cosa. «Seconda palla» resta, perché il punto è ancora in corso;
-  // l'esito di un punto finito (ace, smash, doppio fallo, errore) si legge un attimo e poi svanisce
-  const [k, txt] = !on || over ? [] : st.fault ? [s.serving, 'Seconda palla'] : esito !== n ? [] : d?.[1] === 'a' ? [w, 'Ace'] : d?.[1] === 's' ? [w, 'Smash'] : d?.[1] === 'd' ? [1 - w, 'Doppio fallo'] : d?.[1] === 'u' ? [1 - w, 'Errore non forzato'] : [];
+  // l'esito di un punto finito (ace, smash, vincente, doppio fallo, errore) si legge un attimo e poi svanisce
+  const [k, txt] = !on || over ? [] : st.fault ? [s.serving, 'Seconda palla'] : esito !== n ? [] : d?.[1] === 'a' ? [w, 'Ace'] : d?.[1] === 's' ? [w, 'Smash'] : d?.[1] === 'v' ? [w, 'Vincente'] : d?.[1] === 'd' ? [1 - w, 'Doppio fallo'] : d?.[1] === 'u' ? [1 - w, 'Errore non forzato'] : [];
   for (const i of [0, 1]) {
     const tag = $('h' + i).querySelector('.tag'), mine = txt && (k ^ sw) === i, quale = mine ? n + txt : '';
     tag.hidden = !mine; tag.textContent = mine ? txt : ''; tag.classList.toggle('breve', !st.fault);
     if (mine && tag.dataset.quale !== quale) { tag.style.animation = 'none'; tag.offsetWidth; tag.style.animation = ''; } // scritta nuova: riparte da capo
     tag.dataset.quale = quale;
   }
-  if (!on) return;
-  $('out').textContent = st.fault ? 'Doppio fallo' : '1° fallo'; $('out').classList.toggle('due', st.fault);
-  $('srv').textContent = team(s.serving); $('serv').classList.toggle('doppio', isD());
 }
 function showStats() {
   const s = score(st.log, st.cfg), c = stats(st.log, st.det, st.cfg), noServe = !(c.n2[0] + c.n2[1]);
   const num = a => a.map(v => ({ v, t: '' + v })), pct = (a, b, si = !noServe) => a.map((v, i) => b[i] && si ? { v: v / b[i], t: Math.round(100 * v / b[i]) + '%', of: v + ' su ' + b[i] } : { v: null, t: '–' });
-  const rows = padel() ? [['Smash vincenti', num(c.sm)], ['Errori non forzati', num(c.ue), 1], ['Punti vinti al servizio', pct(c.wsrv, c.srv, true)], ['Punti totali', num(c.points)]]
-    : [['Ace', num(c.ace)], ['Doppi falli', num(c.df), 1], ['Prime in campo', pct(c.in1, c.serves)], ['Seconde in campo', pct(c.in2, c.n2)], ['Punti vinti con la prima', pct(c.won1, c.in1)], ['Punti vinti con la seconda', pct(c.won2, c.n2)], ['Errori non forzati', num(c.ue), 1], ['Punti totali', num(c.points)]];
+  const rows = padel() ? [['Smash vincenti', num(c.sm)], ['Altri vincenti', num(c.win)], ['Errori non forzati', num(c.ue), 1], ['Punti vinti al servizio', pct(c.wsrv, c.srv, true)], ['Punti totali', num(c.points)]]
+    : [['Ace', num(c.ace)], ['Doppi falli', num(c.df), 1], ['Prime in campo', pct(c.in1, c.serves)], ['Seconde in campo', pct(c.in2, c.n2)], ['Punti vinti con la prima', pct(c.won1, c.in1)], ['Punti vinti con la seconda', pct(c.won2, c.n2)], ['Vincenti', num(c.win)], ['Errori non forzati', num(c.ue), 1], ['Punti totali', num(c.points)]];
   $('srighe').replaceChildren(...rows.map(([name, x, low]) => {
     const cell = i => { const a = x[i].v, b = x[1 - i].v, e = el('b', a !== null && b !== null && (low ? a < b : a > b) ? 'su' : '', x[i].t); if (x[i].of) e.append(el('small', '', x[i].of)); return e; };
     const row = el('div'); row.append(cell(0), el('span', '', name), cell(1)); return row;
   }));
   for (const i of [0, 1]) $('sn' + i).textContent = team(i);
   $('ssets').textContent = [...s.sets.map(x => x.g.join('-')), ...(s.winner === null ? [s.games.join('-')] : [])].join('\u2002');
-  $('snota').textContent = padel() ? 'Smash ed errori sono quelli segnati durante la partita.' : noServe ? 'Le percentuali di servizio compaiono da quando segni il primo fallo.' : 'Ace ed errori sono quelli segnati durante la partita.';
+  $('snota').textContent = padel() ? 'Smash, vincenti ed errori sono quelli segnati durante la partita.' : noServe ? 'Le percentuali di servizio compaiono da quando segni il primo fallo.' : 'Ace, vincenti ed errori sono quelli segnati durante la partita.';
   $('sdlg').showModal(); $('sdlg').scrollTop = 0;
 }
 
@@ -572,19 +572,14 @@ let dito = null;
 $('court').addEventListener('touchstart', e => { const q = e.changedTouches[0]; dito = { t: Date.now(), x: q.clientX, y: q.clientY }; }, { passive: true });
 const fuori = b => { const r = b.getBoundingClientRect(); return Math.hypot(Math.max(r.left - dito.x, 0, dito.x - r.right), Math.max(r.top - dito.y, 0, dito.y - r.bottom)); };
 const scatto = b => { const c = getComputedStyle(b); if (st.cfg.stats) b.animate([{ backgroundColor: c.getPropertyValue('--campo-scuro'), color: '#fff' }, { backgroundColor: c.getPropertyValue('--campo-scuro'), color: '#fff', offset: .55 }, {}], 520); }; // la metà scelta si accende un attimo
-const mirato = (b, fn) => b.addEventListener('click', () => { if (!dito || Date.now() - dito.t > 1500 || fuori(b) < 15) { const n = st.log.length; fn(); if (st.log.length > n) scatto(b); } });
-for (const i of [0, 1]) { // si segna solo dai pulsanti: toccare il resto del campo non fa niente
-  mirato($('p' + i), quick(s => addPoint(i ^ swapped(s)), 350));
-  mirato($('s' + i), quick(s => addPoint(i ^ swapped(s), 's')));
-  mirato($('e' + i), quick(s => addPoint(i ^ swapped(s), 'u'))); // punto a chi gioca qui, errore all'altro
+const mirato = (b, fn) => b.addEventListener('click', () => { if (!dito || Date.now() - dito.t > 1500 || !fuori(b) || (fuori(b) < 15 && ![...b.parentNode.querySelectorAll('button')].some(x => x.offsetParent && !fuori(x)))) { const n = st.log.length; fn(); if (st.log.length > n) scatto(b); } });
+const fallo = () => { st.fault = true; last = Date.now() + 500; try { navigator.vibrate?.(15); } catch {} draw(); }; // un secondo di pausa: un doppio tocco non diventa doppio fallo
+for (const i of [0, 1]) { // si segna solo dai pulsanti: toccare il resto del campo non fa niente. k è chi gioca in quella metà
+  const voce = (b, fn, pausa) => mirato($(b + i), quick(s => fn(i ^ swapped(s)), pausa));
+  voce('p', k => addPoint(k), 350); // senza statistiche
+  voce('a', k => addPoint(k, 'a')); voce('f', k => st.fault ? addPoint(1 - k, 'd') : fallo());
+  voce('s', k => addPoint(k, 's')); voce('u', k => addPoint(1 - k, 'u')); voce('v', k => addPoint(k, 'v'));
 }
-$('ace').addEventListener('click', quick(s => addPoint(s.serving, 'a')));
-// un tasto solo: «1° fallo», che poi diventa «Doppio fallo». Se la seconda è buona si usano gli altri pulsanti
-$('out').addEventListener('click', quick(s => {
-  if (st.fault) return addPoint(1 - s.serving, 'd'); // il punto va a chi risponde
-  st.fault = true; last = Date.now() + 500; // un secondo di pausa: un doppio tocco non diventa doppio fallo
-  try { navigator.vibrate?.(15); } catch {} draw();
-}));
 $('see').addEventListener('click', showStats);
 $('undo').addEventListener('click', () => {
   if (st.fault) { st.fault = false; return draw(); }
@@ -608,6 +603,8 @@ $('dlg').addEventListener('click', e => {
   if (a === 'edit') go({ view: 'setup', edit: true }); else if (a === 'again') again(); else if (a === 'new') fresh();
 });
 $('sdlg').addEventListener('click', e => { const q = $('sdlg').getBoundingClientRect(); if (e.target.closest('[data-a]') || (e.target === $('sdlg') && !(e.clientX > q.left && e.clientX < q.right && e.clientY > q.top && e.clientY < q.bottom))) $('sdlg').close(); });
+// tornando con «indietro» Prenota si ritrova com'era, accesso compreso, se il telefono l'ha tenuta in memoria
+$('torna').addEventListener('click', e => { let da; try { da = new URL(document.referrer); } catch {} if (da?.origin === location.origin && da.pathname === '/' && history.length > 1) { e.preventDefault(); history.back(); } });
 wideMq.addEventListener('change', draw);
 document.addEventListener('visibilitychange', () => awake(st.view === 'match'));
 
