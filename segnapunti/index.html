@@ -496,9 +496,9 @@ function drawTag(s, over, sw) {
   $('see').hidden = $('srow').hidden = !on;
   $('match').classList.toggle('conta', on);
   $('again').textContent = on ? 'Rigioca' : 'Rigioca con gli stessi nomi';
-  // etichetta nella metà di chi ha fatto l'ultima cosa. «Seconda palla» resta, perché il punto è ancora in corso;
+  // etichetta nella metà di chi ha fatto l'ultima cosa. «Seconda di servizio» resta, perché il punto è ancora in corso;
   // l'esito di un punto finito (ace, smash, vincente, doppio fallo, errore) si legge un attimo e poi svanisce
-  const [k, txt] = !on || over ? [] : st.fault ? [s.serving, 'Seconda palla'] : esito !== n ? [] : d?.[1] === 'a' ? [w, 'Ace'] : d?.[1] === 's' ? [w, 'Smash'] : d?.[1] === 'v' ? [w, 'Vincente'] : d?.[1] === 'd' ? [1 - w, 'Doppio fallo'] : d?.[1] === 'u' ? [1 - w, 'Errore non forzato'] : [];
+  const [k, txt] = !on || over ? [] : st.fault ? [s.serving, 'Seconda di\u00a0servizio'] : esito !== n ? [] : d?.[1] === 'a' ? [w, 'Ace'] : d?.[1] === 's' ? [w, 'Smash'] : d?.[1] === 'v' ? [w, 'Vincente'] : d?.[1] === 'd' ? [1 - w, 'Doppio fallo'] : d?.[1] === 'u' ? [1 - w, 'Errore non forzato'] : [];
   for (const i of [0, 1]) {
     const tag = $('h' + i).querySelector('.tag'), mine = txt && (k ^ sw) === i, quale = mine ? n + txt : '';
     tag.hidden = !mine; tag.textContent = mine ? txt : ''; tag.classList.toggle('breve', !st.fault);
