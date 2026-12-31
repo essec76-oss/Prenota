@@ -202,6 +202,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .volo .ombra{width:30px;height:30px;margin:-15px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,8,4,.55),transparent)}
 .volo .scia{height:6px;margin-top:-3px;border-radius:3px;background:linear-gradient(90deg,transparent 15%,var(--palla));transform-origin:0 50%}
 .volo .segno{width:36px;height:36px;margin:-18px;border:2.5px solid var(--palla);border-radius:50%}
+.volo.fuori .segno{border-color:#fff}.volo.rete .segno{width:90px;height:7px;margin:-3.5px -45px;border:0;border-radius:4px;background:#fff}
 .vola .half.serve>svg{opacity:0}
 @container (max-height:140px){.conta .half>.tag{display:none}}
 @container (max-height:120px){.conta .half>svg{display:none}}
@@ -425,6 +426,10 @@ const wideMq = matchMedia('(orientation:landscape) and (max-height:560px)');
 const land = () => wideMq.matches || st.turn;
 // u: da sinistra a destra per chi gioca in quella metà; v: dalla rete (0) al fondo (1)
 const at = (i, u, v) => land() ? (i ? [100 * v, 100 * (1 - u)] : [100 * (1 - v), 100 * u]) : (i ? [100 * u, 100 * v] : [100 * (1 - u), 100 * (1 - v)]);
+// dove sta la pallina in una metà: percentuale da sinistra, poi percentuale e pixel dall'alto.
+// Dal fondo del campo, di fianco al pulsante (subito dopo, se le voci sono di più); di traverso sta fra la targa del nome e i pulsanti
+const posto = (i, u) => { const [x, y] = at(i, u, .91), [a, z] = land() ? [72, 74] : st.cfg.stats ? [78, 78] : [34, 34]; return y === 50 ? [x, 50, 0] : y < 50 ? [x, 0, a] : [x, 100, -z]; };
+const lato = s => s.decider ? .5 : s.right ? .87 : .13; // sul punto secco il lato non si sa: al centro
 const SIZE = { tennis: [23.77, 10.97], padel: [20, 10] };
 
 // scambi fatti a mano: per ognuno il numero di punti giocati in quel momento, così Annulla li toglie
@@ -473,9 +478,7 @@ function drawMatch() {
     $('f' + i).innerHTML = due ? 'Doppio<br>fallo' : 'Fallo'; $('f' + i).classList.toggle('due', due);
     for (const [b, a, si] of [['a', 'Ace di ' + team(k), batte], ['f', (due ? 'Doppio fallo di ' : 'Fallo di ') + team(k) + (due ? altri : ''), batte], ['s', 'Smash vincente di ' + team(k), !over], ['u', 'Errore non forzato di ' + team(k) + altri, !over], ['v', 'Vincente di ' + team(k), !over]]) { $(b + i).setAttribute('aria-label', a); $(b + i).disabled = !si; }
     ball.style.display = over || s.decider || s.serving !== k ? 'none' : ''; // sul punto secco il lato lo sceglie chi risponde
-    const [x, y] = at(i, s.decider ? .5 : s.right ? .87 : .13, .91);
-    ball.style.left = x + '%'; const [a, z] = land() ? [72, 74] : st.cfg.stats ? [78, 78] : [34, 34]; // dal fondo del campo, di fianco al pulsante (subito dopo, se le voci sono di più); di traverso sta fra la targa del nome e i pulsanti
-    const [f, o] = y === 50 ? [50, 0] : y < 50 ? [0, a] : [100, -z]; ball.style.top = `calc(${f}% + ${o}px)`; ball.posto = [x, f, o];
+    const [x, f, o] = posto(i, lato(s)); ball.style.left = x + '%'; ball.style.top = `calc(${f}% + ${o}px)`;
     h.classList.toggle('destra', !ball.style.display && x > 50); // l'etichetta sta dall'altra parte della pallina
     if (calm) continue;
     if (moved) {
@@ -572,34 +575,43 @@ for (const i of [0, 1]) for (const j of [0, 1]) {
 }
 $('go').addEventListener('click', () => { if (!st.edit) sides = null; go(st.edit ? { view: 'match', edit: false } : { log: [], det: [], fault: false, flips: [], view: 'match' }); });
 $('resume').addEventListener('click', () => go({ view: 'match' }));
-// ace: la pallina parte da dove si trova, passa la rete in diagonale e rimbalza nel riquadro di servizio avversario. Il punto compare lì.
-// Il punteggio è già salvato al tocco: qui si aspetta solo a mostrarlo. Restituisce i millisecondi fino al rimbalzo, 0 se non parte
-let volo;
-function vola(destra) {
-  const c = $('court'), h = c.querySelector('.half.serve'), p = h?.querySelector(':scope>svg'), RIMBALZO = 480, TUTTO = 820;
-  if (!p || matchMedia('(prefers-reduced-motion:reduce)').matches) return 0;
+// Voli della pallina: il punto compare quando tocca terra o la rete. Il punteggio è già salvato al tocco, qui si aspetta solo a mostrarlo.
+// Ace: sempre, dal posto di chi batte al riquadro di servizio avversario. Doppio fallo ed errore non forzato: uno ogni quattro, a caso, in rete o fuori.
+let volo, errori = 0, scelto;
+const ogniTanto = () => { if (errori % 4 === 0) scelto = Math.floor(Math.random() * 4); return errori++ % 4 === scelto; };
+function vola(s, tag, w) { // s: punteggio prima del punto, w: chi lo vince. Restituisce i millisecondi da aspettare, 0 se la pallina non parte
+  if (tag !== 'a' && tag !== 'd' && tag !== 'u' || matchMedia('(prefers-reduced-motion:reduce)').matches || tag !== 'a' && !ogniTanto()) return 0;
+  const c = $('court'), sw = swapped(s), p = $('h' + (s.serving ^ sw)).querySelector(':scope>svg');
   p.getAnimations().forEach(a => a.cancel()); p.style.display = '';
   if (getComputedStyle(p).display === 'none') return 0;
-  const j = +(h.id === 'h0'), [s, f, o] = p.posto, cima = $('h0').offsetTop, m = parseFloat(getComputedStyle($('lines')).left); // j: metà di chi risponde, m: margine delle righe
-  const [a, b] = at(j, destra ? .79 : .21, .46), x = h.offsetLeft + h.offsetWidth * s / 100, y = h.offsetTop + h.offsetHeight * f / 100 + o;
-  const dx = m + (c.clientWidth - 2 * m) * (land() ? (a + 100 * j) / 200 : a / 100) - x, dy = cima + m + (c.clientHeight - cima - 2 * m) * (land() ? b / 100 : (b + 100 * j) / 200) - y;
-  const v = el('div', 'volo'); v.innerHTML = '<i class="scia"></i><i class="segno"></i><i class="ombra"></i><svg aria-hidden="true"><use href="#pallina"/></svg>';
-  const [scia, segno, ombra, palla] = v.children, su = 150 / TUTTO, giu = RIMBALZO / TUTTO, via = 'cubic-bezier(.3,.4,.7,.85)', fine = land() ? 1.14 : 1.26, opz = { duration: TUTTO, fill: 'both' }; // dopo il rimbalzo si spegne prima dei pulsanti
-  const a_ = (t, k, ox = 0, oy = 0) => `translate(${x + dx * t + ox}px,${y + dy * t + oy}px) scale(${k})`, riga = k => `translate(${x}px,${y}px) rotate(${Math.atan2(dy, dx)}rad) scaleX(${k})`;
-  scia.style.width = Math.hypot(dx, dy) + 'px';
-  palla.animate([{ transform: a_(0, 1), opacity: 1, easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: a_(0, 1.4), offset: su, easing: via }, { transform: a_(1, .8), opacity: 1, offset: giu, easing: 'cubic-bezier(.2,.6,.5,1)' }, { transform: a_(fine, 1), opacity: 0 }], opz).onfinish = () => v.remove();
-  ombra.animate([{ transform: a_(0, .9, 0, 3), opacity: 1, easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: a_(0, 1.05, 9, 18), offset: su, easing: via }, { transform: a_(1, .85, 0, 2), opacity: 1, offset: giu, easing: 'cubic-bezier(.2,.6,.5,1)' }, { transform: a_(fine, .95, 3, 8), opacity: 0 }], opz);
-  scia.animate([{ transform: riga(0), opacity: .75 }, { transform: riga(0), offset: su, easing: via }, { transform: riga(1), opacity: .75, offset: giu }, { transform: riga(1), opacity: 0 }], opz);
-  segno.animate([{ transform: a_(1, .4), opacity: 0 }, { transform: a_(1, .4), opacity: 0, offset: giu }, { transform: a_(1, .5), opacity: 1, offset: giu, easing: 'ease-out' }, { transform: a_(1, 1.5), opacity: 0 }], opz);
-  c.append(v); c.classList.add('vola');
-  volo = setTimeout(() => { draw(true); c.querySelector('.half.serve>svg')?.animate([{ opacity: 0 }, { opacity: 0 }, { opacity: 1 }], 640); }, RIMBALZO);
-  return RIMBALZO;
+  const batte = tag !== 'u', i = (batte ? s.serving : 1 - w) ^ sw, h = $('h' + i), d = s.right, L = land(); // i: metà di chi colpisce
+  const rete = tag !== 'a' && (Math.random() < .5 || !batte && (L || isD())); // nello scambio il fuori è il corridoio: vale nel singolo e si vede solo col campo dritto
+  const [j, u, v] = rete ? [i, batte ? d ? .33 : .67 : d ? .67 : .33, 0] : tag === 'a' ? [1 - i, d ? .79 : .21, .46] : batte ? [1 - i, d ? .8 : .2, .7] : [1 - i, d ? .06 : .94, .62];
+  const [px, f, o] = posto(i, lato(s)), x = h.offsetLeft + h.offsetWidth * px / 100, y = h.offsetTop + h.offsetHeight * f / 100 + o;
+  const [a, b] = at(j, u, v), cima = $('h0').offsetTop, m = parseFloat(getComputedStyle($('lines')).left); // m: margine delle righe
+  const X = m + (c.clientWidth - 2 * m) * (L ? (a + 100 * j) / 200 : a / 100), Y = cima + m + (c.clientHeight - cima - 2 * m) * (L ? b / 100 : (b + 100 * j) / 200);
+  const q = rete ? i ? 14 : -14 : 0, dx = X + (L ? q : 0) - x, dy = Y + (L ? 0 : q) - y; // in rete la pallina si ferma appena prima
+  const e = el('div', 'volo' + (rete ? ' rete' : tag === 'a' ? '' : ' fuori')); e.innerHTML = '<i class="scia"></i><i class="segno"></i><i class="ombra"></i><svg aria-hidden="true"><use href="#pallina"/></svg>';
+  const su = batte ? 150 : 90, giu = su + (rete ? 230 : 330), tutto = giu + 340, opz = { duration: tutto, fill: 'both' };
+  const S = { offset: su / tutto, easing: 'cubic-bezier(.3,.4,.7,.85)' }, G = { opacity: 1, offset: giu / tutto, easing: 'cubic-bezier(.2,.6,.5,1)' }, via = 'cubic-bezier(.2,.8,.4,1)';
+  const va = (t, k, ox = 0, oy = 0) => ({ transform: `translate(${x + dx * t + ox}px,${y + dy * t + oy}px) scale(${k})` });
+  const riga = k => ({ transform: `translate(${x}px,${y}px) rotate(${Math.atan2(dy, dx)}rad) scaleX(${k})` }), orma = k => rete ? { transform: `translate(${X}px,${Y}px) rotate(${L ? 90 : 0}deg) scaleX(${k})` } : va(1, k);
+  const nuova = i !== (s.serving ^ sw), da = nuova ? { opacity: 0, easing: via } : { opacity: 1, easing: via }, fine = rete ? .93 : tag === 'a' ? L ? 1.14 : 1.26 : 1.1; // dopo il rimbalzo si spegne prima dei pulsanti
+  const cade = (k, ...z) => rete ? [{ ...va(.95, k, ...z), opacity: 1, offset: (giu + 170) / tutto }] : [];
+  const [scia, segno, ombra, palla] = e.children; scia.style.width = Math.hypot(dx, dy) + 'px';
+  palla.animate([{ ...va(0, nuova ? .5 : 1), ...da }, { ...va(0, batte ? 1.4 : 1.2), opacity: 1, ...S }, { ...va(1, rete ? .95 : .8), ...G }, ...cade(.78), { ...va(fine, rete ? .74 : 1), opacity: 0 }], opz).onfinish = () => e.remove();
+  ombra.animate([{ ...va(0, .9, 0, 3), ...da }, { ...va(0, 1.05, 9, 18), opacity: 1, ...S }, { ...va(1, .85, rete ? 5 : 0, rete ? 10 : 2), ...G }, ...cade(.8, 0, 2), { ...va(fine, .95, rete ? 0 : 3, rete ? 2 : 8), opacity: 0 }], opz);
+  scia.animate([{ ...riga(0), opacity: .75 }, { ...riga(0), opacity: .75, ...S }, { ...riga(1), ...G, opacity: .75 }, { ...riga(1), opacity: 0 }], opz);
+  segno.animate([{ ...orma(.4), opacity: 0 }, { ...orma(.4), opacity: 0, offset: giu / tutto }, { ...orma(.5), ...G }, { ...orma(rete ? 1.1 : 1.5), opacity: 0 }], opz);
+  c.append(e); c.classList.add('vola'); $('undo').disabled = false;
+  volo = setTimeout(() => { draw(true); c.querySelector('.half.serve>svg')?.animate([{ opacity: 0 }, { opacity: 0 }, { opacity: 1 }], 640); }, giu);
+  return giu;
 }
 function addPoint(w, tag = '') {
-  const prima = tag === 'a' && score(st.log, st.cfg);
+  const prima = score(st.log, st.cfg);
   st.log.push(w); st.det[st.log.length - 1] = st.cfg.stats ? (st.fault ? '2' : '1') + tag : null; st.fault = false;
   esito = tag ? st.log.length : 0; clearTimeout(finito);
-  let attesa = 0; try { if (prima) attesa = vola(prima.right); } catch {} // se il volo non riesce, il punto compare subito
+  let attesa = 0; try { attesa = vola(prima, tag, w); } catch {} // se il volo non riesce, il punto compare subito
   if (tag) finito = setTimeout(() => { esito = 0; document.querySelectorAll('.half>.tag.breve').forEach(e => { e.hidden = true; }); }, 2650 + attesa);
   try { navigator.vibrate?.(25); } catch {} attesa ? save() : draw();
 }
