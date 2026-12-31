@@ -126,7 +126,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
       <h2 class="gruppo-titolo">Come funziona</h2>
       <ul class="gruppo regole">
         <li><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg>Tocca «<span id="nomept">Punto</span>» nel campo di chi lo vince.</li>
-        <li class="con-stat"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Errore non forzato» si tocca nel campo di chi sbaglia: il punto va all'altro.</li>
+        <li class="con-stat"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Punto da errore» se l'avversario ha sbagliato una palla facile: l'errore va nelle sue statistiche.</li>
         <li class="con-stat"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>Ace e falli sono sotto al campo e valgono per chi serve.</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg>Si gioca al meglio dei 3 set.</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-partite"/></svg>Sul 6 pari tie-break a 7, nel terzo set a 10, con due punti di scarto.</li>
@@ -153,7 +153,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 #h0{grid-area:1/1}#note{grid-area:2/1}#h1{grid-area:3/1}
 .half{position:relative;display:grid;grid-template:"pt" auto "num" minmax(0,1fr) "name" auto/minmax(0,1fr);gap:8px;align-items:center;justify-items:center;padding:12px;container-type:size;--n:min(46cqw,calc((100cqh - 94px)*1.28))}
 #h1{grid-template:"name" auto "num" minmax(0,1fr) "pt" auto/minmax(0,1fr)}
-.half>b{grid-area:num;font-weight:800;font-stretch:106%;font-size:clamp(52px,var(--n),220px);line-height:.86;letter-spacing:-.035em;font-variant-numeric:tabular-nums;translate:0 .02em}
+.half>b{grid-area:num;font-weight:800;font-stretch:106%;font-size:clamp(52px,var(--n),220px);line-height:.86;letter-spacing:-.035em;font-variant-numeric:tabular-nums;translate:0 .02em;transition:color .25s}.half.serve>b{color:var(--palla)}
 .half>b.ad{font-stretch:88%;font-size:clamp(48px,calc(var(--n)*.92),200px)}
 .half>span{grid-area:name;width:100%;padding:6px 14px 7px;border-radius:12px;background:var(--campo-scuro);font-size:clamp(17px,5.6cqw,26px);font-weight:700;letter-spacing:-.008em;line-height:1.15;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
 .half strong{font-weight:inherit}.half em{display:none;font-style:normal;font-variant-numeric:tabular-nums}
@@ -161,14 +161,14 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .half>button::after{content:'';position:absolute;inset:-9px -10px}
 .half>button:active{transform:scale(.96)}.half>button:focus-visible{outline-color:#fff}
 .pt{grid-area:pt;background:#fff;color:var(--campo-scuro);font-size:clamp(16px,5.4cqw,22px)}.pt:active{background:var(--campo-chiaro)}
-.err{grid-area:err;display:none;background:var(--errore);color:var(--errore-testo);font-size:clamp(12px,4.1cqw,16.5px)}.err:active,#out.due:active{filter:brightness(.93)}
+.err{grid-area:err;display:none;background:#fff;color:var(--campo-scuro);font-size:clamp(12px,4.1cqw,16.5px)}#out.due:active{filter:brightness(.93)}
 .conta .half{grid-template:"pt pt err err" auto "num num num num" minmax(0,1fr) "name name name name" auto/24.5% minmax(0,1fr) minmax(0,1fr) 24.5%;gap:8px 10px;--n:min(41cqw,calc((100cqh - 96px)*1.3))}
 .conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "pt pt err err" auto/24.5% minmax(0,1fr) minmax(0,1fr) 24.5%}
-.conta .half>b{font-stretch:98%}.conta .half>b.ad{font-stretch:86%}.conta .err{display:block}.conta .half>button{width:clamp(82px,29cqw,168px);padding:2px 0 0;font-size:clamp(13px,4.65cqw,17px)}.conta .pt{justify-self:end}.conta .err{justify-self:start}.conta .pt::after{right:0}.conta .err::after{left:0}
+.conta .half>b{font-stretch:98%}.conta .half>b.ad{font-stretch:86%}.conta .err{display:block}.conta .half>button{width:clamp(84px,30.5cqw,168px);padding:2px 0 0;font-size:clamp(13.5px,4.8cqw,17px);box-shadow:0 2px 3px -1px rgba(20,21,24,.32)}.conta .half>button:active{transform:none;background:var(--campo-chiaro)}.conta .pt{justify-self:end}.conta .err{justify-self:start}.conta .pt::after{right:0}.conta .err::after{left:0}.conta .pt{border-radius:14px 0 0 14px;margin-right:-5px}.conta .err{border-radius:0 14px 14px 0;margin-left:-5px}.conta .err::before{content:'';position:absolute;z-index:1;left:-1px;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--campo);opacity:.4}
 .half>svg{position:absolute;width:28px;height:28px;margin:-14px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .28s cubic-bezier(.3,1.1,.5,1),top .28s cubic-bezier(.3,1.1,.5,1)}
 @container (max-height:140px){.conta .half>.tag{display:none}}
 @container (max-height:120px){/* campo bassissimo: pulsanti ai lati del numero */
-.conta .half>svg{display:none}.conta .half>.pt{grid-area:num/1/num/2;width:100%}.conta .half>.err{grid-area:num/4/num/5;width:100%}.conta .half>b{grid-area:num/2/num/4;--n:min(38cqw,calc((100cqh - 54px)*1.3))}}
+.conta .half>svg{display:none}.conta .half>.pt{grid-area:num/1/num/2}.conta .half>.err{grid-area:num/4/num/5}.conta .half>.pt,.conta .half>.err{width:100%;margin:0;border-radius:14px}.conta .err::before{display:none}.conta .half>b{grid-area:num/2/num/4;--n:min(38cqw,calc((100cqh - 54px)*1.3))}}
 #note{position:relative;z-index:1;display:none;align-items:center;gap:8px;margin:0 8px;padding:5px 5px 5px 13px;border-radius:18px;background:var(--palla);color:var(--testo);font-size:16px;font-weight:700;line-height:1.2;animation:sboccia .28s cubic-bezier(.3,1.3,.5,1)}
 #note.on{display:flex}
 #note .i{width:21px;height:21px}
@@ -213,13 +213,13 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land #lines{grid-area:2/1/3/3;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
 .land #h0{grid-area:2/1}.land #h1{grid-area:2/2}.land #note{grid-area:1/1/2/3;margin:6px 6px 0;padding-block:2px;padding-right:2px}
 .land .half,.land #h1{grid-template:"name" auto "num" minmax(0,1fr) "pt" auto/minmax(0,1fr);gap:6px 12px;padding:8px;--n:min(62cqw,calc((100cqh - 110px)*1.15))}
-.land.conta .half,.land.conta #h1{grid-template:"name name" auto "num num" minmax(0,1fr) "pt err" auto/minmax(0,1fr) minmax(0,1.07fr)}
+.land.conta .half,.land.conta #h1{grid-template:"name name" auto "num num" minmax(0,1fr) "pt err" auto/minmax(0,1fr) minmax(0,1fr)}
 .land .half>b,.land.conta .half>b{font-stretch:100%;translate:none;font-size:clamp(56px,var(--n),340px)}.land .half>b.ad,.land.conta .half>b.ad{font-stretch:88%;font-size:clamp(52px,calc(var(--n)*.92),310px)}
 .land .half>span{display:flex;align-items:center;gap:12px;padding:5px 6px 5px 14px;border-radius:14px;font-size:clamp(16px,5.6cqw,24px);line-height:1.1;text-align:left}
 .land .half strong{flex:1}
 .land .half em{display:flex;font-size:26px;font-weight:750}
 .half em b{min-width:32px;padding:4px 0;text-align:center;line-height:1.1;font-weight:inherit}.half em .lost{font-weight:500;opacity:.7}.half em .now{border-radius:10px;background:#fff;color:var(--campo)}
-.land .half>button,.land.conta .half>button{width:auto;min-width:92px;max-width:none;height:40px;padding:0 12px;font-size:clamp(12.5px,4.2cqw,15px)}.land:not(.conta) .half>button{min-width:128px;font-size:17px}
+.land .half>button,.land.conta .half>button{width:auto;min-width:92px;max-width:none;height:40px;padding:0 12px;font-size:clamp(12.5px,4.2cqw,15px)}.land:not(.conta) .half>button{min-width:128px;font-size:17px}.land.conta .half>button{min-width:min(136px,47cqw)}.land.conta .pt{margin-right:-6px}.land.conta .err{margin-left:-6px}
 .land .barra{align-items:center;gap:4px;padding:0 10px}
 .land #status2{display:block;flex:1;padding:0 6px;font-size:16px;font-weight:700;font-stretch:106%;line-height:1.15}
 .land .barra button{flex:none;flex-direction:row;gap:0;height:46px;padding-right:12px;font-size:14px;font-weight:600}
@@ -260,9 +260,9 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
   </header>
   <div id="court">
     <svg id="lines" class="righe" preserveAspectRatio="none" aria-hidden="true"><g><use class="campo"/></g></svg>
-    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="pt" id="p0">Punto</button><button class="err" id="e0">Errore non forzato</button><b></b><span></span><small class="tag" hidden></small></div>
+    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="pt" id="p0">Punto</button><button class="err" id="e0">Punto da&nbsp;errore</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="note" aria-live="polite"><svg class="i" id="ni" aria-hidden="true"><use href="#i-lati"/></svg><span id="nt"></span><button id="stay" hidden></button></div>
-    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="pt" id="p1">Punto</button><button class="err" id="e1">Errore non forzato</button><b></b><span></span><small class="tag" hidden></small></div>
+    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="pt" id="p1">Punto</button><button class="err" id="e1">Punto da&nbsp;errore</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
   </div>
   <div id="extra" hidden><div class="serv" id="serv"><small>Servizio di</small><b id="srv"></b></div><button id="ace">Ace</button><button id="out"></button></div>
@@ -429,8 +429,9 @@ function drawMatch() {
     const sets = el('em'); // i set qui si vedono solo di traverso
     sets.append(...cols.map(c => cell('b', c, k)));
     tag.replaceChildren(el('strong', '', team(k)), sets);
-    h.setAttribute('aria-label', team(k) + ', ' + s.show[k]);
-    $('p' + i).textContent = punto; $('p' + i).setAttribute('aria-label', punto + ' a ' + team(k)); $('e' + i).setAttribute('aria-label', 'Errore non forzato di ' + team(k) + ', punto a ' + team(1 - k));
+    h.classList.toggle('serve', !over && s.serving === k); // numero giallo come la pallina, anche sul punto secco
+    h.setAttribute('aria-label', team(k) + ', ' + s.show[k] + (!over && s.serving === k ? ', al servizio' : ''));
+    $('p' + i).textContent = punto; $('p' + i).setAttribute('aria-label', punto + ' a ' + team(k)); $('e' + i).setAttribute('aria-label', 'Punto da errore a ' + team(k) + ', errore non forzato di ' + team(1 - k));
     $('p' + i).disabled = $('e' + i).disabled = over;
     ball.style.display = over || s.decider || s.serving !== k ? 'none' : ''; // sul punto secco il lato lo sceglie chi risponde
     const [x, y] = at(i, s.right ? .87 : .13, .91);
@@ -535,14 +536,15 @@ function addPoint(w, tag = '') {
 }
 // pulsanti del punto: niente doppi tocchi per sbaglio, e una pausa dopo lo scambio dei lati
 const quick = (fn, wait = 500) => () => { const t = Date.now(); if (t - last < wait) return; last = t; fn(score(st.log, st.cfg)); };
-// se il dito cade fra i due pulsanti vicini il telefono sceglie da solo il più vicino: lì è meglio non segnare niente
+// il telefono a volte sposta il tocco sul pulsante più vicino: conta solo se il dito è sul pulsante o appena fuori
 let dito = null;
 $('court').addEventListener('touchstart', e => { const q = e.changedTouches[0]; dito = { t: Date.now(), x: q.clientX, y: q.clientY }; }, { passive: true });
 const fuori = b => { const r = b.getBoundingClientRect(); return Math.hypot(Math.max(r.left - dito.x, 0, dito.x - r.right), Math.max(r.top - dito.y, 0, dito.y - r.bottom)); };
-const mirato = (b, altro, fn) => b.addEventListener('click', () => { if (!dito || Date.now() - dito.t > 1500 || !fuori(b) || fuori(b) < 15 && fuori(altro) > 12) fn(); });
+const scatto = b => { const c = getComputedStyle(b); if (st.cfg.stats) b.animate([{ backgroundColor: c.getPropertyValue('--campo-scuro'), color: '#fff' }, { backgroundColor: c.getPropertyValue('--campo-scuro'), color: '#fff', offset: .55 }, {}], 520); }; // la metà scelta si accende un attimo
+const mirato = (b, fn) => b.addEventListener('click', () => { if (!dito || Date.now() - dito.t > 1500 || fuori(b) < 15) { const n = st.log.length; fn(); if (st.log.length > n) scatto(b); } });
 for (const i of [0, 1]) { // si segna solo dai pulsanti: toccare il resto del campo non fa niente
-  mirato($('p' + i), $('e' + i), quick(s => addPoint(i ^ swapped(s)), 350));
-  mirato($('e' + i), $('p' + i), quick(s => addPoint(1 ^ i ^ swapped(s), 'u'))); // l'errore è suo, il punto va all'altro
+  mirato($('p' + i), quick(s => addPoint(i ^ swapped(s)), 350));
+  mirato($('e' + i), quick(s => addPoint(i ^ swapped(s), 'u'))); // punto a chi gioca qui, errore all'altro
 }
 $('ace').addEventListener('click', quick(s => addPoint(s.serving, 'a')));
 // un tasto solo: «1° fallo», che poi diventa «Doppio fallo». Se la seconda è buona si usano gli altri pulsanti
