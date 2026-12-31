@@ -74,6 +74,8 @@ export function setupEventListeners() {
   // ---------- CIRCOLO ----------
   al('link-richiesta-contatto', () => mostraFormRichiestaContatto(null));
   al('profilo-contatto', () => mostraFormRichiestaContatto(null));
+  // Il segnapunti è una pagina a parte: tornando indietro si rientra qui, nel Circolo
+  al('riga-segnapunti', () => history.replaceState(null, '', '/?vista=circolo'));
   al('riga-condividi', () => condividi({ title: 'Tennis Club Nulvi', text: 'Prenota i campi del Tennis Club Nulvi:', url: LINK_APP }, 'Link copiato'));
   al('riga-qr', () => {
     apriFinestra(`
