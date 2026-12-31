@@ -126,11 +126,12 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
       </div>
       <h2 class="gruppo-titolo">Come funziona</h2>
       <ul class="gruppo regole">
-        <li><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg><span>Tocca «<span id="nomept">Punto</span>» nel campo di chi lo vince.</span></li>
+        <li id="dicopunto"><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg><span>Tocca «<span id="nomept">Punto</span>» nel campo di chi lo vince.</span></li>
         <li data-stat="padel"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>«Smash» se il punto si chiude con uno smash.</li>
-        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Punto da errore» se l'avversario ha sbagliato una palla facile: l'errore va nelle sue statistiche.</li>
+        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#i-tocca"/></svg>In ogni campo ci sono i pulsanti di chi ci gioca: tocca quello che è successo a lui.</li>
+        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>«Ace» e «1° fallo» valgono per chi serve. Dopo il primo fallo il pulsante diventa «2° fallo».</li>
+        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Errore non forzato» se ha sbagliato lui una palla facile: il punto va all'altro. «Errore avversario» per gli altri punti che vince.</li>
         <li data-stat="padel"><svg class="i" aria-hidden="true"><use href="#i-grafico"/></svg>«Punto da errore» se gli avversari hanno sbagliato una palla facile o fatto doppio fallo: l'errore va nelle loro statistiche.</li>
-        <li data-stat="tennis"><svg class="i" aria-hidden="true"><use href="#pallina"/></svg>«Ace» è nel campo di chi serve. «1° fallo», che poi diventa «Doppio fallo», è nel campo di chi risponde: il punto andrebbe a lui.</li>
         <li id="dicostar"><svg class="i" aria-hidden="true"><use href="#i-rinnova"/></svg>Star Point: in ogni game al massimo due vantaggi, poi decide un punto secco.</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg>Si gioca al meglio dei 3 set.</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-partite"/></svg>Sul 6 pari tie-break a 7, nel terzo set a 10, con due punti di scarto.</li>
@@ -174,12 +175,21 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .tre{--g:0px}
 .tre .half{grid-template:"pt sm err" auto "num num num" minmax(0,1fr) "name name name" auto/minmax(0,1fr) auto minmax(0,1fr);gap:8px 0}
 .tre #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "pt sm err" auto/minmax(0,1fr) auto minmax(0,1fr)}
-.tre .half>button{width:clamp(80px,29cqw,150px);font-size:clamp(13px,4.6cqw,16.5px)}.tre .sm{display:block;border-radius:0}.tre .sm::after{left:0;right:0}.tre .sm.due,.tre .sm.due:active{background:var(--errore);color:var(--errore-testo)}
-.tre:not(.land) .half.destra .tag{justify-self:start}
+.tre .half>button{width:clamp(80px,29cqw,150px);font-size:clamp(13px,4.6cqw,16.5px)}.tre .sm{display:block;border-radius:0}.tre .sm::after{left:0;right:0}
+.tre:not(.land) .half.destra .tag,.quattro:not(.land) .half.destra .tag{justify-self:start}
+/* tennis con le statistiche: quattro voci del giocatore che sta in quel campo; quelle del servizio sono accese solo per chi serve */
+.q{display:none;background:#fff;color:var(--campo-scuro)}.ac{grid-area:ac}.fa{grid-area:fa}.nf{grid-area:nf}.av{grid-area:av}
+.quattro .half{grid-template:"ac fa nf av" auto "num num num num" minmax(0,1fr) "name name name name" auto/minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px 0}
+.quattro #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf av" auto/minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.quattro .pt,.quattro .err{display:none}.quattro .q{display:block;border-radius:0}.quattro .ac{border-radius:14px 0 0 14px}.quattro .av{border-radius:0 14px 14px 0}
+.quattro .half>button{width:100%;font-size:clamp(11px,4.15cqw,16px)}.quattro .q::after{inset-inline:0}.quattro .ac::after{left:-10px}.quattro .av::after{right:-10px}
+.quattro .q+.q::before{content:'';position:absolute;z-index:1;left:-1px;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--campo);opacity:.4}
+.quattro .q:disabled{color:color-mix(in srgb,var(--campo-scuro) 34%,#fff);cursor:default}.quattro .q:disabled:active{background:#fff}
+.quattro .fa.due,.quattro .fa.due:active{background:var(--errore);color:var(--errore-testo)}
 .half>svg{position:absolute;width:28px;height:28px;margin:-14px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .28s cubic-bezier(.3,1.1,.5,1),top .28s cubic-bezier(.3,1.1,.5,1)}
 @container (max-height:140px){.conta .half>.tag{display:none}}
 @container (max-height:120px){/* campo bassissimo: pulsanti ai lati del numero */
-.conta .half>svg{display:none}.conta:not(.tre) .half>.pt{grid-area:num/1/num/2}.conta:not(.tre) .half>.err{grid-area:num/4/num/5}.conta:not(.tre) .half>.pt,.conta:not(.tre) .half>.err{width:100%;margin:0;border-radius:14px}.conta:not(.tre) .err::before{display:none}.conta:not(.tre) .half>b{grid-area:num/2/num/4;--n:min(38cqw,calc((100cqh - 54px)*1.3))}}
+.conta .half>svg{display:none}.conta:not(.tre):not(.quattro) .half>.pt{grid-area:num/1/num/2}.conta:not(.tre):not(.quattro) .half>.err{grid-area:num/4/num/5}.conta:not(.tre):not(.quattro) .half>.pt,.conta:not(.tre):not(.quattro) .half>.err{width:100%;margin:0;border-radius:14px}.conta:not(.tre):not(.quattro) .err::before{display:none}.conta:not(.tre):not(.quattro) .half>b{grid-area:num/2/num/4;--n:min(38cqw,calc((100cqh - 54px)*1.3))}}
 #note{position:relative;z-index:1;display:none;align-items:center;gap:8px;margin:0 8px;padding:5px 5px 5px 13px;border-radius:18px;background:var(--palla);color:var(--testo);font-size:16px;font-weight:700;line-height:1.2;animation:sboccia .28s cubic-bezier(.3,1.3,.5,1)}
 #note.on{display:flex}
 #note .i{width:21px;height:21px}
@@ -230,8 +240,10 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land .half strong{flex:1}
 .land .half em{display:flex;font-size:26px;font-weight:750}
 .half em b{min-width:32px;padding:4px 0;text-align:center;line-height:1.1;font-weight:inherit}.half em .lost{font-weight:500;opacity:.7}.half em .now{border-radius:10px;background:#fff;color:var(--campo)}
-.land .half>button,.land.conta .half>button{width:auto;min-width:92px;max-width:none;height:40px;padding:0 12px;font-size:clamp(12.5px,4.2cqw,15px)}.land:not(.conta) .half>button{min-width:128px;font-size:17px}.land.conta .half>button{min-width:min(136px,47cqw)}.land.conta:not(.tre){--g:6px}
+.land .half>button,.land.conta .half>button{width:auto;min-width:92px;max-width:none;height:40px;padding:0 12px;font-size:clamp(12.5px,4.2cqw,15px)}.land:not(.conta) .half>button{min-width:128px;font-size:17px}.land.conta .half>button{min-width:min(136px,47cqw)}.land.conta:not(.tre):not(.quattro){--g:6px}
 .land.tre .half,.land.tre #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "pt sm err" auto/minmax(0,1fr) auto minmax(0,1fr);gap:6px 0}
+.land.quattro .half,.land.quattro #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf av" auto/minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px 0}
+.land.quattro .half>button{width:100%;min-width:0;height:42px;padding:0;font-size:clamp(11px,4cqw,14px)}
 .land.tre .half>button{width:min(31cqw,104px);min-width:0;height:42px;padding:0;font-size:clamp(12.5px,4.1cqw,14.5px)}
 .land .barra{align-items:center;gap:4px;padding:0 10px}
 .land #status2{display:block;flex:1;padding:0 6px;font-size:16px;font-weight:700;font-stretch:106%;line-height:1.15}
@@ -243,7 +255,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land.striscia .barra{padding:0 8px 0 12px}.land.striscia #status2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:0;font-size:14px;font-weight:600;font-stretch:100%;color:var(--testo-2)}.land.striscia .barra button{width:46px;padding:0;font-size:0}
 .half .tag.breve{animation:sboccia .25s cubic-bezier(.3,1.3,.5,1),svanisce .6s 2s ease-in forwards}
 .land .half .tag{position:absolute;grid-area:auto;left:50%;bottom:51px;translate:-50% 0;max-width:none;padding:1px 10px 2px;border-radius:9px;font-size:12.5px;line-height:1.15;white-space:nowrap}
-.land.tre .half .tag{bottom:53px}
+.land.tre .half .tag,.land.quattro .half .tag{bottom:53px}
 @container (max-height:205px){.land .half .tag{display:none}}
 .land #end{gap:6px;padding:10px}.land #end .coppa{display:none}.land #end .btn{min-height:46px}
 /* finestra dal basso, come in Prenota */
@@ -275,9 +287,9 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
   </header>
   <div id="court">
     <svg id="lines" class="righe" preserveAspectRatio="none" aria-hidden="true"><g><use class="campo"/></g></svg>
-    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="pt" id="p0">Punto</button><button class="sm" id="s0">Smash</button><button class="err" id="e0">Punto da&nbsp;errore</button><b></b><span></span><small class="tag" hidden></small></div>
+    <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a0">Ace</button><button class="q fa" id="f0">1° fallo</button><button class="q nf" id="u0">Errore<br>non forzato</button><button class="q av" id="v0">Errore<br>avversario</button><button class="pt" id="p0">Punto</button><button class="sm" id="s0">Smash</button><button class="err" id="e0">Punto da&nbsp;errore</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="note" aria-live="polite"><svg class="i" id="ni" aria-hidden="true"><use href="#i-lati"/></svg><span id="nt"></span><button id="stay" hidden></button></div>
-    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="pt" id="p1">Punto</button><button class="sm" id="s1">Smash</button><button class="err" id="e1">Punto da&nbsp;errore</button><b></b><span></span><small class="tag" hidden></small></div>
+    <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a1">Ace</button><button class="q fa" id="f1">1° fallo</button><button class="q nf" id="u1">Errore<br>non forzato</button><button class="q av" id="v1">Errore<br>avversario</button><button class="pt" id="p1">Punto</button><button class="sm" id="s1">Smash</button><button class="err" id="e1">Punto da&nbsp;errore</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
   </div>
   <div id="extra" hidden><div class="serv" id="serv"><small>Servizio di</small><b id="srv"></b></div><button id="ace">Ace</button><button id="out"></button></div>
@@ -387,7 +399,7 @@ function drawSetup() {
   const c = st.cfg, d = isD();
   press('sport', c.sport); press('type', d ? 2 : 1); press('first', c.first); press('deuce', c.deuce);
   $('ends').checked = c.ends !== false; $('stats').checked = !!c.stats; $('nomept').textContent = c.stats ? 'Punto standard' : 'Punto';
-  document.querySelectorAll('[data-stat]').forEach(e => e.hidden = !c.stats || e.dataset.stat !== c.sport); $('dicostar').hidden = c.deuce !== 2;
+  document.querySelectorAll('[data-stat]').forEach(e => e.hidden = !c.stats || e.dataset.stat !== c.sport); $('dicostar').hidden = c.deuce !== 2; $('dicopunto').hidden = c.stats && !padel();
   $('statcosa').textContent = padel() ? 'Smash vincenti ed errori non forzati' : 'Ace, doppi falli, prime palle ed errori non forzati';
   document.querySelectorAll('.only-new').forEach(e => e.hidden = st.edit);
   $('type').hidden = st.edit || padel();
@@ -443,7 +455,7 @@ function drawMatch() {
   $('lines').firstElementChild.setAttribute('transform', land() ? '' : `translate(${wid} 0) rotate(90)`);
   const sw = swapped(s), moved = sides !== null && sides !== sw && !over;
   sides = sw;
-  const punto = st.cfg.stats ? 'Punto standard' : 'Punto', tre = st.cfg.stats; // con le statistiche si distingue da ace, smash ed errori
+  const punto = st.cfg.stats ? 'Punto standard' : 'Punto', tre = st.cfg.stats && padel(), quattro = st.cfg.stats && !padel(); // con le statistiche si distingue da ace, smash ed errori
   for (const i of [0, 1]) { // i = metà campo, k = chi ci gioca adesso
     const k = i ^ sw, h = $('h' + i), ball = h.querySelector(':scope>svg'), num = h.querySelector(':scope>b'), tag = h.querySelector(':scope>span');
     const changed = num.textContent !== s.show[k];
@@ -454,15 +466,14 @@ function drawMatch() {
     h.classList.toggle('serve', !over && s.serving === k); // numero giallo come la pallina, anche sul punto secco
     h.setAttribute('aria-label', team(k) + ', ' + s.show[k] + (!over && s.serving === k ? ', al servizio' : ''));
     $('p' + i).innerHTML = tre ? 'Punto<br>standard' : punto; $('e' + i).innerHTML = tre ? 'Punto<br>da errore' : 'Punto da&nbsp;errore';
-    // la voce centrale: nel padel lo smash, nel tennis il servizio. A chi serve l'ace, a chi risponde i falli dell'altro
-    const batte = s.serving === k, due = !padel() && !batte && st.fault, m = $('s' + i);
-    m.innerHTML = padel() ? 'Smash' : batte ? 'Ace' : due ? 'Doppio<br>fallo' : '1° fallo'; m.classList.toggle('due', due);
-    m.setAttribute('aria-label', padel() ? 'Smash vincente di ' + team(k) : batte ? 'Ace di ' + team(k) : due ? 'Doppio fallo di ' + team(1 - k) + ', punto a ' + team(k) : 'Primo fallo di ' + team(1 - k));
-    $('p' + i).setAttribute('aria-label', punto + ' a ' + team(k)); $('e' + i).setAttribute('aria-label', 'Punto da errore a ' + team(k) + ', errore non forzato di ' + team(1 - k));
+    const batte = !over && s.serving === k, due = batte && st.fault, altri = ', punto a ' + team(1 - k);
+    $('f' + i).textContent = due ? '2° fallo' : '1° fallo'; $('f' + i).classList.toggle('due', due);
+    for (const [b, a, si] of [['a', 'Ace di ' + team(k), batte], ['f', due ? 'Secondo fallo di ' + team(k) + altri : 'Primo fallo di ' + team(k), batte], ['u', 'Errore non forzato di ' + team(k) + altri, !over], ['v', 'Errore avversario, punto a ' + team(k), !over]]) { $(b + i).setAttribute('aria-label', a); $(b + i).disabled = !si; }
+    $('s' + i).setAttribute('aria-label', 'Smash vincente di ' + team(k)); $('p' + i).setAttribute('aria-label', punto + ' a ' + team(k)); $('e' + i).setAttribute('aria-label', 'Punto da errore a ' + team(k) + ', errore non forzato di ' + team(1 - k));
     $('p' + i).disabled = $('s' + i).disabled = $('e' + i).disabled = over;
     ball.style.display = over || s.decider || s.serving !== k ? 'none' : ''; // sul punto secco il lato lo sceglie chi risponde
     const [x, y] = at(i, s.right ? .87 : .13, .91);
-    ball.style.left = x + '%'; const [a, z] = land() ? [72, 74] : tre ? [78, 78] : [34, 34]; // dal fondo del campo, di fianco ai pulsanti (se sono tre, subito dopo); di traverso sta fra la targa del nome e i pulsanti
+    ball.style.left = x + '%'; const [a, z] = land() ? [72, 74] : tre || quattro ? [78, 78] : [34, 34]; // dal fondo del campo, di fianco ai pulsanti (se sono tre, subito dopo); di traverso sta fra la targa del nome e i pulsanti
     ball.style.top = y < 50 ? a + 'px' : `calc(100% - ${z}px)`;
     h.classList.toggle('destra', !ball.style.display && x > 50); // l'etichetta sta dall'altra parte della pallina
     if (calm) continue;
@@ -492,9 +503,9 @@ function drawMatch() {
 // tennis: sotto al campo i tasti del servizio (ace e falli di chi serve). Nel padel il servizio non decide i punti: al loro posto c'è «Smash» in campo
 let esito = 0, finito; // il punto di cui si sta ancora leggendo l'esito
 function drawExtra(s, over, sw) {
-  const on = !!st.cfg.stats, tre = on, n = st.log.length, d = over ? null : st.det[n - 1], w = st.log[n - 1];
-  $('extra').hidden = !on || over || tre; $('see').hidden = $('srow').hidden = !on;
-  $('match').classList.toggle('conta', on); $('match').classList.toggle('tre', tre); $('match').classList.toggle('striscia', on && !over && !tre);
+  const on = !!st.cfg.stats, tre = on && padel(), quattro = on && !padel(), n = st.log.length, d = over ? null : st.det[n - 1], w = st.log[n - 1];
+  $('extra').hidden = true; $('see').hidden = $('srow').hidden = !on;
+  $('match').classList.toggle('conta', on); $('match').classList.toggle('tre', tre); $('match').classList.toggle('quattro', quattro);
   $('again').textContent = on ? 'Rigioca' : 'Rigioca con gli stessi nomi';
   // etichetta nella metà di chi ha fatto l'ultima cosa. «Seconda palla» resta, perché il punto è ancora in corso;
   // l'esito di un punto finito (ace, smash, doppio fallo, errore) si legge un attimo e poi svanisce
@@ -576,11 +587,16 @@ let dito = null;
 $('court').addEventListener('touchstart', e => { const q = e.changedTouches[0]; dito = { t: Date.now(), x: q.clientX, y: q.clientY }; }, { passive: true });
 const fuori = b => { const r = b.getBoundingClientRect(); return Math.hypot(Math.max(r.left - dito.x, 0, dito.x - r.right), Math.max(r.top - dito.y, 0, dito.y - r.bottom)); };
 const scatto = b => { const c = getComputedStyle(b); if (st.cfg.stats) b.animate([{ backgroundColor: c.getPropertyValue('--campo-scuro'), color: '#fff' }, { backgroundColor: c.getPropertyValue('--campo-scuro'), color: '#fff', offset: .55 }, {}], 520); }; // la metà scelta si accende un attimo
-const mirato = (b, fn) => b.addEventListener('click', () => { if (!dito || Date.now() - dito.t > 1500 || fuori(b) < 15) { const n = st.log.length; fn(); if (st.log.length > n) scatto(b); } });
+const mirato = (b, fn) => b.addEventListener('click', () => { if (!dito || Date.now() - dito.t > 1500 || !fuori(b) || (fuori(b) < 15 && ![...b.parentNode.querySelectorAll('button')].some(x => x.offsetParent && !fuori(x)))) { const n = st.log.length; fn(); if (st.log.length > n) scatto(b); } });
 const fallo = () => { st.fault = true; last = Date.now() + 500; try { navigator.vibrate?.(15); } catch {} draw(); }; // un secondo di pausa: un doppio tocco non diventa doppio fallo
+for (const i of [0, 1]) { // tennis: k è chi gioca in quel campo, e ogni voce dice cosa ha fatto lui
+  const voce = (b, fn, pausa) => mirato($(b + i), quick(s => fn(i ^ swapped(s)), pausa));
+  voce('a', k => addPoint(k, 'a')); voce('f', k => st.fault ? addPoint(1 - k, 'd') : fallo());
+  voce('u', k => addPoint(1 - k, 'u')); voce('v', k => addPoint(k));
+}
 for (const i of [0, 1]) { // si segna solo dai pulsanti: toccare il resto del campo non fa niente
   mirato($('p' + i), quick(s => addPoint(i ^ swapped(s)), 350));
-  mirato($('s' + i), quick(s => { const k = i ^ swapped(s); padel() ? addPoint(k, 's') : k === s.serving ? addPoint(k, 'a') : st.fault ? addPoint(k, 'd') : fallo(); }));
+  mirato($('s' + i), quick(s => addPoint(i ^ swapped(s), 's')));
   mirato($('e' + i), quick(s => addPoint(i ^ swapped(s), 'u'))); // punto a chi gioca qui, errore all'altro
 }
 $('ace').addEventListener('click', quick(s => addPoint(s.serving, 'a')));
