@@ -176,13 +176,18 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 /* con le statistiche: in ogni campo le voci di chi ci gioca, tutte in fila e niente altro sotto.
    Tennis: ace, fallo, errore non forzato, vincente (il servizio è acceso solo per chi batte). Padel: smash, errore non forzato, vincente */
 .q{display:none;background:#fff;color:var(--campo-scuro)}.ac{grid-area:ac}.fa{grid-area:fa}.sm{grid-area:sm}.nf{grid-area:nf}.vi{grid-area:vi}
-.conta .half{grid-template:"ac fa nf vi" auto "num num num num" minmax(0,1fr) "name name name name" auto/minmax(0,.84fr) minmax(0,.94fr) minmax(0,1.16fr) minmax(0,1.06fr);gap:8px 0;--n:min(41cqw,calc((100cqw - 156px)*.86),calc((100cqh - 96px)*1.3))}
-.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf vi" auto/minmax(0,.84fr) minmax(0,.94fr) minmax(0,1.16fr) minmax(0,1.06fr)}
+/* --meta: dove cade la linea fra il servizio (ace, fallo) e lo scambio (errore, vincente). Sta sempre su una riga del campo:
+   quella centrale col campo dritto, quella del servizio col campo di traverso */
+.conta .half{--meta:50%;--voci:calc(var(--meta)*.48) calc(var(--meta)*.52) calc((100% - var(--meta))*.55) calc((100% - var(--meta))*.45)}
+.land.conta #h0{--meta:calc(46.15% + 5.85px)}.land.conta #h1{--meta:calc(53.85% - 5.85px)}
+.conta .half{grid-template:"ac fa nf vi" auto "num num num num" minmax(0,1fr) "name name name name" auto/var(--voci);gap:8px 0;--n:min(41cqw,calc((100cqw - 156px)*.86),calc((100cqh - 96px)*1.3))}
+.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf vi" auto/var(--voci)}
 .padel .conta .half{grid-template:"sm nf vi" auto "num num num" minmax(0,1fr) "name name name" auto/minmax(0,.94fr) minmax(0,1.1fr) minmax(0,.96fr)}
 .padel .conta #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "sm nf vi" auto/minmax(0,.94fr) minmax(0,1.1fr) minmax(0,.96fr)}
 .conta .half>b{font-stretch:98%}.conta .half>b.ad{font-stretch:86%}
 .conta .q{display:block}.conta .pt,.conta .sm,.padel .conta .ac,.padel .conta .fa{display:none}.padel .conta .sm{display:block}
 .conta .half>button{width:100%;padding:2px 0 0;border-radius:0;font-size:clamp(11.5px,4.45cqw,16.5px);box-shadow:0 2px 3px -1px rgba(20,21,24,.32)}
+.tennis .conta .half>button{font-stretch:92%} /* quattro voci: un carattere appena più stretto, alto uguale */
 .conta .half>.ac,.conta .half>.sm{border-radius:14px 0 0 14px}.conta .half>.vi{border-radius:0 14px 14px 0}
 .conta .q::after{inset-inline:0}.conta .ac::after,.conta .sm::after{left:-10px}.conta .vi::after{right:-10px}
 .conta .q+.q::before{content:'';position:absolute;z-index:1;left:-1px;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--campo);opacity:.4}.padel .conta .sm::before{display:none}
@@ -237,7 +242,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land #lines{grid-area:2/1/3/3;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
 .land #h0{grid-area:2/1}.land #h1{grid-area:2/2}.land #note{grid-area:1/1/2/3;margin:6px 6px 0;padding-block:2px;padding-right:2px}
 .land .half,.land #h1{grid-template:"name" auto "num" minmax(0,1fr) "pt" auto/minmax(0,1fr);gap:6px 12px;padding:8px;--n:min(62cqw,calc((100cqh - 110px)*1.15))}
-.land.conta .half,.land.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf vi" auto/minmax(0,.84fr) minmax(0,.94fr) minmax(0,1.16fr) minmax(0,1.06fr);gap:6px 0}
+.land.conta .half,.land.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf vi" auto/var(--voci);gap:6px 0}
 .padel .land.conta .half,.padel .land.conta #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "sm nf vi" auto/minmax(0,.94fr) minmax(0,1.1fr) minmax(0,.96fr)}
 .land .half>b,.land.conta .half>b{font-stretch:100%;translate:none;font-size:clamp(56px,var(--n),340px)}.land .half>b.ad,.land.conta .half>b.ad{font-stretch:88%;font-size:clamp(52px,calc(var(--n)*.92),310px)}
 .land .half>span{display:flex;align-items:center;gap:12px;padding:5px 6px 5px 14px;border-radius:14px;font-size:clamp(16px,5.6cqw,24px);line-height:1.1;text-align:left}
