@@ -54,6 +54,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 <symbol id="i-annulla" viewBox="0 0 256 256"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/></symbol>
 <symbol id="i-lati" viewBox="0 0 256 256"><path d="M117.66,170.34a8,8,0,0,1,0,11.32l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L72,188.69V48a8,8,0,0,1,16,0V188.69l18.34-18.35A8,8,0,0,1,117.66,170.34Zm96-96-32-32a8,8,0,0,0-11.32,0l-32,32a8,8,0,0,0,11.32,11.32L168,67.31V208a8,8,0,0,0,16,0V67.31l18.34,18.35a8,8,0,0,0,11.32-11.32Z"/></symbol>
 <symbol id="i-gira" viewBox="0 0 256 256"><path d="M205.66,221.66l-24,24a8,8,0,0,1-11.32-11.32L180.69,224H80a24,24,0,0,1-24-24V104a8,8,0,0,1,16,0v96a8,8,0,0,0,8,8H180.69l-10.35-10.34a8,8,0,0,1,11.32-11.32l24,24A8,8,0,0,1,205.66,221.66ZM80,72a8,8,0,0,0,5.66-13.66L75.31,48H176a8,8,0,0,1,8,8v96a8,8,0,0,0,16,0V56a24,24,0,0,0-24-24H75.31L85.66,21.66A8,8,0,1,0,74.34,10.34l-24,24a8,8,0,0,0,0,11.32l24,24A8,8,0,0,0,80,72Z"/></symbol>
+<symbol id="i-orologio" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></symbol>
 <symbol id="i-altro" viewBox="0 0 256 256"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></symbol>
 <symbol id="i-tocca" viewBox="0 0 256 256"><path d="M56,76a60,60,0,0,1,120,0,8,8,0,0,1-16,0,44,44,0,0,0-88,0,8,8,0,1,1-16,0Zm140,44a27.9,27.9,0,0,0-13.36,3.39A28,28,0,0,0,144,106.7V76a28,28,0,0,0-56,0v80l-3.82-6.13a28,28,0,0,0-48.41,28.17l29.32,50A8,8,0,1,0,78.89,220L49.6,170a12,12,0,1,1,20.78-12l.14.23,18.68,30A8,8,0,0,0,104,184V76a12,12,0,0,1,24,0v68a8,8,0,1,0,16,0V132a12,12,0,0,1,24,0v20a8,8,0,0,0,16,0v-4a12,12,0,0,1,24,0v36c0,21.61-7.1,36.3-7.16,36.42a8,8,0,0,0,3.58,10.73A7.9,7.9,0,0,0,208,232a8,8,0,0,0,7.16-4.42c.37-.73,8.85-18,8.85-43.58V148A28,28,0,0,0,196,120Z"/></symbol>
 </defs></svg>
@@ -65,6 +66,8 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .linee{position:absolute;inset:0;width:100%;height:100%;opacity:.22;--linea:4px;-webkit-mask-image:linear-gradient(#000 30%,rgba(0,0,0,.3) 75%);mask-image:linear-gradient(#000 30%,rgba(0,0,0,.3) 75%)}
 .testata-riga{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 16px}
 .testata h1{font-size:20px;font-weight:750;font-stretch:114%;letter-spacing:-.01em;line-height:1.2;white-space:nowrap}
+#match .testata-riga{justify-content:flex-start;gap:10px}
+.ora{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.ora .i{width:17px;height:17px}
 .stato{padding:0 14px;height:32px;line-height:32px;border-radius:16px;background:rgba(255,255,255,.18);font-size:14px;font-weight:650;white-space:nowrap}
 .tabs{display:grid;grid-template-columns:1fr 1fr;height:44px;margin:6px 16px 2px;padding:3px;border-radius:14px;background:rgba(0,0,0,.2);isolation:isolate}
 .tabs::before{content:'';position:absolute;z-index:-1;inset:3px 50% 3px 3px;border-radius:11px;background:#fff;transition:transform .32s cubic-bezier(.3,1.25,.5,1)}
@@ -225,8 +228,9 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 #end .coppa .i{width:34px;height:34px}
 #end h2{font-size:clamp(25px,7vw,36px);font-weight:750;font-stretch:112%;letter-spacing:-.015em;line-height:1.12;overflow-wrap:anywhere;text-wrap:balance}
 #final{display:flex;gap:8px;margin:6px 0 14px}
-#final li{min-width:68px;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.2);font-size:23px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15}
-#final small{display:block;font-size:13px;font-weight:550}
+#final li{display:flex;flex-direction:column;min-width:68px;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.2);font-size:23px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15}
+#final small{display:block;font-size:13px;font-weight:550}#final .min{margin-top:auto;padding-top:2px;font-weight:500;opacity:.85}
+#durata{margin:-6px 0 12px;font-size:15px;font-weight:600}
 #end .btn{background:rgba(255,255,255,.18);color:#fff}#end #see,#match:not(.conta) #again{background:#fff;color:var(--campo-scuro)}
 .barra{display:flex;justify-content:center;align-items:stretch;padding-bottom:var(--sotto);background:var(--carta);box-shadow:0 -1px 0 var(--filo)}
 #status2{display:none}
@@ -260,7 +264,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land .half>button{width:auto;min-width:128px;height:40px;padding:0 12px;font-size:17px}
 .land.conta .half>button{width:100%;min-width:0;height:42px;padding:0;font-size:clamp(11.5px,4.2cqw,14.5px)}
 .tennis .land.conta .half>button{height:57px;padding-bottom:16px}.tennis .land.conta .dove{height:16px}.tennis .land.conta .half,.tennis .land.conta #h1{--n:min(62cqw,calc((100cqh - 126px)*1.15))}.tennis .land.conta .half .tag{bottom:68px}
-.land .barra{align-items:center;gap:4px;padding:0 10px}
+.land .barra{align-items:center;gap:4px;padding:0 10px}#status2 b{display:block;font-weight:inherit}#status2 small{display:block;font-size:12.5px;font-weight:550;font-stretch:100%;color:var(--testo-2)}
 .land #status2{display:block;flex:1;padding:0 6px;font-size:16px;font-weight:700;font-stretch:106%;line-height:1.15}
 .land .barra button{flex:none;flex-direction:row;gap:0;height:46px;padding-right:12px;font-size:14px;font-weight:600}
 .land .ico{width:40px}.land .ico .i{width:22px;height:22px}
@@ -268,7 +272,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land .half .tag{position:absolute;grid-area:auto;left:50%;bottom:51px;translate:-50% 0;max-width:none;padding:1px 10px 2px;border-radius:9px;font-size:12.5px;line-height:1.15;white-space:nowrap}
 .land.conta .half .tag{bottom:53px}
 @container (max-height:205px){.land .half .tag{display:none}}@container (max-height:221px){.tennis .land.conta .half .tag{display:none}}
-.land #end{gap:6px;padding:10px}.land #end .coppa{display:none}.land #end .btn{min-height:46px}
+.land #end{gap:6px;padding:8px 10px}.land #final{margin:0 0 8px}.land #durata{margin:-6px 0 4px;font-size:14px}.land #final li{padding-block:5px}.land #end .coppa{display:none}.land #end .btn{min-height:46px}
 /* finestra dal basso, come in Prenota */
 dialog{width:100%;max-width:560px;margin:auto auto 0;padding:26px 0 calc(12px + var(--sotto));border:0;border-radius:28px 28px 0 0;background:var(--carta);color:inherit;overflow:visible}
 dialog[open]{animation:sali .34s cubic-bezier(.2,.9,.25,1)}
@@ -281,7 +285,7 @@ dialog .riga.sicuro{background:var(--pericolo-chiaro);color:var(--pericolo)}dial
 .chiudi-x{position:absolute;top:16px;right:14px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--campo-testo);color:var(--testo-2)}.chiudi-x .i{width:20px;height:20px}
 #sdlg{max-height:calc(100dvh - 20px);overflow-y:auto}
 .st-testa{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:4px 16px 6px;padding:12px 16px;border-radius:16px;background:var(--campo);color:#fff;font-size:17px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.st-testa b{font-weight:inherit}.st-testa b:last-child{text-align:right}
-.st-testa span{font-size:14.5px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.st-testa span small{display:block;margin-top:2px;font-size:12.5px;font-weight:500;opacity:.9}.st-testa span{font-size:14.5px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
 .st-righe div{display:grid;grid-template-columns:74px minmax(0,1fr) 74px;align-items:center;min-height:47px;padding:0 20px}.st-righe div+div{box-shadow:inset 0 1px 0 var(--filo)}
 .st-righe b{font-size:19px;font-weight:550;line-height:1.1;font-variant-numeric:tabular-nums}.st-righe b.su{font-weight:750;color:var(--campo)}.st-righe b:last-child{text-align:right}
 .st-righe b small{display:block;font-size:12px;font-weight:450;color:var(--testo-2)}.st-righe span{text-align:center;font-size:15px;line-height:1.2;color:var(--testo-2)}
@@ -293,7 +297,7 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
 <section id="match" hidden aria-label="Partita">
   <header class="testata">
     <svg class="linee righe" aria-hidden="true" viewBox="0 0 390 262" preserveAspectRatio="xMidYMid slice"><g transform="translate(118 -120) rotate(24) scale(26)"><use class="campo"/></g></svg>
-    <div class="testata-riga"><h1 id="status" role="status"></h1><div class="stato" id="stato" role="status" hidden></div></div>
+    <div class="testata-riga"><h1 id="status" role="status"></h1><div class="stato" id="stato" role="status" hidden></div><div class="ora" id="ora" hidden><svg class="i" aria-hidden="true"><use href="#i-orologio"/></svg><span></span></div></div>
     <table class="tabellone"><tbody id="rows"></tbody></table>
   </header>
   <div id="court">
@@ -301,10 +305,10 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
     <div class="half" id="h0" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a0">Ace</button><button class="q fa" id="f0">Fallo</button><button class="q sm" id="s0">Smash</button><button class="q nf" id="u0">Errore<br>non forzato</button><button class="q vi" id="v0">Vincente</button><i class="dove sv" aria-hidden="true">Servizio</i><i class="dove sc" aria-hidden="true">Scambio</i><button class="pt" id="p0">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
     <div id="note" aria-live="polite"><svg class="i" id="ni" aria-hidden="true"><use href="#i-lati"/></svg><span id="nt"></span></div>
     <div class="half" id="h1" role="group"><svg aria-hidden="true"><use href="#pallina"/></svg><button class="q ac" id="a1">Ace</button><button class="q fa" id="f1">Fallo</button><button class="q sm" id="s1">Smash</button><button class="q nf" id="u1">Errore<br>non forzato</button><button class="q vi" id="v1">Vincente</button><i class="dove sv" aria-hidden="true">Servizio</i><i class="dove sc" aria-hidden="true">Scambio</i><button class="pt" id="p1">Punto</button><b></b><span></span><small class="tag" hidden></small></div>
-    <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
+    <div id="end" hidden><div class="coppa"><svg class="i" aria-hidden="true"><use href="#i-torneo"/></svg></div><h2 id="winner"></h2><ul id="final"></ul><p id="durata" hidden></p><div class="fine"><button class="btn" id="see">Vedi le statistiche</button><button class="btn" id="again"></button><button class="btn" id="fresh">Nuova partita</button></div></div>
   </div>
   <nav class="barra" aria-label="Azioni">
-    <div id="status2"></div>
+    <div id="status2"><b></b><small></small></div>
     <button id="undo"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-annulla"/></svg></span>Annulla</button>
     <button id="flip"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-lati"/></svg></span>Lati</button>
     <button id="turn"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-gira"/></svg></span>Gira</button>
@@ -334,7 +338,7 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
 // Sul 40 pari (cfg.deuce): 0 vantaggi, 1 punto secco, 2 Star Point (padel: due vantaggi al massimo, poi punto secco).
 // Il punteggio si ricalcola sempre dall'elenco dei punti: annullare = togliere l'ultimo.
 function score(log, cfg) {
-  const s = { sets: [], won: [0, 0], games: [0, 0], pts: [0, 0], server: cfg.first, tb: 0, winner: null, change: false, setWon: null, swap: false, by: [] };
+  const s = { sets: [], won: [0, 0], games: [0, 0], pts: [0, 0], server: cfg.first, tb: 0, winner: null, change: false, setWon: null, swap: false, by: [], fini: [] };
   // deuceAt: [punti giocati, regola] per ogni cambio fatto durante la partita. Vale da lì in poi, i game già fatti non si toccano
   const rule = n => (cfg.deuceAt || []).filter(c => c[0] <= n).at(-1)?.[1] ?? cfg.deuce ?? 0;
   const secco = (n, p) => rule(n) === 1 || (rule(n) === 2 && p >= 5); // p: punti a testa sul 40 pari, 3 la prima volta, 5 la terza
@@ -355,7 +359,7 @@ function score(log, cfg) {
     const g = s.games[w], h = s.games[l];
     s.change = cfg.ends !== false && (g + h) % 2 === 1;
     if (tbPts || (g >= 6 && g - h >= 2)) {
-      s.sets.push({ g: s.games, tb: tbPts, w });
+      s.sets.push({ g: s.games, tb: tbPts, w }); s.fini.push(n + 1); // punti giocati alla fine del set
       s.won[w]++; s.setWon = w; s.games = [0, 0]; s.tb = 0;
       if (s.won[w] === 2) { s.winner = w; s.change = false; }
     } else if (g === 6 && h === 6) s.tb = s.sets.length === 2 ? 10 : 7;
@@ -396,9 +400,23 @@ function stats(log, det, cfg) {
 <script>
 {
 const $ = id => document.getElementById(id), KEY = 'segnapunti-v1';
-const blank = () => ({ view: 'setup', edit: false, turn: false, log: [], det: [], fault: false, cfg: { sport: 'tennis', doubles: false, names: [['', ''], ['', '']], deuce: 0, deuceAt: [], first: 0, ends: true, stats: false }, flips: [] });
+const blank = () => ({ view: 'setup', edit: false, turn: false, log: [], det: [], fault: false, via: 0, t: [], cfg: { sport: 'tennis', doubles: false, names: [['', ''], ['', '']], deuce: 0, deuceAt: [], first: 0, ends: true, stats: false }, flips: [] });
 let st = blank(), lock = null, last = 0, sides = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+// Tempo di gioco: parte con «Inizia la partita» e va avanti da solo, anche a telefono bloccato, perché si calcola dall'ora di ogni punto.
+// Se fra un punto e l'altro passano più di 20 minuti (pioggia, partita ripresa dopo) il resto della pausa non conta
+const PAUSA = 20 * 60000, inizio = () => ({ via: Date.now(), t: [] });
+const tempo = n => { // minuti interi fino al punto n; senza n, fino ad adesso
+  let z = 0, p = st.via; const passa = q => { z += Math.max(0, Math.min(q - p, PAUSA)); p = q; };
+  st.t.slice(0, n ?? st.log.length).forEach(q => { if (q) passa(q); }); if (n === undefined) passa(Date.now());
+  return Math.floor(z / 60000);
+};
+const minuti = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min';
+function orologio() { // a partita finita resta fermo sull'ultimo punto
+  const x = st.view === 'match' && st.via ? minuti(tempo($('end').hidden ? undefined : st.log.length)) : '';
+  for (const e of [$('ora'), $('status2')]) if (e.lastElementChild.textContent !== x) e.lastElementChild.textContent = x;
+  $('ora').hidden = !x;
+}
 const padel = () => st.cfg.sport === 'padel', isD = () => padel() || st.cfg.doubles;
 const team = i => {
   const n = st.cfg.names[i].slice(0, isD() ? 2 : 1).map(x => x.trim()).filter(Boolean);
@@ -465,7 +483,7 @@ function drawMatch() {
   const title = over ? 'Partita finita' : ['Primo set', 'Secondo set', 'Terzo set'][cur];
   const sub = over ? '' : s.tb ? 'Tie-break a ' + s.tb : s.decider ? (s.rule === 2 ? 'Star Point' : 'Punto secco') : s.adv !== null ? giro('° vantaggio', 'Vantaggio') : s.deuce ? giro('ª parità', 'Parità') : '';
   $('status').textContent = title; $('stato').textContent = sub; $('stato').hidden = !sub;
-  $('status2').textContent = title + (sub ? ', ' + (sub === 'Star Point' ? sub : sub.toLowerCase()) : '');
+  $('status2').firstElementChild.textContent = title + (sub ? ', ' + (sub === 'Star Point' ? sub : sub.toLowerCase()) : '');
   const [len, wid] = SIZE[st.cfg.sport];
   $('lines').setAttribute('viewBox', land() ? `0 0 ${len} ${wid}` : `0 0 ${wid} ${len}`);
   $('lines').firstElementChild.setAttribute('transform', land() ? '' : `translate(${wid} 0) rotate(90)`);
@@ -507,6 +525,9 @@ function drawMatch() {
     $('winner').textContent = (isD() ? 'Vincono ' : 'Vince ') + team(w).replace(' / ', ' e ');
     if (/^Coppia \d$/.test(team(w))) $('winner').textContent = 'Vince la coppia ' + (w + 1);
     $('final').replaceChildren(...s.sets.map(x => { const li = el('li', '', x.g[w] + '-' + x.g[l]); if (x.tb) li.append(el('small', '', x.tb[w] + '-' + x.tb[l])); return li; }));
+    const c = [0, ...s.fini].map(n => tempo(n)), tot = st.via ? c.at(-1) : 0; // minuti a ogni fine set: così la somma dei set fa il totale
+    if (tot) $('final').querySelectorAll('li').forEach((li, k) => li.append(el('small', 'min', minuti(c[k + 1] - c[k]))));
+    $('durata').hidden = !tot; $('durata').textContent = 'Durata ' + minuti(tot);
   }
 }
 
@@ -537,6 +558,7 @@ function showStats() {
   }));
   for (const i of [0, 1]) $('sn' + i).textContent = team(i);
   $('ssets').textContent = [...s.sets.map(x => x.g.join('-')), ...(s.winner === null ? [s.games.join('-')] : [])].join('\u2002');
+  if (st.via) $('ssets').append(el('small', '', minuti(tempo(s.winner === null ? undefined : st.log.length))));
   $('snota').textContent = padel() ? 'Smash, vincenti ed errori sono quelli segnati durante la partita.' : noServe ? 'Le percentuali di servizio compaiono da quando segni il primo fallo.' : 'Ace, vincenti ed errori sono quelli segnati durante la partita.';
   $('sdlg').showModal(); $('sdlg').scrollTop = 0;
 }
@@ -555,7 +577,7 @@ function draw(atterra) {
   for (const e of [$('match'), $('dlg'), $('sdlg')]) { e.classList.toggle('land', land()); e.classList.toggle('turn', st.turn && !wideMq.matches); }
   $('turn').setAttribute('aria-pressed', st.turn); $('turn').hidden = wideMq.matches;
   m ? drawMatch() : drawSetup();
-  awake(m); save();
+  orologio(); awake(m); save();
 }
 const go = o => { Object.assign(st, o); draw(); scrollTo(0, 0); };
 // la regola sul 40 pari si può cambiare a partita iniziata; una partita nuova riparte dall'ultima scelta
@@ -564,8 +586,8 @@ const setRule = v => {
   if (score(st.log, st.cfg).rule !== v) a.push([n, v]);
 };
 const keepRule = () => { st.cfg.deuce = score(st.log, st.cfg).rule; st.cfg.deuceAt = []; };
-const again = () => { keepRule(); sides = null; go({ log: [], det: [], fault: false, flips: [], view: 'match', edit: false }); };
-const fresh = () => { keepRule(); sides = null; st.cfg.names = [['', ''], ['', '']]; go({ log: [], det: [], fault: false, flips: [], view: 'setup', edit: false }); };
+const again = () => { keepRule(); sides = null; go({ log: [], det: [], ...inizio(), fault: false, flips: [], view: 'match', edit: false }); };
+const fresh = () => { keepRule(); sides = null; st.cfg.names = [['', ''], ['', '']]; go({ log: [], det: [], via: 0, t: [], fault: false, flips: [], view: 'setup', edit: false }); };
 
 const pick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { fn(b.dataset.v); draw(); } });
 pick('sport', v => { st.cfg.sport = v; if (!padel() && st.cfg.deuce === 2) st.cfg.deuce = 0; });
@@ -579,7 +601,7 @@ for (const i of [0, 1]) for (const j of [0, 1]) {
   $('n' + i + j).addEventListener('input', e => { st.cfg.names[i][j] = e.target.value; draw(); });
   $('n' + i + j).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 }
-$('go').addEventListener('click', () => { if (!st.edit) sides = null; go(st.edit ? { view: 'match', edit: false } : { log: [], det: [], fault: false, flips: [], view: 'match' }); });
+$('go').addEventListener('click', () => { if (!st.edit) sides = null; go(st.edit ? { view: 'match', edit: false } : { log: [], det: [], ...inizio(), fault: false, flips: [], view: 'match' }); });
 $('resume').addEventListener('click', () => go({ view: 'match' }));
 // Voli della pallina: il punto compare quando tocca terra o la rete. Il punteggio è già salvato al tocco, qui si aspetta solo a mostrarlo.
 // Ace: sempre, dal posto di chi batte al riquadro di servizio avversario. Doppio fallo ed errore non forzato: uno ogni quattro, a caso, in rete o fuori.
@@ -615,7 +637,7 @@ function vola(s, tag, w) { // s: punteggio prima del punto, w: chi lo vince. Res
 }
 function addPoint(w, tag = '') {
   const prima = score(st.log, st.cfg);
-  st.log.push(w); st.det[st.log.length - 1] = st.cfg.stats ? (st.fault ? '2' : '1') + tag : null; st.fault = false;
+  st.log.push(w); st.t[st.log.length - 1] = Date.now(); st.det[st.log.length - 1] = st.cfg.stats ? (st.fault ? '2' : '1') + tag : null; st.fault = false;
   esito = tag ? st.log.length : 0; clearTimeout(finito);
   let attesa = 0; try { attesa = vola(prima, tag, w); } catch {} // se il volo non riesce, il punto compare subito
   if (tag) finito = setTimeout(() => { esito = 0; document.querySelectorAll('.half>.tag.breve').forEach(e => { e.hidden = true; }); }, 2650 + attesa);
@@ -640,7 +662,7 @@ $('see').addEventListener('click', showStats);
 $('undo').addEventListener('click', () => {
   if (st.fault) { st.fault = false; return draw(); }
   const d = st.det[st.log.length - 1]; st.fault = !!d && d[0] === '2' && !padel(); // si torna alla seconda, se il punto era partito da lì
-  st.log.pop(); st.det.length = Math.min(st.det.length, st.log.length); st.flips = st.flips.filter(n => n <= st.log.length); st.cfg.deuceAt = (st.cfg.deuceAt || []).map(c => [Math.min(c[0], st.log.length), c[1]]); draw(); });
+  st.log.pop(); st.det.length = Math.min(st.det.length, st.log.length); st.t.length = Math.min(st.t.length, st.log.length); st.flips = st.flips.filter(n => n <= st.log.length); st.cfg.deuceAt = (st.cfg.deuceAt || []).map(c => [Math.min(c[0], st.log.length), c[1]]); draw(); });
 $('flip').addEventListener('click', flip);
 $('turn').addEventListener('click', () => { st.turn = !st.turn; draw(); });
 const calmRows = () => $('dlg').querySelectorAll('.sicuro').forEach(b => { b.classList.remove('sicuro'); b.querySelector('small').textContent = b.dataset.t; });
@@ -662,7 +684,8 @@ $('sdlg').addEventListener('click', e => { const q = $('sdlg').getBoundingClient
 // tornando con «indietro» Prenota si ritrova com'era, accesso compreso, se il telefono l'ha tenuta in memoria
 $('torna').addEventListener('click', e => { let da; try { da = new URL(document.referrer); } catch {} if (da?.origin === location.origin && da.pathname === '/' && history.length > 1) { e.preventDefault(); history.back(); } });
 wideMq.addEventListener('change', draw);
-document.addEventListener('visibilitychange', () => awake(st.view === 'match'));
+document.addEventListener('visibilitychange', () => { awake(st.view === 'match'); orologio(); });
+setInterval(orologio, 5000);
 
 // si riparte da dove si era rimasti
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.cfg) st = { ...blank(), ...o }; } catch {}
