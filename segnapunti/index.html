@@ -164,12 +164,13 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .tabellone sup{font-size:11.5px;line-height:0;margin-left:1px}
 #court{position:relative;display:grid;grid-template:minmax(0,1fr) auto minmax(0,1fr)/minmax(0,1fr);width:calc(100% - 32px);max-width:720px;margin:12px auto;border-radius:20px;background:var(--campo);color:#fff;overflow:hidden;--linea:2px;--rete:4px}
 #lines{position:absolute;grid-area:1/1/4/2;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);overflow:visible;opacity:.5}
-#h0{grid-area:1/1}#note{grid-area:2/1}#h1{grid-area:3/1}
+#h0{grid-area:1/1}#h1{grid-area:3/1}
 .half{position:relative;display:grid;grid-template:"pt" auto "num" minmax(0,1fr) "name" auto/minmax(0,1fr);gap:8px;align-items:center;justify-items:center;padding:12px;container-type:size;--n:min(46cqw,calc((100cqh - 94px)*1.28))}
 #h1{grid-template:"name" auto "num" minmax(0,1fr) "pt" auto/minmax(0,1fr)}
 .half>b{grid-area:num;font-weight:800;font-stretch:106%;font-size:clamp(52px,var(--n),220px);line-height:.86;letter-spacing:-.035em;font-variant-numeric:tabular-nums;translate:0 .02em;transition:color .25s}.half.serve>b{color:var(--palla)}
 .half>b.ad{font-stretch:88%;font-size:clamp(48px,calc(var(--n)*.92),200px)}
-.half>span{grid-area:name;width:100%;padding:6px 14px 7px;border-radius:12px;background:var(--campo-scuro);font-size:clamp(17px,5.6cqw,26px);font-weight:700;letter-spacing:-.008em;line-height:1.15;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+.half>span{grid-area:name;width:100%;padding:6px 14px 7px;border-radius:12px;background:var(--campo-scuro);font-size:clamp(17px,5.6cqw,26px);font-weight:700;letter-spacing:-.008em;line-height:1.15;text-align:center;overflow-wrap:anywhere;text-wrap:balance;transition:background-color .25s,color .25s}
+.half.serve>span{background:var(--palla);color:var(--campo-scuro)} /* chi serve: il nome ha i colori della fascia «Servizio» */
 .half strong{font-weight:inherit}.half em{display:none;font-style:normal;font-variant-numeric:tabular-nums}
 .half>button{position:relative;width:clamp(116px,40cqw,190px);height:44px;border-radius:14px;font-weight:700;line-height:1.18;box-shadow:0 1px 3px rgba(20,21,24,.22);transition:background-color .15s,transform .1s}
 .half>button::after{content:'';position:absolute;inset:-9px -10px}
@@ -217,9 +218,10 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .vola .half.serve>svg{opacity:0}
 @container (max-height:140px){.conta .half>.tag{display:none}}
 @container (max-height:120px){.conta .half>svg{display:none}}
-#note{position:relative;z-index:1;display:none;align-items:center;gap:8px;justify-self:center;max-width:calc(100% - 16px);padding:7px 15px;border-radius:17px;background:var(--palla);color:var(--testo);font-size:16px;font-weight:700;line-height:1.2;animation:sboccia .28s cubic-bezier(.3,1.3,.5,1)}
+/* avviso sulla rete: non sposta il campo, si legge un attimo e svanisce come l'esito di un punto */
+#note{position:absolute;inset:0;z-index:1;display:none;align-items:center;gap:7px;width:max-content;height:max-content;max-width:calc(100% - 24px);margin:auto;padding:2px 12px;border-radius:11px;background:#fff;color:var(--campo-scuro);font-size:15px;font-weight:700;line-height:1.2;pointer-events:none;animation:sboccia .28s cubic-bezier(.3,1.3,.5,1),svanisce .6s 2s ease-in forwards}
 #note.on{display:flex}
-#note .i{width:21px;height:21px}
+#note .i{flex:none;width:18px;height:18px}
 #nt{text-wrap:balance}
 @keyframes sboccia{from{opacity:0;transform:scale(.92)}}@keyframes svanisce{to{opacity:0}}
 #end{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--campo);text-align:center;animation:compare .25s ease-out}
@@ -244,7 +246,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 @media (max-height:720px){.conta #end .coppa{display:none}}
 @media (max-height:660px) and (orientation:portrait){
 #match .testata{padding:calc(var(--sopra) + 2px) 0 10px}#match .testata-riga{height:38px}.tabellone th,.tabellone td{height:29px}
-#court{margin-block:9px}.barra button{height:54px}.half{padding:9px 12px}#note{font-size:15px;padding-block:5px}}
+#court{margin-block:9px}.barra button{height:54px}.half{padding:9px 12px}#note{font-size:14px;padding-block:0}}
 @media (max-height:590px) and (orientation:portrait){#match .testata{padding-top:calc(var(--sopra) + 8px)}#match .testata-riga{display:none}}
 /* di traverso: .land = disposizione larga, .turn = ruotata a mano col telefono in verticale */
 .turn#match{position:fixed;top:0;left:100%;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);padding:0 var(--sotto) 0 var(--sopra)}
@@ -252,7 +254,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land .testata{display:none}
 .land #court{grid-template:auto minmax(0,1fr)/repeat(2,minmax(0,1fr));width:calc(100% - 16px);max-width:none;margin:8px}
 .land #lines{grid-area:2/1/3/3;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
-.land #h0{grid-area:2/1}.land #h1{grid-area:2/2}.land #note{grid-area:1/1/2/3;margin-top:6px;padding-block:4px}
+.land #h0{grid-area:2/1}.land #h1{grid-area:2/2}.land #note{padding:5px 15px;border-radius:15px;font-size:16px}
 .land .half,.land #h1{grid-template:"name" auto "num" minmax(0,1fr) "pt" auto/minmax(0,1fr);gap:6px 12px;padding:8px;--n:min(62cqw,calc((100cqh - 110px)*1.15))}
 .land.conta .half,.land.conta #h1{grid-template:"name name name name" auto "num num num num" minmax(0,1fr) "ac fa nf vi" auto/var(--voci);gap:6px 0}
 .padel .land.conta .half,.padel .land.conta #h1{grid-template:"name name name" auto "num num num" minmax(0,1fr) "sm nf vi" auto/minmax(0,.94fr) minmax(0,1.1fr) minmax(0,.96fr)}
@@ -515,7 +517,11 @@ function drawMatch() {
   if (moved) last = Date.now() + 500; // un attimo di pausa: i lati si sono appena scambiati
   const cambio = s.change && st.flips.at(-1) !== st.log.length; // con «Lati» il cambio appena fatto è stato annullato: i giocatori sono rimasti dov'erano
   const msg = over ? '' : [s.setWon !== null ? 'Set a ' + team(s.setWon) : '', cambio ? 'Cambio campo' : ''].filter(Boolean).join(', ').replace(', C', ', c');
-  $('nt').textContent = msg; $('note').classList.toggle('on', !!msg); $('ni').style.display = cambio ? '' : 'none';
+  const quale = msg && st.log.length + msg + st.flips.length, e = $('note');
+  if (quale !== avviso) { // avviso nuovo: compare, e dopo due secondi e mezzo non c'è più
+    avviso = quale; clearTimeout(spegni); e.classList.remove('on'); $('nt').textContent = msg; $('ni').style.display = cambio ? '' : 'none';
+    if (msg) { e.offsetWidth; e.classList.add('on'); spegni = setTimeout(() => e.classList.remove('on'), 2650); }
+  }
   press('deuce2', s.rule); $('deuce2box').hidden = over;
   drawTag(s, over, sw);
   $('undo').disabled = !st.log.length && !st.fault; $('flip').disabled = over;
@@ -531,6 +537,7 @@ function drawMatch() {
   }
 }
 
+let avviso = '', spegni; // l'avviso sulla rete già mostrato
 let esito = 0, finito; // il punto di cui si sta ancora leggendo l'esito
 function drawTag(s, over, sw) {
   const on = !!st.cfg.stats, n = st.log.length, d = over ? null : st.det[n - 1], w = st.log[n - 1];
