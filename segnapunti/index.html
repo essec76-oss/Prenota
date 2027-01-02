@@ -66,7 +66,8 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .linee{position:absolute;inset:0;width:100%;height:100%;opacity:.22;--linea:4px;-webkit-mask-image:linear-gradient(#000 30%,rgba(0,0,0,.3) 75%);mask-image:linear-gradient(#000 30%,rgba(0,0,0,.3) 75%)}
 .testata-riga{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 16px}
 .testata h1{font-size:20px;font-weight:750;font-stretch:114%;letter-spacing:-.01em;line-height:1.2;white-space:nowrap}
-#match .testata-riga{justify-content:flex-start;gap:10px}
+#match .testata-riga{justify-content:flex-start;gap:8px}#match .testata-riga>*{flex:none}
+@media (max-width:374px){#match .ora .i{display:none}#match .stato{padding-inline:11px}}@media (max-width:340px){#match .testata h1{font-size:17px}}
 .ora{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.ora .i{width:17px;height:17px}
 .stato{padding:0 14px;height:32px;line-height:32px;border-radius:16px;background:rgba(255,255,255,.18);font-size:14px;font-weight:650;white-space:nowrap}
 .tabs{display:grid;grid-template-columns:1fr 1fr;height:44px;margin:6px 16px 2px;padding:3px;border-radius:14px;background:rgba(0,0,0,.2);isolation:isolate}
@@ -340,7 +341,7 @@ dialog.turn{inset:50% auto auto 50%;margin:0;width:460px;max-width:none;max-heig
 // Sul 40 pari (cfg.deuce): 0 vantaggi, 1 punto secco, 2 Star Point (padel: due vantaggi al massimo, poi punto secco).
 // Il punteggio si ricalcola sempre dall'elenco dei punti: annullare = togliere l'ultimo.
 function score(log, cfg) {
-  const s = { sets: [], won: [0, 0], games: [0, 0], pts: [0, 0], server: cfg.first, tb: 0, winner: null, change: false, setWon: null, swap: false, by: [], fini: [] };
+  const s = { sets: [], won: [0, 0], games: [0, 0], pts: [0, 0], server: cfg.first, tb: 0, winner: null, change: false, setWon: null, swap: false, by: [], brk: [], fini: [] };
   // deuceAt: [punti giocati, regola] per ogni cambio fatto durante la partita. Vale da lì in poi, i game già fatti non si toccano
   const rule = n => (cfg.deuceAt || []).filter(c => c[0] <= n).at(-1)?.[1] ?? cfg.deuce ?? 0;
   const secco = (n, p) => rule(n) === 1 || (rule(n) === 2 && p >= 5); // p: punti a testa sul 40 pari, 3 la prima volta, 5 la terza
@@ -348,8 +349,9 @@ function score(log, cfg) {
   const who = () => s.tb && ((s.pts[0] + s.pts[1] + 1) >> 1) % 2 ? 1 - s.server : s.server;
   for (const [n, w] of log.entries()) {
     if (s.winner !== null) break;
-    s.by.push(who()); // chi serviva in questo punto
-    const l = 1 - w;
+    const l = 1 - w, sv = who(), mio = s.pts[sv], suo = s.pts[1 - sv];
+    s.by.push(sv); // chi serviva in questo punto
+    s.brk.push(!s.tb && suo >= 3 && (suo > mio || (suo === mio && secco(n, suo)))); // palla break: con questo punto chi risponde può vincere il game
     if (s.change) s.swap = !s.swap; // cambio campo già avvenuto prima di questo punto
     s.change = false; s.setWon = null;
     s.pts[w]++;
@@ -381,11 +383,12 @@ function score(log, cfg) {
 // Dettaglio dei punti (det): '1' o '2' = prima o seconda di servizio, poi 'a' ace, 'd' doppio fallo, 'u' errore non forzato, 's' smash (padel), 'v' vincente.
 // Un punto segnato con le statistiche spente non ha dettaglio e conta solo nel totale.
 function stats(log, det, cfg) {
-  const by = score(log, cfg).by, zero = () => [0, 0];
-  const c = { points: zero(), ace: zero(), df: zero(), ue: zero(), serves: zero(), in1: zero(), won1: zero(), n2: zero(), in2: zero(), won2: zero(), sm: zero(), win: zero(), srv: zero(), wsrv: zero() };
+  const { by, brk } = score(log, cfg), zero = () => [0, 0];
+  const c = { points: zero(), ace: zero(), df: zero(), ue: zero(), serves: zero(), in1: zero(), won1: zero(), n2: zero(), in2: zero(), won2: zero(), sm: zero(), win: zero(), srv: zero(), wsrv: zero(), bp: zero(), bw: zero() };
   by.forEach((sv, i) => {
     const w = log[i], d = det[i];
     c.points[w]++; c.srv[sv]++; if (w === sv) c.wsrv[sv]++; // punti giocati e vinti al servizio
+    if (brk[i]) { c.bp[1 - sv]++; if (w !== sv) c.bw[w]++; } // palle break avute e vinte, da chi risponde
     if (!d) return;
     c.serves[sv]++;
     if (d[0] === '1') { c.in1[sv]++; if (w === sv) c.won1[sv]++; }
@@ -415,7 +418,7 @@ const tempo = n => { // minuti interi fino al punto n; senza n, fino ad adesso
 };
 const minuti = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min';
 function orologio() { // a partita finita resta fermo sull'ultimo punto
-  const x = st.view === 'match' && st.via ? minuti(tempo($('end').hidden ? undefined : st.log.length)) : '';
+  const m = st.view === 'match' && st.via ? tempo($('end').hidden ? undefined : st.log.length) : null, x = m === null ? '' : m < 60 ? minuti(m) : minuti(m).slice(0, -4); // in alto, per spazio, «1 h 12»
   for (const e of [$('ora'), $('status2')]) if (e.lastElementChild.textContent !== x) e.lastElementChild.textContent = x;
   $('ora').hidden = !x;
 }
@@ -481,7 +484,7 @@ function drawMatch() {
     }
     return tr;
   }));
-  const giro = (a, b) => s.rule === 2 && s.giro < 3 ? s.giro + a : b; // con lo Star Point si dice a che parità si è
+  const giro = (a, b) => s.giro > 1 || s.rule === 2 ? s.giro + a : b; // dalla seconda parità dello stesso game si dice a quale si è; con lo Star Point subito
   const title = over ? 'Partita finita' : ['Primo set', 'Secondo set', 'Terzo set'][cur];
   const sub = over ? '' : s.tb ? 'Tie-break a ' + s.tb : s.decider ? (s.rule === 2 ? 'Star Point' : 'Punto secco') : s.adv !== null ? giro('° vantaggio', 'Vantaggio') : s.deuce ? giro('ª parità', 'Parità') : '';
   $('status').textContent = title; $('stato').textContent = sub; $('stato').hidden = !sub;
@@ -556,9 +559,9 @@ function drawTag(s, over, sw) {
 }
 function showStats() {
   const s = score(st.log, st.cfg), c = stats(st.log, st.det, st.cfg), noServe = !(c.n2[0] + c.n2[1]);
-  const num = a => a.map(v => ({ v, t: '' + v })), pct = (a, b, si = !noServe) => a.map((v, i) => b[i] && si ? { v: v / b[i], t: Math.round(100 * v / b[i]) + '%', of: v + ' su ' + b[i] } : { v: null, t: '–' });
-  const rows = padel() ? [['Smash vincenti', num(c.sm)], ['Altri vincenti', num(c.win)], ['Errori non forzati', num(c.ue), 1], ['Punti vinti al servizio', pct(c.wsrv, c.srv, true)], ['Punti totali', num(c.points)]]
-    : [['Ace', num(c.ace)], ['Doppi falli', num(c.df), 1], ['Prime in campo', pct(c.in1, c.serves)], ['Seconde in campo', pct(c.in2, c.n2)], ['Punti vinti con la prima', pct(c.won1, c.in1)], ['Punti vinti con la seconda', pct(c.won2, c.n2)], ['Vincenti', num(c.win)], ['Errori non forzati', num(c.ue), 1], ['Punti totali', num(c.points)]];
+  const num = a => a.map(v => ({ v, t: '' + v })), pct = (a, b, si = !noServe) => a.map((v, i) => b[i] && si ? { v: v / b[i], t: Math.round(100 * v / b[i]) + '%', of: v + ' su ' + b[i] } : { v: null, t: '–' }), su = (a, b) => a.map((v, i) => b[i] ? { v, t: '' + v, of: 'su ' + b[i] } : { v: null, t: '–' });
+  const rows = padel() ? [['Smash vincenti', num(c.sm)], ['Altri vincenti', num(c.win)], ['Errori non forzati', num(c.ue), 1], ['Punti vinti al servizio', pct(c.wsrv, c.srv, true)], ['Palle break vinte', su(c.bw, c.bp)], ['Punti totali', num(c.points)]]
+    : [['Ace', num(c.ace)], ['Doppi falli', num(c.df), 1], ['Prime in campo', pct(c.in1, c.serves)], ['Seconde in campo', pct(c.in2, c.n2)], ['Punti vinti con la prima', pct(c.won1, c.in1)], ['Punti vinti con la seconda', pct(c.won2, c.n2)], ['Palle break vinte', su(c.bw, c.bp)], ['Vincenti', num(c.win)], ['Errori non forzati', num(c.ue), 1], ['Punti totali', num(c.points)]];
   $('srighe').replaceChildren(...rows.map(([name, x, low]) => {
     const cell = i => { const a = x[i].v, b = x[1 - i].v, e = el('b', a !== null && b !== null && (low ? a < b : a > b) ? 'su' : '', x[i].t); if (x[i].of) e.append(el('small', '', x[i].of)); return e; };
     const row = el('div'); row.append(cell(0), el('span', '', name), cell(1)); return row;
