@@ -271,8 +271,9 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 .land #status2{display:block;flex:1;padding:0 6px;font-size:16px;font-weight:700;font-stretch:106%;line-height:1.15}
 .land .barra button{flex:none;flex-direction:row;gap:0;height:46px;padding-right:12px;font-size:14px;font-weight:600}
 .land .ico{width:40px}.land .ico .i{width:22px;height:22px}
+.half .tag.break{width:min-content;background:#fff;color:var(--campo-scuro);font-weight:700} /* stretta, per non toccare il numero */
 .half .tag.breve{animation:sboccia .25s cubic-bezier(.3,1.3,.5,1),svanisce .6s 2s ease-in forwards}
-.land .half .tag{position:absolute;grid-area:auto;left:50%;bottom:51px;translate:-50% 0;max-width:none;padding:1px 10px 2px;border-radius:9px;font-size:12.5px;line-height:1.15;white-space:nowrap}
+.land .half .tag{position:absolute;grid-area:auto;left:50%;bottom:51px;translate:-50% 0;max-width:none;padding:1px 10px 2px;border-radius:9px;font-size:12.5px;line-height:1.15;white-space:nowrap}.land .half .tag.break{width:max-content}
 .land.conta .half .tag{bottom:53px}
 @container (max-height:205px){.land .half .tag{display:none}}@container (max-height:221px){.tennis .land.conta .half .tag{display:none}}
 .land #end{gap:6px;padding:8px 10px}.land #final{margin:0 0 8px}.land #durata{margin:-6px 0 4px;font-size:14px}.land #final li{padding-block:5px}.land #end .coppa{display:none}.land #end .btn{min-height:46px}
@@ -375,6 +376,8 @@ function score(log, cfg) {
   s.deuce = !s.tb && s.pts[0] >= 3 && s.pts[0] === s.pts[1];
   s.rule = rule(log.length);
   s.decider = s.deuce && secco(log.length, s.pts[0]);
+  const batte = s.pts[s.serving], risponde = s.pts[1 - s.serving];
+  s.palle = s.winner === null && !s.tb && risponde >= 3 && (risponde > batte || s.decider) ? Math.max(1, 3 - batte) : 0; // palle break adesso: 3 sullo 0-40, 2 sul 15-40, 1 sul 30-40 e sul vantaggio di chi risponde
   s.giro = Math.min(...s.pts) - 2; // prima, seconda o terza parità del game (e il vantaggio che ne segue)
   s.adv = !s.tb && Math.max(...s.pts) >= 4 ? (s.pts[0] === s.pts[1] ? null : +(s.pts[1] > s.pts[0])) : null;
   s.show = s.pts.map((p, i) => s.tb ? '' + p : s.adv === i ? 'AD' : ['0', '15', '30', '40'][Math.min(p, 3)]);
@@ -502,7 +505,7 @@ function drawMatch() {
     sets.append(...cols.map(c => cell('b', c, k)));
     tag.replaceChildren(el('strong', '', team(k)), sets);
     h.classList.toggle('serve', !over && s.serving === k); // numero giallo come la pallina, anche sul punto secco
-    h.setAttribute('aria-label', team(k) + ', ' + s.show[k] + (!over && s.serving === k ? ', al servizio' : ''));
+    h.setAttribute('aria-label', team(k) + ', ' + s.show[k] + (over ? '' : s.serving === k ? ', al servizio' : s.palle ? ', palla break' : ''));
     $('p' + i).setAttribute('aria-label', 'Punto a ' + team(k)); $('p' + i).disabled = over;
     // ogni voce dice cosa ha fatto chi gioca qui: il servizio è acceso solo per chi batte
     const batte = !over && s.serving === k, due = batte && st.fault, altri = ', punto a ' + team(1 - k);
@@ -543,17 +546,22 @@ function drawMatch() {
 let avviso = '', spegni; // l'avviso sulla rete già mostrato
 let esito = 0, finito; // il punto di cui si sta ancora leggendo l'esito
 function drawTag(s, over, sw) {
-  const on = !!st.cfg.stats, n = st.log.length, d = over ? null : st.det[n - 1], w = st.log[n - 1];
+  const on = !!st.cfg.stats;
   $('see').hidden = $('srow').hidden = !on;
   $('match').classList.toggle('conta', on);
   $('again').textContent = on ? 'Rigioca' : 'Rigioca con gli stessi nomi';
-  // etichetta nella metà di chi ha fatto l'ultima cosa. «Seconda di servizio» resta, perché il punto è ancora in corso;
-  // l'esito di un punto finito (ace, smash, vincente, doppio fallo, errore) si legge un attimo e poi svanisce
-  const [k, txt] = !on || over ? [] : st.fault ? [s.serving, 'Seconda di\u00a0servizio'] : esito !== n ? [] : d?.[1] === 'a' ? [w, 'Ace'] : d?.[1] === 's' ? [w, 'Smash'] : d?.[1] === 'v' ? [w, 'Vincente'] : d?.[1] === 'd' ? [1 - w, 'Doppio fallo'] : d?.[1] === 'u' ? [1 - w, 'Errore non forzato'] : [];
+  etichette(s);
+}
+// Accanto al numero c'è una scritta per metà. Prima l'esito del punto appena finito, che si legge un attimo e svanisce;
+// poi quello che vale per il punto in gioco, che resta: la seconda di servizio per chi batte, la palla break per chi risponde
+function etichette(s = score(st.log, st.cfg)) {
+  const n = st.log.length, w = st.log.at(-1), d = st.det[n - 1]?.[1], sw = swapped(s), over = s.winner !== null;
+  const [k, txt] = !st.cfg.stats || over || st.fault || esito !== n ? [] : { a: [w, 'Ace'], s: [w, 'Smash'], v: [w, 'Vincente'], d: [1 - w, 'Doppio fallo'], u: [1 - w, 'Errore non forzato'] }[d] ?? [];
   for (const i of [0, 1]) {
-    const tag = $('h' + i).querySelector('.tag'), mine = txt && (k ^ sw) === i, quale = mine ? n + txt : '';
-    tag.hidden = !mine; tag.textContent = mine ? txt : ''; tag.classList.toggle('breve', !st.fault);
-    if (mine && tag.dataset.quale !== quale) { tag.style.animation = 'none'; tag.offsetWidth; tag.style.animation = ''; } // scritta nuova: riparte da capo
+    const chi = i ^ sw, breve = !!txt && k === chi, batte = chi === s.serving, tag = $('h' + i).querySelector('.tag');
+    const x = over ? '' : breve ? txt : batte ? (st.cfg.stats && st.fault ? 'Seconda di\u00a0servizio' : '') : s.palle > 1 ? s.palle + '\u00a0palle break' : s.palle ? 'Palla break' : '', quale = x && n + x;
+    tag.hidden = !x; tag.textContent = x; tag.classList.toggle('breve', breve); tag.classList.toggle('break', !!x && !breve && !batte);
+    if (x && tag.dataset.quale !== quale) { tag.style.animation = 'none'; tag.offsetWidth; tag.style.animation = ''; } // scritta nuova: riparte da capo
     tag.dataset.quale = quale;
   }
 }
@@ -650,7 +658,7 @@ function addPoint(w, tag = '') {
   st.log.push(w); st.t[st.log.length - 1] = Date.now(); st.det[st.log.length - 1] = st.cfg.stats ? (st.fault ? '2' : '1') + tag : null; st.fault = false;
   esito = tag ? st.log.length : 0; clearTimeout(finito);
   let attesa = 0; try { attesa = vola(prima, tag, w); } catch {} // se il volo non riesce, il punto compare subito
-  if (tag) finito = setTimeout(() => { esito = 0; document.querySelectorAll('.half>.tag.breve').forEach(e => { e.hidden = true; }); }, 2650 + attesa);
+  if (tag) finito = setTimeout(() => { esito = 0; etichette(); }, 2650 + attesa);
   try { navigator.vibrate?.(25); } catch {} attesa ? save() : draw();
 }
 // pulsanti del punto: niente doppi tocchi per sbaglio, e una pausa dopo lo scambio dei lati
